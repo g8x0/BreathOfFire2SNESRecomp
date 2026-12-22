@@ -31,6 +31,7 @@
 #include "host_main.h"
 #include "game_rtl.h"
 #include "bof2_options.h"
+#include "bof2_party.h"
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
 #include "bof2_system.h"
@@ -71,6 +72,21 @@ static void Bof2BeforeRunFrame(void)
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
 }
 
+/* Title actions: buttons of the port, never fed to the game. 1 is free, 2 changes the party. */
+static const char *const kTitleActions[] = { "(free)", "Change party" };
+
+static uint32_t Bof2TitleInputs(uint32_t human)
+{
+    Bof2PartyInputs(human);
+    return 0;
+}
+
+static void Bof2AfterConfig(void)
+{
+    Bof2WideAfterConfig();
+    Bof2PartyAfterConfig();
+}
+
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Breath of Fire II",
     .window_title        = "Breath of Fire II",
@@ -101,7 +117,10 @@ static const SnesDesktopHostGame kGameHost = {
     .shader_supported    = 1,
     .color_filter_supported = 1,
     /* Widescreen (src/bof2_widescreen.c). */
-    .after_config        = Bof2WideAfterConfig,
+    .after_config        = Bof2AfterConfig,
+    .title_inputs        = Bof2TitleInputs,
+    .input_action_labels = kTitleActions,
+    .input_action_count  = 2,
     .native_widescreen   = 1,
     .widescreen_mod      = Bof2WideMod,
     .prepare_frame       = Bof2WidePrepareFrame,

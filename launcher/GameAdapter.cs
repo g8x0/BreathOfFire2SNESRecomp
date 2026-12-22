@@ -271,7 +271,23 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
 
     // ---------------------------------------------------------------- controllers
 
-    private static readonly IReadOnlyList<InputActionDefinition> Actions = SnesRecompGamepadMap.SnesActions().ToArray();
+    private static readonly IReadOnlyList<InputActionDefinition> Actions = SnesRecompGamepadMap.SnesActions().Append(
+        new(PartyAction, "Change party", "This port", new[] { new PadBinding(PhysicalControl.RightStickPress) }, MaximumBindings: 1)).ToArray();
+    /// <summary>The port's own button (src/bof2_party.c, config.ini [Controller] Action2Pad); it is never fed to the game.</summary>
+    private const string PartyAction = "bof2.party";
+
+    /// <summary>The host's pad code for one control (snesrecomp host_pad_binding.h): SDL button + 1, or 100 + 2 x axis (+1 positive).</summary>
+    public static int PadCode(PhysicalControl control) => control switch
+    {
+        < PhysicalControl.LeftTrigger => (int)control + 1,
+        PhysicalControl.LeftTrigger => 109, PhysicalControl.RightTrigger => 111,
+        PhysicalControl.LeftStickLeft => 100, PhysicalControl.LeftStickRight => 101, PhysicalControl.LeftStickUp => 102, PhysicalControl.LeftStickDown => 103,
+        PhysicalControl.RightStickLeft => 104, PhysicalControl.RightStickRight => 105, PhysicalControl.RightStickUp => 106, PhysicalControl.RightStickDown => 107,
+        _ => 0,
+    };
+    private static PhysicalControl? ControlOf(int code) =>
+        code <= 0 ? null : PhysicalControls.All.Cast<PhysicalControl?>().FirstOrDefault(control => PadCode(control!.Value) == code);
+
     public IReadOnlyList<InputActionDefinition> InputActions => Actions;
     public string ControllerConfigurationPath(ProfileDescriptor profile) => Path.Combine(DataRoot, GameId, "controllers.json");
     public IEnumerable<string> Sdl3SearchDirectories => Usable(StartupFolder) ? new[] { StartupFolder } : Array.Empty<string>();
@@ -291,6 +307,8 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
             if (document.Get("GamepadMap", "Controls") is { Length: > 0 } controls)
                 foreach (var (id, bindings) in SnesRecompGamepadMap.Read(NativeConfig.StripComment(controls), SnesRecompGamepadMap.SnesActionIds()))
                     configuration.DefaultProfile.Bindings[id] = bindings;
+            if (document.Get("Controller", NativeConfig.PartyPadSetting) is { } text && int.TryParse(NativeConfig.StripComment(text), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var code))
+                configuration.DefaultProfile.Bindings[PartyAction] = ControlOf(code) is { } control ? new() { new PadBinding(control).ToString() } : new();
             var index = configuration.Profiles.IndexOf(configuration.DefaultProfile);
             configuration.Profiles[index] = configuration.DefaultProfile with { LeftStick = configuration.DefaultProfile.LeftStick with { InnerDeadzone = Deadzone(document) } };
             return configuration;
@@ -323,6 +341,8 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var profileToWrite = configuration.DefaultProfile;
         document.Set("GamepadMap", "Controls", SnesRecompGamepadMap.Write(profileToWrite, SnesRecompGamepadMap.SnesActionIds(), shoulderAsLb));
         document.Set("GamepadMap", "GamepadDeadzone", SnesRecompGamepadMap.Deadzone(profileToWrite).ToString(CultureInfo.InvariantCulture));
+        // One control; -1 is the host's "cleared" (0 would give the game's default back).
+        document.Set("Controller", NativeConfig.PartyPadSetting, (profileToWrite.BindingsFor(PartyAction).FirstOrDefault() is { Modifier: null } binding && PadCode(binding.Control) is > 0 and var pad ? pad : -1).ToString(CultureInfo.InvariantCulture));
         // DeadzoneP1 overrides GamepadDeadzone, so it must say the same thing.
         document.Set("Controller", "DeadzoneP1", ((int)Math.Round(Math.Clamp(profileToWrite.LeftStick.InnerDeadzone, 0, 0.9) * 100)).ToString(CultureInfo.InvariantCulture));
         store.Write(document.ToBytes(), revision);

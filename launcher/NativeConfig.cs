@@ -18,7 +18,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 /// validation, a fresh config.ini and the tests all go through the table.
 ///
 /// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen ([Widescreen] Enabled
-/// decides) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1-3, SaveStateMenuPad
+/// decides) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1 and Action3, SaveStateMenuPad
 /// and LauncherGesture, [KeyMap] OpenLauncher, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
@@ -99,6 +99,14 @@ public static partial class NativeConfig
             "Babaruku should choose his spells by how much HP he has left. In the original he looks at the HP of your first fighter instead. He also misjudges when to drain AP, and his own Shield spell weakens him."),
         Bool("fixes.enemy_magic", "Gameplay", "Enemies mind their HP and AP", "Gameplay", "FixEnemyMagic", false,
             "Guardian cures himself when he is badly hurt, the old man helps every Guardeye, and some enemies drain AP or stop casting when theirs runs low. In the original these checks never work. On makes some fights harder."),
+
+        // ---- Definitive: rules and balance from the Definitive Edition, each its own switch (docs/DEFINITIVE.md)
+        Choice("de.party", "Definitive", "Change party", "Gameplay", "PartyChange", "0",
+            "Opens the game's own party screen while you walk, almost anywhere. The button is your own, not the game's: R3 (the right stick, pressed) on a controller and E on the keyboard. Change it under Controllers and Keyboard. Start does nothing while you walk in the original, so it can open the screen too. B leaves without a change. It stays closed until you have a home in Township and five members, and where the story needs certain members.",
+            ("0", "Off"), ("1", "Button"), ("2", "Button and Start")),
+        Choice("de.share", "Definitive", "Shared experience", "Gameplay", "SharedExp", "0",
+            "Members who stay out of the fight learn too. Half and Full give each of them that share of the battle's experience, and the fighters keep all of theirs. Equal gives everyone the full amount and first lifts everybody to the most experience anyone has. Members who are knocked out get nothing. Only fighters announce new levels.",
+            ("0", "Off"), ("1", "Half"), ("2", "Full"), ("3", "Equal")),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
@@ -254,6 +262,36 @@ public static partial class NativeConfig
     private static readonly OptionDefinition[] PadKeyOptions = PadKeys.Select(k =>
         OptionDefinition.KeyBinding("pad." + k.Key, "Keyboard", k.Label, k.Fallback, "The key for the SNES " + k.Label + " button. Click, then press a key.")).ToArray();
 
+    /// <summary>config.ini [Controller] Action2Key: the port's own Change party button (src/bof2_party.c), an SDL scancode.
+    /// The game gives a missing key its default (E); 0 is no key.</summary>
+    public const string PartyKeyId = "party.key", PartyKeySetting = "Action2Key", PartyPadSetting = "Action2Pad";
+    private static readonly OptionDefinition PartyKey = OptionDefinition.KeyBinding(PartyKeyId, "Keyboard", "Change party", "E",
+        "Opens the party screen while you walk, when Change party is on (Definitive page). It is the port's own button, not one of the SNES pad's. Click, then press a key.");
+
+    /// <summary>SDL scancodes of the key names the launcher writes (SDL_scancode.h).</summary>
+    private static readonly Dictionary<string, int> Scancodes = BuildScancodes();
+    private static Dictionary<string, int> BuildScancodes()
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var c = 'A'; c <= 'Z'; c++) map[c.ToString()] = 4 + (c - 'A');
+        for (var c = '1'; c <= '9'; c++) map[c.ToString()] = 30 + (c - '1');
+        map["0"] = 39;
+        string[] run = { "Return", "Escape", "Backspace", "Tab", "Space", "-", "=", "[", "]", "\\", "#", ";", "'", "`", ",", ".", "/", "CapsLock" };
+        for (var i = 0; i < run.Length; i++) map[run[i]] = 40 + i;
+        for (var i = 1; i <= 12; i++) map["F" + i] = 57 + i;
+        string[] nav = { "PrintScreen", "ScrollLock", "Pause", "Insert", "Home", "PageUp", "Delete", "End", "PageDown", "Right", "Left", "Down", "Up", "Numlock",
+            "Keypad /", "Keypad *", "Keypad -", "Keypad +", "Keypad Enter", "Keypad 1", "Keypad 2", "Keypad 3", "Keypad 4", "Keypad 5", "Keypad 6",
+            "Keypad 7", "Keypad 8", "Keypad 9", "Keypad 0", "Keypad ." };
+        for (var i = 0; i < nav.Length; i++) map[nav[i]] = 70 + i;
+        map["Application"] = 101; map["Keypad ="] = 103; map["Menu"] = 118;
+        for (var i = 13; i <= 24; i++) map["F" + i] = 104 + (i - 13);
+        string[] mods = { "Left Ctrl", "Left Shift", "Left Alt", "Left GUI", "Right Ctrl", "Right Shift", "Right Alt", "Right GUI" };
+        for (var i = 0; i < mods.Length; i++) map[mods[i]] = 224 + i;
+        return map;
+    }
+    private static int ScancodeOf(string name) => Scancodes.TryGetValue(name, out var code) ? code : 0;
+    private static string? KeyNameOf(int scancode) => scancode <= 0 ? KeyNames.None : Scancodes.FirstOrDefault(pair => pair.Value == scancode).Key;
+
     // ---------------------------------------------------------------- the rows for one game folder
 
     /// <summary>Every row, in page order. The folder decides three things: the shaders beside the game, the controllers
@@ -279,7 +317,7 @@ public static partial class NativeConfig
             return option;
         }).ToList();
         // Keyboard before Hotkeys, save states after them.
-        rows.InsertRange(rows.FindIndex(o => o.Section == "Hotkeys"), PadKeyOptions);
+        rows.InsertRange(rows.FindIndex(o => o.Section == "Hotkeys"), PadKeyOptions.Append(PartyKey));
         rows.InsertRange(rows.FindLastIndex(o => o.Section == "Hotkeys") + 1, LoadSlots.Concat(SaveSlots));
         return rows;
     }
@@ -335,6 +373,8 @@ public static partial class NativeConfig
         }
         ReadSlots(document, "Load", LoadSlots, values);
         ReadSlots(document, "Save", SaveSlots, values);
+        values[PartyKeyId] = document?.Get("Controller", PartyKeySetting) is { } party && int.TryParse(StripComment(party), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var code)
+            && KeyNameOf(code) is { } keyName ? OptionValue.From(keyName) : PartyKey.DefaultValue.Clone();
         var (pad, padRevision) = new NativeFileStore(Path.Combine(gameFolder, KeybindsFile)).ReadIni();
         for (var i = 0; i < PadKeys.Length; i++)
             values[PadKeyOptions[i].Id] = pad?.Get("player1", PadKeys[i].Key) is { } raw && KeyNames.Normalize(StripComment(raw), false) is { } key
@@ -376,7 +416,8 @@ public static partial class NativeConfig
         var changed = Fields.Where(field => Changed(field.Option.Id)).ToList();
         var loadChanged = LoadSlots.Any(slot => Changed(slot.Id));
         var saveChanged = SaveSlots.Any(slot => Changed(slot.Id));
-        if (changed.Count > 0 || loadChanged || saveChanged)
+        var partyChanged = Changed(PartyKeyId);
+        if (changed.Count > 0 || loadChanged || saveChanged || partyChanged)
         {
             var store = new NativeFileStore(Path.Combine(gameFolder, ConfigFile));
             var (bytes, revision) = store.Read();
@@ -384,6 +425,7 @@ public static partial class NativeConfig
             foreach (var field in changed) Write(document, field, after[field.Option.Id]);
             if (loadChanged) WriteSlots(document, "Load", LoadSlots, after);
             if (saveChanged) WriteSlots(document, "Save", SaveSlots, after);
+            if (partyChanged) document.Set("Controller", PartyKeySetting, ScancodeOf(after[PartyKeyId].GetString()!).ToString(CultureInfo.InvariantCulture));
             edits.Add(new(store.FilePath, bytes, revision, document.ToBytes()));
         }
         if (PadKeyOptions.Any(option => Changed(option.Id)))

@@ -29,6 +29,7 @@ static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X
 static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X", "16X" };
 static const char *const kOnOff[] = { "OFF", "ON" };
 static const char *const kShare[] = { "OFF", "HALF", "FULL", "EQUAL" };
+static const char *const kParty[] = { "OFF", "BUTTON", "BUTTON AND START" };
 static const char *const kConfirm[] = { "B (NINTENDO)", "A (XBOX)" };
 
 /* Native Pace: a late frame gets the time it needs, uncounted. Only in battle: a shop's Sell list counts on one late
@@ -73,6 +74,8 @@ static const Option kOptions[OPT_COUNT] = {
         "Guardian cures himself, and some enemies drain or stop casting when low on AP." },
     [OPT_SHARE] = { "SharedExp", "SHARED EXPERIENCE", kShare, 4, 0, 3, Bof2ShareApply,
         "Members who stay out of the fight learn too. EQUAL also lifts everyone to the most experience anyone has." },
+    [OPT_PARTY] = { "PartyChange", "CHANGE PARTY", kParty, 3, 0, 3, Bof2PartyApply,
+        "Opens the party screen while you walk: R3 or E, or Start as well. Not where the story needs certain members." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];

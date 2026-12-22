@@ -19,6 +19,7 @@
  */
 #include "bof2_testtools.h"
 #include "bof2_options.h"
+#include "bof2_party.h"
 #include "desktop/config.h"
 #include "bof2_widescreen.h"
 
@@ -114,6 +115,7 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         snprintf(result, cap, "%d", v);
         return v >= 0;
     }
+    if (!strcmp(name, "party")) { Bof2PartyTestPress(); snprintf(result, cap, "%d", Bof2PartyAllowed(g_ram)); return 1; }
     if (!strcmp(name, "pad")) {   /* what a pad's A, B, X and Y press: 6 is SNES A, 7 SNES B, 8 X, 9 Y */
         int cmd[4];
         for (int i = 0; i < 4; i++) cmd[i] = FindCmdForGamepadButton(kGamepadBtn_A + i, 0) - kKeys_Controls;
