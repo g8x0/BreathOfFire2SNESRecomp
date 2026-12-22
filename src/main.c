@@ -31,6 +31,7 @@
 #include "host_main.h"
 #include "game_rtl.h"
 #include "bof2_options.h"
+#include "bof2_romedit.h"
 #include "bof2_testtools.h"
 #include "bof2_system.h"
 #include "bof2_widescreen.h"
@@ -52,6 +53,7 @@
 static void Bof2OnMachineReady(void)
 {
     Bof2OptionsOnMachineReady();
+    Bof2RomEditStart();           /* the data edits of the options above */
     Bof2WideOnMachineReady();
     Bof2TestToolsOnMachineReady();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
@@ -62,6 +64,11 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
     (void)stats;
     Bof2OptionsAfterFrame();
     Bof2SystemAfterFrame();
+}
+
+static void Bof2BeforeRunFrame(void)
+{
+    Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
 }
 
 static const SnesDesktopHostGame kGameHost = {
@@ -80,6 +87,7 @@ static const SnesDesktopHostGame kGameHost = {
     .sram_path           = "saves/save.srm",
     .prepare_rom         = Bof2SystemPrepareRom,
     .on_machine_ready    = Bof2OnMachineReady,
+    .before_run_frame    = Bof2BeforeRunFrame,
     .after_run_frame     = Bof2AfterRunFrame,
     .on_state_loaded     = Bof2SystemOnStateLoaded,
     /* [Rewind] in config.ini counts only with this; its rows are in src/bof2_system.c and the launcher. */

@@ -5,7 +5,7 @@ COMFORT). They are saved in `config.ini` under `[Gameplay]`, apply at once, and 
 crashes" (docs/FIXES.md). "Smooth battles" is in docs/LAG.md. With every option off the game runs as the original. Addresses are those of the USA ROM.
 
 The table of options is `src/bof2_options.c`. Each game hook is declared in `recomp/bankXX.cfg` with the bytes it
-expects, and is armed only while its option is on. At start the log says `[options] menu rows 13 of 13`; a full
+expects, and is armed only while its option is on. At start the log says `[options] menu rows N of N`; a full
 settings menu gives an `ERROR` line instead of losing rows silently.
 
 | Key | Values | Original |
@@ -14,6 +14,7 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 | `Run` | 0 off, 1 hold B, 2 always (B walks) | 0 |
 | `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x | 3 |
 | `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x | 0 |
+| `ConfirmButton` | 0 right button (Nintendo), 1 bottom button (Xbox) | 0 |
 | `ReduceFlashing` | 0, 1 | 0 |
 | `WaveEffects` | 0 hold still, 1 on | 1 |
 

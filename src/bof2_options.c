@@ -73,7 +73,7 @@ static const Option kOptions[OPT_COUNT] = {
 };
 
 uint8 g_bof2_opt[OPT_COUNT];
-static SnesConfigBinding s_bindings[OPT_COUNT + 4];   /* widescreen adds its own, four at most */
+static SnesConfigBinding s_bindings[OPT_COUNT + 16];   /* widescreen and others add their own, 16 at most */
 
 static int Parse(void *data, const char *value)
 {
@@ -147,15 +147,16 @@ void Bof2OptionsOnMachineReady(void)
     for (int i = 0; i < OPT_COUNT; i++)
         if (kOptions[i].apply) kOptions[i].apply();
 
-    static const char *const kPages[] = { "GAMEPLAY", "COMFORT", "FIXES" };
-    static const char *const kPageHelp[] = {
+    enum { PAGES = 3 };
+    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES" };
+    static const char *const kPageHelp[PAGES] = {
         "Text speed, running, confirm button, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still.",
         "Slowdown, crashes and bugs of the original game." };
     const int before = snes_settings_menu_count();
     int wanted = 1;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });
-    for (int p = 0; p < 3; p++) {
+    for (int p = 0; p < PAGES; p++) {
         const int page = snes_settings_menu_new_page();
         snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Page, .label = kPages[p], .target = page,
                                                    .help = kPageHelp[p] });
