@@ -32,6 +32,7 @@
 #include "game_rtl.h"
 #include "bof2_options.h"
 #include "bof2_notes.h"
+#include "bof2_gba.h"
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
 #include "bof2_system.h"
@@ -55,6 +56,7 @@ static void Bof2OnMachineReady(void)
 {
     Bof2OptionsOnMachineReady();
     Bof2NotesStart();
+    Bof2GbaStart();
     Bof2RomEditStart();           /* the data edits of the options above */
     Bof2WideOnMachineReady();
     Bof2TestToolsOnMachineReady();
