@@ -30,7 +30,7 @@ the hack does. None of the hack's code, text, music or pictures is here.
 | `DeSkills` | Better skills | Wake, Nature and Will |
 | `DeFusion` | Fusion lasts | shamans part only at a knockout, not at a quarter of the HP |
 | `DeSmoke` | Smoke stops battles | none for 128 steps (original: fewer, for 64) |
-| `DeWarp` | Warp to Dologany | once it has been visited |
+| `DeWarp` | Warp to Dologany | once it has been visited; you land inside, as in the hack |
 | `DeBoombada` | Easier Boombada | twenty lessons |
 | `DeNames` | Definitive names | items, gear, monsters |
 | `DeEnding` | Play on after the ending | a button at the last picture; Infinity's strength for Ryu |

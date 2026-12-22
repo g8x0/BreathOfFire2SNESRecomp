@@ -117,9 +117,14 @@ local function warp()
   for k = 0x5670, 0x567F do w8(k, 0xFF) end                -- been everywhere
   for i = 0, 8 do for k = 0, 31 do w8(0x5420 + 32 * i + k, 0) end w8(0x5420 + 32 * i, 0x1E) end
   frames(20) press("X", 3, 20) wait_until(function() return mode() == 6 end, 200, "menu") frames(80)
-  for _, d in ipairs{ "Down", "A", "A", "A", "Up" } do press(d, 3, 40) end
-  if PICS then game.command("shot", PICS .. "warp" .. rd8(0x0C98) .. ".bmp") frames(1) end
-  local pick = rd8(0x0C98) press("A", 3, 400) wait_until(free, 900, "arriving")
-  local x, y = pos() return pick .. " to " .. string.format("%X", map()) .. " " .. x .. "," .. y
+  for _, d in ipairs{ "Down", "A", "A", "A", "Down", "Down", "Down", "Down", "Down", "Down", "Right" } do press(d, 3, 40) end
+  local on = game.command("option", "DeWarp") == "1"
+  if PICS then game.command("shot", PICS .. "warp" .. (on and 1 or 0) .. ".bmp") frames(1) end
+  press("A", 3, 400)
+  if mode() == 6 then return "nothing there" end                  -- the fourteenth place is empty in the original
+  wait_until(free, 900, "arriving") frames(120) if PICS then game.command("shot", PICS .. "arrived.bmp") frames(1) end
+  local x, y = pos() for _, d in ipairs{ "Down", "Right", "Up", "Left" } do step(d) end
+  return string.format("%X %d,%d", map(), x, y)
 end
-a, b = both("DeWarp", warp) print("last town of the Warp list: off " .. a .. ", on " .. b) check("Dologany", a ~= b)
+a, b = both("DeWarp", warp) print("fourteenth place of the Warp list: off " .. a .. ", on " .. b)
+check("Dologany", a == "nothing there" and b == "1A 31,36")

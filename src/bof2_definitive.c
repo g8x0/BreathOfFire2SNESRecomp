@@ -140,7 +140,8 @@ uint32 Bof2DeWarpTo(CpuState *cpu, uint32 pc24)
     if (cpu->X != 4 * WARP_END) return 0;
     cpu->X = 0x01F8;
     cpu->Y = 0x024C;
-    return To(pc24, 0x309F);
+    cpu->A = DOLOGANY;        /* not on the world map: the place itself, as in the hack */
+    return To(pc24, 0x30A2);
 }
 
 uint32 Bof2DeBoombada(CpuState *cpu, uint32 pc24)
