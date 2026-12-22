@@ -150,6 +150,8 @@ public static partial class NativeConfig
             "Twenty lessons are enough to learn the spell. In the original it takes luck as well.", ("0", "Off"), ("1", "On")),
         Choice("de.names", "Definitive", "Definitive names", "Gameplay", "DeNames", "0",
             "Items, gear and monsters have the names of the Definitive Edition, shortened to the eight letters that fit the original's windows. The story text keeps the old names, and so do people in it.", ("0", "Off"), ("1", "On")),
+        Choice("de.ending", "Definitive", "Play on after the ending", "Gameplay", "DeEnding", "0",
+            "When the last picture of the ending stands still, any button takes the party back to the world, before the last battle. Ryu keeps the strength of Infinity: 300 attack, 250 defence, 150 agility and 100 wisdom more. Save as usual. In the original the game stops at that picture.", ("0", "Off"), ("1", "On")),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,

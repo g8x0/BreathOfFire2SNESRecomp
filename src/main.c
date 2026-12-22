@@ -71,6 +71,7 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
 static void Bof2BeforeRunFrame(void)
 {
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
+    Bof2DefinitiveBeforeFrame();
     Bof2StatsBeforeFrame();
 }
 

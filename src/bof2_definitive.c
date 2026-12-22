@@ -16,6 +16,8 @@
  *   Boombada  The teacher asks for a flag ($C7:2B18) set by luck; now for 20 lessons counted at $7E502F. */
 #include "bof2_options.h"
 
+#include <string.h>
+
 #include "common_cpu_infra.h"
 #include "common_rtl.h"
 #include "mod_operand.h"
@@ -166,4 +168,36 @@ void Bof2DefinitiveApply(void)
         if (g_bof2_opt[OPT_DE_SMOKE]) snes_mod_operand_set(kSmoke[i], 128);
         else snes_mod_operand_clear(kSmoke[i]);
     }
+}
+
+/* The ending is chapter 10. Its last scene, 6, is the credits; at step $18 the last picture stands still for ever. A
+ * button there now goes back to the world as chapter 9, scene 0, which does nothing by itself. The flags are those the
+ * hack sets here; the place is where Warp takes you for its first town. Infinity's four numbers go where a shaman's would. */
+void Bof2DefinitiveBeforeFrame(void)
+{
+    enum { MODE = 0x0C80, CHAPTER = 0x0C8C, SCENE = 0x0C8D, STEP = 0x0C8E, FLAGS = 0x0C91, HERE = 0x0C99, BEFORE = 0x0C9B,
+           NO_WALKERS = 0x0CB9, NO_MENU = 0x12DD, SCRIPT = 0x12DE, PRESSED = 0x00DC, ENDING = 10, CREDITS = 6, THE_END = 0x18,
+           TO = 0x5030, UNION = 0x5540, MAP = 0, X = 0x0A68, Y = 0x067C, DOWN = 2 };
+    static const uint16 kInfinity[4] = { 300, 250, 150, 100 };   /* attack, defence, agility, wisdom */
+    uint8 *ram = g_ram;
+    if (!g_bof2_opt[OPT_DE_ENDING] || ram[CHAPTER] != ENDING || ram[SCENE] != CREDITS || ram[STEP] < THE_END) return;
+    if (!ram[PRESSED] && !ram[PRESSED + 1]) return;
+
+    ram[CHAPTER] = ENDING - 1;
+    memset(ram + SCENE, 0, 4);
+    ram[FLAGS] = 0x05; ram[FLAGS + 1] = 0x0D;
+    ram[0x55D4] = 0xFF; ram[0x55D5] = 0xD9; ram[0x55DD] = 0x0D;
+    if (!ram[UNION] && !ram[UNION + 1])
+        for (int i = 0; i < 4; i++) { ram[UNION + 2 * i] = (uint8)kInfinity[i]; ram[UNION + 2 * i + 1] = (uint8)(kInfinity[i] >> 8); }
+    for (int i = 0; i < 4; i++) ram[0x1091 + 0xA0 * i] &= (uint8)~8;   /* walkers are seen again */
+    ram[NO_WALKERS] = 0;
+    ram[NO_MENU] &= (uint8)~0x20;
+    ram[SCRIPT] &= (uint8)~0x80;
+
+    ram[BEFORE] = ram[HERE]; ram[BEFORE + 1] = ram[HERE + 1];          /* as $C4:03CB does */
+    ram[HERE] = ram[HERE + 1] = ram[TO] = ram[TO + 1] = MAP;
+    ram[TO + 3] = (uint8)((X & 0xF0) | 8); ram[TO + 4] = X >> 8;
+    ram[TO + 6] = (uint8)((Y & 0xF0) | 12); ram[TO + 7] = Y >> 8;
+    ram[TO + 8] = DOWN;
+    ram[MODE] = 0;
 }

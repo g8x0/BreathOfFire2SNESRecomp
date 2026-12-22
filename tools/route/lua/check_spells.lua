@@ -5,7 +5,7 @@ local function w8(a, v) mainmemory.write_u8(a, v) end
 local function w16(a, v) mainmemory.write_u16_le(a, v) end
 opt("TextSpeed=2") opt("RandomBattles=0")
 local ALL = { "DeEnemies", "DeItems", "DeSpells", "DeLearn", "DeStart", "DeLevels", "DeDrops", "DeShops", "DeWisdom", "DeStatus",
-              "DeElements", "DeGear", "DeSkills", "DeFusion", "DeSmoke", "DeWarp", "DeBoombada", "DeNames", "UncapDamage", "UncapStats" }
+              "DeElements", "DeGear", "DeSkills", "DeFusion", "DeSmoke", "DeWarp", "DeBoombada", "DeNames", "DeEnding", "UncapDamage", "UncapStats" }
 local FIELD = { [0x1D] = 1, [0x1E] = 1, [0x1F] = 1, [0x20] = 1 }          -- not to be cast in battle
 local ATTACK = { [0x02] = 1, [0x05] = 1, [0x07] = 1, [0x0A] = 1, [0x21] = 1, [0x22] = 1, [0x23] = 1, [0x24] = 1, [0x25] = 1, [0x26] = 1, [0x27] = 1,
                  [0x28] = 1, [0x29] = 1, [0x2A] = 1, [0x2B] = 1, [0x30] = 1, [0x31] = 1, [0x32] = 1, [0x33] = 1, [0x34] = 1, [0x35] = 1, [0x36] = 1 }

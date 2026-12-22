@@ -72,12 +72,52 @@ local function turn(mine, theirs, setup)
 end
 a, b = both("DeWisdom", function() return (turn(0x22, 0x13)) end)
 print("Flame at enemies: off " .. a .. ", on " .. b) check("their wisdom does not help enemies", b > a, a .. " " .. b)
-local FIRE = 0x22
-local function hurt(s) return function() local _, l = turn(0x13, s, nil) return l end end
-print("Flame from the enemies " .. hurt(FIRE)())
-a, b = both("DeGear", function() local _, l = turn(0x13, FIRE, function() w16(0x105E, 0x4B) end) return l end)
-print("with LifeBR: off " .. a .. ", on " .. b)
-a, b = both("DeGear", function() local n = 0 for i = 1, 6 do local _, _, st = turn(0x13, 0x2E, function() w16(0x105E, 0x41) frames(i * 3) end) if st & 0x80 ~= 0 then n = n + 1 end end return n end)
-print("deaths of 6 with DmndBR: off " .. a .. ", on " .. b) check("DmndBR stops death", b == 0)
+-- Enemies who cast by themselves. For each cast: HP lost, and whether Ryu fell. The dice are the same off and on.
+local function cast_at(form, spell, gear, most)
+  savestate.loadslot(1) frames(3) party("Ryu") w16(REC + 0x1E, 0) w16(REC + 0x20, 0) battle(form) frames(200)
+  local casts, lost, falls, busy, f0 = 0, 0, 0, false, emu.framecount()
+  while casts < most and emu.framecount() - f0 < 12000 do
+    w16(0x105E, gear) w16(0x1060, 0)
+    foes(function(e) w16(e + 0x48, 30000) w16(e + 0x4C, 900) end)
+    local now = rd16(0x0F26) >= 0x1400 and rd8(0x0F42) == 4 and rd8(0x0F43) == spell
+    if now and not busy then w16(0x1048, 900) w16(0x104A, 900) busy = true end
+    if not busy then w16(0x1048, 900) w16(0x104A, 900) end
+    if busy and not now then
+      casts = casts + 1 busy = false
+      if rd16(0x1048) == 0 or rd8(0x1045) & 0x80 ~= 0 then falls = falls + 1 break end
+      lost = lost + 900 - rd16(0x1048)
+    end
+    if (emu.framecount() - f0) % 40 == 0 then press("A", 2, 2) end
+    emu.frameadvance()
+  end
+  return lost, falls, casts
+end
+local n
+a, b = both("DeGear", function() local l, _, c = cast_at(0x18, 0x0A, 0x4B, 3) n = c return l end)
+print("Spark at LifeBR, " .. n .. " casts: off " .. a .. ", on " .. b) check("LifeBR halves it", b > 0 and b < a * 0.7)
+a, b = both("DeGear", function() local _, f, c = cast_at(0xC9, 0x2E, 0x41, 12) print(c .. " casts of Death at DmndBR") return f end)
+print("Ryu fell: off " .. a .. ", on " .. b) check("DmndBR stops death", b == 0)
+savestate.loadslot(2) frames(3)
 a, b = both("DeFusion", function() turn(0x13, 0x13, function() w16(0x1048, 100) w8(0x1050, 1) end) return rd8(0x1050) end)
 print("union at 100 of 900 HP: off " .. a .. ", on " .. b)
+-- ---- Boombada's teacher: who stands on his map, with 19 and with 20 lessons
+local function people()
+  local t = {} for k = 0, 11 do local e = 0x1400 + 0x40 * k if rd8(e) ~= 0 then t[#t + 1] = string.format("%02X.%02X%02X", rd8(e + 0x0D), rd8(e + 0x3E), rd8(e + 0x3F)) end end
+  return table.concat(t, " ")
+end
+local function teacher(n) return function() savestate.loadslot(1) frames(3) w8(0x502F, n) tp(0x13) return people() end end
+local a19, b19 = both("DeBoombada", teacher(19)) local a20, b20 = both("DeBoombada", teacher(20))
+print("teacher's map: " .. a20 .. " | " .. b20) check("19 lessons are not enough", a19 == b19 or b19 ~= b20) check("20 are", b20 ~= a20 or b20 ~= b19)
+-- ---- Warp
+savestate.loadslot(1) frames(3) tp(0x10) leave() frames(60)
+savestate.saveslot(1) frames(3)
+local function warp()
+  savestate.loadslot(1) frames(3)
+  for k = 0x5670, 0x567F do w8(k, 0xFF) end                -- been everywhere
+  for i = 0, 8 do for k = 0, 31 do w8(0x5420 + 32 * i + k, 0) end w8(0x5420 + 32 * i, 0x1E) end
+  press("X", 3, 90) for _, d in ipairs{ "Down", "A", "A", "A", "Up" } do press(d, 3, 40) end
+  if PICS then game.command("shot", PICS .. "warp" .. rd8(0x0C98) .. ".bmp") frames(1) end
+  local pick = rd8(0x0C98) press("A", 3, 400) wait_until(free, 900, "arriving")
+  local x, y = pos() return pick .. " to " .. string.format("%X", map()) .. " " .. x .. "," .. y
+end
+a, b = both("DeWarp", warp) print("last town of the Warp list: off " .. a .. ", on " .. b) check("Dologany", a ~= b)
