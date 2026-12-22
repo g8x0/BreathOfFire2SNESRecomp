@@ -18,8 +18,8 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 /// validation, a fresh config.ini and the tests all go through the table.
 ///
 /// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen (this game has no widescreen
-/// yet) and NewRenderer (set again every frame), [Rewind], [Controller] Action1-3, SaveStateMenuPad, LauncherGesture and
-/// SettingsGesture, [KeyMap] OpenLauncher, SettingsMenu, ToggleWidescreen and the debug keys, [General] SkipLauncher and
+/// yet) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1-3, SaveStateMenuPad
+/// and LauncherGesture, [KeyMap] OpenLauncher, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
 public static partial class NativeConfig
@@ -57,6 +57,11 @@ public static partial class NativeConfig
         Choice("game.turbo_speed", "Game", "Fast-forward speed", "General", "TurboSpeed", "0",
             "How fast the game runs while you hold the fast-forward key (Tab). The fixed speeds are upper limits: a slower computer may not reach the higher ones.",
             ("0", "As fast as possible"), ("2", "2x"), ("3", "3x"), ("4", "4x"), ("6", "6x"), ("8", "8x"), ("16", "16x")) with { Open = true },
+        Bool("game.rewind", "Game", "Rewind", "Rewind", "Enabled", true,
+            "Keeps the last few seconds so you can step back with the Rewind key. Off uses a little less memory."),
+        Choice("game.rewind_length", "Game", "Rewind length", "Rewind", "Depth", "60",
+            "How far back you can go. Longer uses more memory.",
+            ("60", "6 seconds"), ("120", "12 seconds"), ("240", "24 seconds")) with { Open = true },
 
         // ---- Gameplay: rows for the game's own features go here, one line each (the section and key are the game's), e.g.
         // Bool("play.example", "Gameplay", "Label", "Gameplay", "KeyInConfigIni", false, "What it does."),
@@ -158,7 +163,12 @@ public static partial class NativeConfig
             "Buttons held together to open the rewind strip. L3 and R3 are the stick clicks.",
             ("Select+R3", "Select + R3"), ("Select+L3", "Select + L3"), ("L3+R3", "L3 + R3"), ("none", "None")) with { Open = true },
 
+        Choice("input.settings_gesture", "Input", "Open the in-game settings from the controller", "Controller", "SettingsGesture", "Select+L",
+            "Buttons held together to open the settings menu while you play. L3 and R3 are the stick clicks.",
+            ("Select+L", "Select + L"), ("Select+L3", "Select + L3"), ("L3+R3", "L3 + R3"), ("none", "None")) with { Open = true },
+
         // ---- Hotkeys
+        Hotkey("key.settings", "In-game settings", "SettingsMenu", "Escape", "Opens the settings menu over the game."),
         Hotkey("key.turbo", "Fast-forward (hold)", "Turbo", "Tab", "Hold to run the game faster."),
         Hotkey("key.rewind", "Rewind", "Rewind", "Backspace", "Opens the rewind strip, to step back a few seconds."),
         Hotkey("key.statemenu", "Save-state menu", "SaveStateMenu", "F11", "Opens the save-state menu, with a picture of each slot."),
@@ -245,17 +255,18 @@ public static partial class NativeConfig
         };
     }
 
-    private static OptionDefinition ShaderPath() => OptionDefinition.FilePath(ShaderId, "Filters", "Shader", "", PathPicker.File("GLSL shaders", "glslp", "glsl"),
-        "A .glslp or .glsl shader file, for looks such as an old TV. Leave it empty for none. Needs the Automatic or OpenGL renderer.");
+    private static OptionDefinition ShaderPath() => OptionDefinition.FilePath(ShaderId, "Filters", "Shader", "", PathPicker.File("Shaders", "glslp", "glsl", "slangp"),
+        "A .glslp, .glsl or .slangp shader file, for looks such as an old TV. Leave it empty for none. Needs the Automatic or OpenGL renderer.");
 
-    /// <summary>The shaders shipped beside the game, assets\shaders\*.glslp, stored as the relative path the game expects.</summary>
+    /// <summary>The shaders shipped beside the game, assets\shaders\*.glslp and, with librashader.dll there to run them,
+    /// *.slangp, stored as the relative path the game expects.</summary>
     private static ChoiceItem[] Shaders(string gameFolder)
     {
         try
         {
             var folder = Path.Combine(gameFolder, "assets", "shaders");
             return Path.IsPathFullyQualified(gameFolder) && Directory.Exists(folder)
-                ? Directory.GetFiles(folder, "*.glslp").Select(Path.GetFileName).OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                ? Directory.GetFiles(folder, "*.glslp").Concat(File.Exists(Path.Combine(gameFolder, "librashader.dll")) ? Directory.GetFiles(folder, "*.slangp") : Array.Empty<string>()).Select(Path.GetFileName).OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                     .Select(name => new ChoiceItem("assets/shaders/" + name, Path.GetFileNameWithoutExtension(name)!.Replace('-', ' '))).ToArray()
                 : Array.Empty<ChoiceItem>();
         }
@@ -305,7 +316,7 @@ public static partial class NativeConfig
         if (values.TryGetValue(ShaderId, out var shader) && shader.GetString() is { Length: > 0 } path)
         {
             if (path.Contains('#')) yield return "Shader: the game cannot read a path with # in it. Rename the folder or file.";
-            else if (Path.GetExtension(path).ToLowerInvariant() is not (".glslp" or ".glsl")) yield return "Shader: choose a .glslp or .glsl file.";
+            else if (Path.GetExtension(path).ToLowerInvariant() is not (".glslp" or ".glsl" or ".slangp")) yield return "Shader: choose a .glslp, .glsl or .slangp file.";
         }
     }
 

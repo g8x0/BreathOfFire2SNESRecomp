@@ -6,13 +6,13 @@ game's own files beside the executable and nothing else.
 | Page | What it does | Game file |
 |---|---|---|
 | Play | Checks the ROM is the USA one, then starts the game | — |
-| Game | Your ROM (read, never copied or changed), the game folder, resume, fast-forward speed | launcher settings, `config.ini` |
+| Game | Your ROM (read, never copied or changed), the game folder, resume, fast-forward speed, rewind | launcher settings, `config.ini` |
 | Display, Filters | Window, scale, pixel shape, borders, HD Mode 7, smoothing, shader, colour filter | `config.ini` |
 | Performance | Renderer, vertical sync, frame pacing, run-ahead, frame rate display | `config.ini` |
 | Audio | Sound, volume, stereo or mono, sample rate, buffer | `config.ini` |
-| Input | Controller and keyboard on or off, which controller plays, the rewind buttons | `config.ini` |
+| Input | Controller and keyboard on or off, which controller plays, the rewind and settings buttons | `config.ini` |
 | Keyboard | The keys for the SNES buttons | `keybinds.ini` |
-| Hotkeys, Save states | Keys for pause, rewind, screenshots, save-state slots and so on | `config.ini` `[KeyMap]` |
+| Hotkeys, Save states | Keys for the in-game settings, pause, rewind, screenshots, save-state slots and so on | `config.ini` `[KeyMap]` |
 | Controller | Pad buttons and stick deadzone | `config.ini` `[GamepadMap]`, `[Controller]` |
 | RetroAchievements | Sign in, on/off, progress (Casual mode only) | `retroachievements.token`, `config.ini` |
 | Saves | Back up and restore | `saves/` |
