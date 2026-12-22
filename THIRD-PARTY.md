@@ -20,6 +20,10 @@ Thank you to everyone below. The full texts are in the `licenses` folder of the 
 | HQx and xBRZ shaders | shaders, shipped as source | LGPL 2.1; GPL 3 |
 | Companion Launcher | the launcher's shared code | MIT |
 
+**Translations** are not in the download; the game reads the patch you add. Thank you to their authors: Vegetal Gibber and
+CHRoNo of Vegetal Translations (Spanish), Ryusui and d4s (English), Dindo, denim, Taihen, Saty and Venom Snake (Brazilian
+Portuguese), and d4s, Bredator, Reaper84, Flobo and Hydr0x of Team BOF2 (German).
+
 The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the download.
 
 None of these cover the game. Breath of Fire II is © Capcom, and no part of it is in this repository or the download.

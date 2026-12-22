@@ -25,7 +25,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
-    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad";
+    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad", LanguageId = "language";
 
     /// <summary>One key of config.ini and its row.</summary>
     private sealed record Field(string Section, string Key, OptionDefinition Option)
@@ -152,6 +152,11 @@ public static partial class NativeConfig
             "Items, gear and monsters have the names of the Definitive Edition, shortened to the eight letters that fit the original's windows. The story text keeps the old names, and so do people in it.", ("0", "Off"), ("1", "On")),
         Choice("de.ending", "Definitive", "Play on after the ending", "Gameplay", "DeEnding", "0",
             "When the last picture of the ending stands still, any button takes the party back to the world, before the last battle. Ryu keeps the strength of Infinity: 300 attack, 250 defence, 150 agility and 100 wisdom more. Save as usual. In the original the game stops at that picture.", ("0", "Off"), ("1", "On")),
+
+        // ---- Language (src/bof2_lang.c, docs/LANGUAGES.md)
+        Choice(LanguageId, "Language", "Language", "Language", "Language", Translations.English,
+            "A translation needs your own copy of its patch, added below. Each language has its own saves. RetroAchievements work in the original English only. Takes effect the next time the game starts.",
+            Translations.All.Select(entry => (entry.Code, entry.Name)).Prepend((Translations.English, "English")).ToArray()),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,

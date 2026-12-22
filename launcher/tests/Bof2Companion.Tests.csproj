@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Checks for the adapter, on a temporary game folder. Run from launcher/tests: dotnet run
        Optional (read in place, never copied into the repo):
-       BOF2_ROM=<your USA ROM>  BOF2_EXE=<built game, for the settings round trip> -->
+       BOF2_ROM=<your USA ROM>  BOF2_EXE=<built game, for the settings round trip>  BOF2_PATCHES=<folder with translation patches> -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -19,6 +19,7 @@
     <PackageReference Include="Companion.Launcher.Core" Version="[0.16.0]" />
     <PackageReference Include="Companion.Launcher.Windows" Version="[0.16.0]" />
     <PackageReference Include="Companion.Launcher.Input" Version="[0.16.0]" />
+    <PackageReference Include="Companion.Launcher.Languages" Version="[0.16.0]" />
     <PackageReference Include="Companion.Launcher.Music" Version="[0.16.0]" />
     <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.16.0]" />
     <PackageReference Include="Companion.Launcher.Updates" Version="[0.16.0]" />

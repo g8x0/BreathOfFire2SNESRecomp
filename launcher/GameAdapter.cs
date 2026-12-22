@@ -13,7 +13,7 @@ using Companion.Launcher.Updates;
 /// settings.json; everything else is the game's own files in the game folder, read fresh each time: config.ini and
 /// keybinds.ini (NativeConfig), retroachievements.token and saves\.
 /// </summary>
-public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics,
+public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics,
     IMusicPackGame, IJukeboxGame, IGameTools, IGamePresets
 {
     public const string GameId = "breath-of-fire-2";
@@ -87,6 +87,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
                 "The folder holding the game. Normally already set."),
         };
         options.AddRange(NativeConfig.Options(folder, ConnectedControllers(folder)));
+        options.Add(PatchZip);
         return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options, Branding: KeyArt.Theme(root) with { Sounds = UiSoundsArt.Ensure(root, folder, DefaultRom(folder)) });
     }
 
@@ -158,6 +159,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         if (!values.TryGetValue(RomId, out var rom) || !Path.IsPathFullyQualified(rom.GetString() ?? ""))
             errors.Add("Your ROM: enter the full path of your Breath of Fire II (USA) ROM.");
         errors.AddRange(NativeConfig.Problems(values));
+        if (ZipProblem(values) is { } zipProblem) errors.Add(zipProblem);
         return errors;
     }
 
@@ -187,6 +189,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
             WriteJson();
             return;
         }
+        AddFromZip(folder, values);
         var edits = NativeConfig.Plan(folder, current.Values, values);
         if (edits.Count > 0)
         {
@@ -231,6 +234,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var rom = RomCheck.Check(values.TryGetValue(RomId, out var r) ? r.GetString() ?? "" : "");
         if (rom.Kind != RomCheck.Kind.Usa) return new(false, rom.Message) { Choose = new[] { RomId } };
         var summary = new StringBuilder(rom.Message);
+        summary.Append(LanguageNote(folder, values, values[RomId].GetString()!));
         if (readProblem is not null) summary.Append(' ').Append(readProblem);
         return new(true, summary.ToString());
     }

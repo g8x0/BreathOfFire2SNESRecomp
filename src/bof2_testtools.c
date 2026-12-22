@@ -274,7 +274,7 @@ void Bof2TestToolsOnMachineReady(void)
     const char *dir = snesrecomp_data_dir();
     snprintf(s_dir, sizeof s_dir, "%s/diagnostics", dir && *dir ? dir : ".");
     s_session = (long long)time(NULL);
-    if (!snes_mod_hook_arm(FORMATION_HOOK, true)) fprintf(stderr, "[test] the formation hook is missing: regenerate\n");
+    Bof2Arm(FORMATION_HOOK, 1);
 #if SNESRECOMP_ENABLE_LUA
     lua_bridge_set_game_command_handler(GameCommand);
 #endif

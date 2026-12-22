@@ -13,6 +13,8 @@ Rows: launcher **Reading**; Esc menu, **Music and voices**. They apply at once.
 | Voice volume | `VoiceVolume` 0 to 9 for 100% to 10% |
 | Captions | `Captions` 0, 1 |
 
+Only in the original English: in a translation both are off, because its letters are not known to the reader.
+
 A page is read when it is complete, so all text speeds read the same. A new page cuts off the one before. The game never waits
 for the voice. Lists in menus (items, spells, status) are drawn by other code and are not read.
 

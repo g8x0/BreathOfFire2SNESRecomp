@@ -24,6 +24,8 @@ function pos() return rd8(A_X), rd8(A_Y) end
 function mode() return rd8(A_MODE) end
 function zenny() return rd16(A_ZENNY) end
 function in_battle() return mode() == 8 end
+-- The name is the first field of a record; translations with their own code keep a longer one at its end.
+function hero_is_ryu() local a = OWN_CODE and 0x521A or 0x51E0 return rd8(a) == 0x52 and rd8(a + 1) == 0x79 and rd8(a + 2) == 0x75 end
 function free() return mode() == 2 and rd8(A_SUB) == 0 and rd8(A_REQ) == 0 and rd8(A_TASK) == 10 end
 function diag()
   return string.format("map=%X mode=%02X.%02X req=%02X scene=%X pos=%d,%d zenny=%d frame=%d",

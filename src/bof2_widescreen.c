@@ -21,6 +21,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bof2_lang.h"
+#include "bof2_options.h"
 #include "bof2_widescreen.h"
 #include "bof2_picture.h"
 
@@ -71,6 +73,9 @@ static const struct { const char *key, *const *words; int count; } kSet[kSetCoun
 };
 static int s_set[kSetCount] = {0, SNES_WIDESCREEN_FIT, kSides_Art};
 
+/* Held at the original picture in a translation it is not proven in (src/bof2_lang.c). The setting is kept. */
+static int On(void) { return s_set[kSet_Enabled] && Bof2LangOptionWorks("Widescreen"); }
+
 static int Parse(void *data, const char *value)
 {
     const int k = (int)((int *)data - s_set);
@@ -111,7 +116,7 @@ void Bof2WideAfterConfig(void)
 static void ModGet(void *context, SnesWidescreenSettings *out)
 {
     (void)context;
-    out->enabled = s_set[kSet_Enabled];
+    out->enabled = On();
     out->aspect = s_set[kSet_Shape];
     out->hud_anchored = 0;
 }
@@ -119,6 +124,7 @@ static void ModGet(void *context, SnesWidescreenSettings *out)
 static int ModApply(void *context, const SnesWidescreenSettings *settings)
 {
     (void)context;
+    if (!Bof2LangOptionWorks("Widescreen")) return 0;   /* ModError says why */
     s_set[kSet_Enabled] = settings->enabled != 0;
     if (settings->aspect >= 0 && settings->aspect < 4) s_set[kSet_Shape] = settings->aspect;
     g_config.widescreen = s_set[kSet_Enabled] != 0;
@@ -131,7 +137,12 @@ static int ModSave(void *context)
     return Save(kSet_Enabled) & Save(kSet_Shape);
 }
 
-static const char *ModError(void *context) { (void)context; return "The widescreen setting could not be saved"; }
+static const char *ModError(void *context)
+{
+    (void)context;
+    return Bof2LangOptionWorks("Widescreen") ? "The widescreen setting could not be saved"
+                                             : "Widescreen does not work in this language";
+}
 
 const struct SnesWidescreenMod *Bof2WideMod(void)
 {
@@ -173,7 +184,7 @@ void Bof2WidePrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *fra
     static const double kRatio[4] = {0, 16.0 / 9.0, 21.0 / 9.0, 32.0 / 9.0};
     *frame_h = 224;
     *frame_w = 256;
-    if (!s_set[kSet_Enabled]) return;
+    if (!On()) return;
     double ratio = kRatio[s_set[kSet_Shape]];
     if (s_set[kSet_Shape] == SNES_WIDESCREEN_FIT)
         ratio = drawable_w > 0 && drawable_h > 0 ? (double)drawable_w / drawable_h : 4.0 / 3.0;
@@ -602,9 +613,9 @@ static void Hooks(int wide)
     if (wide == s_hooks) return;
     s_hooks = wide;
     if (!wide) s_cull_side = 0;
-    snes_mod_hook_arm(kCullPc, wide != 0);
-    snes_mod_hook_arm(kPiecePc, wide != 0);
-    snes_mod_hook_arm(kPiecePc2, wide != 0);
+    Bof2Arm(kCullPc, wide != 0);
+    Bof2Arm(kPiecePc, wide != 0);
+    Bof2Arm(kPiecePc2, wide != 0);
 }
 
 /* ---- the field ---------------------------------------------------------------------------------------------- */
@@ -834,7 +845,39 @@ static void BattleSides(void)
     }
 }
 
+/* A translation with its own code may show the ground behind a see-through battle window and cover the lines below it in
+ * black, but only as wide as the original screen. Those lines are black at the sides too. */
+static void BlackBelow(void)
+{
+    if (Bof2StockCode() || !InBattle() || !(s_pic.left || s_pic.right)) return;
+    const size_t side = g_ppu->extraLeftRight;
+    for (int y = 223; y > 160; y--) {
+        uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];
+        for (int x = 0; x < 256; x++) if (row[side + x] & 0xFFFFFF) return;
+        memset(row, 0, sizeof *row * side);
+        memset(row + side + 256, 0, sizeof *row * side);
+    }
+}
+
 /* ---- the frame ---------------------------------------------------------------------------------------------- */
+
+/* The translations with their own code tint the picture blue on the lines of a text window, and only there. The window is
+ * as wide as the original screen, so the sides go without the tint: such a line is drawn again without it and the middle
+ * put back. */
+static void WindowTint(unsigned line)
+{
+    static int whole;              /* the first line has it too: then it is the picture's, not a window's */
+    const int tint = !g_ppu->cgwsel && (g_ppu->cgadsub & 0xE3) == 0x23 && (g_ppu->fixedColor & 0x7C00) && !(g_ppu->fixedColor & 0x3FF);
+    if (line == 1) whole = tint;
+    if (!tint || whole || Bof2StockCode() || line > 224 || !(s_pic.left || s_pic.right)) return;
+    uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)(line - 1) * g_ppu->renderPitch] + g_ppu->extraLeftRight, middle[256];
+    const uint8_t math = g_ppu->cgadsub;
+    memcpy(middle, row, sizeof middle);
+    g_ppu->cgadsub = 0;
+    ppu_renderRasterLine(g_ppu, (int)line);
+    g_ppu->cgadsub = math;
+    memcpy(row, middle, sizeof middle);
+}
 
 /* The driver calls this after it has drawn the line. Once the first line decides to widen, it is drawn again with
  * its sides, from the same registers. */
@@ -842,6 +885,7 @@ static void Observe(const Ppu *ppu, unsigned line, void *context)
 {
     (void)context;
     if (line >= 1 && line <= 224) s_ground[line - 1] = (uint8_t)GroundLine(ppu);
+    WindowTint(line);
     if (line != kObserveLine) return;
     FieldPolicy(ppu);
     BattlePolicy(ppu);
@@ -875,6 +919,7 @@ void Bof2WideDrawPpuFrame(void)
     memset(s_ground, 0, sizeof s_ground);
     Bof2PictureDraw(Observe, NULL);
     BattleSides();
+    BlackBelow();
     s_cull_side = s_pic.show == kShow_Field ? (int)budget : 0;
 }
 

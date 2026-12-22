@@ -70,6 +70,14 @@ void Bof2SystemAfterFrame(void)
 
 void Bof2SystemOnStateLoaded(int source) { (void)source; sram_baseline(); }
 
+/* The game keeps nothing but its saves there ($C0:3838 reads, $C0:3A08 writes), each with the tag the game checks. */
+bool Bof2SystemHasSave(const uint8_t *sram, size_t size)
+{
+    static const char tag[8] = { 'S', 'A', 'N', '!', 'B', 'O', 'F', '2' };
+    for (size_t i = 0; i + sizeof tag <= size; i++) if (!memcmp(sram + i, tag, sizeof tag)) return true;
+    return false;
+}
+
 /* ---- rows -------------------------------------------------------------------------------------------------------- */
 
 static int config_int(const char *section, const char *key, int fallback)

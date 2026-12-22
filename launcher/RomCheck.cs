@@ -46,7 +46,14 @@ public static class RomCheck
         return result;
     }
 
+    /// <summary>The ROM's data without a copier header, for checking a translation patch.</summary>
+    public static byte[] ReadData(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        return bytes.Length == Size + 512 ? bytes[512..] : bytes;
+    }
+
     private static string Refusal(long length) => length is Size or Size + 512
-        ? "This file has the right size but is not the original Breath of Fire II (USA) ROM. It may be another region's version or a patched copy. Use a clean, unpatched dump."
+        ? "This file has the right size but is not the original Breath of Fire II (USA) ROM. It may be another region's version or a patched copy. Use a clean, unpatched dump: translations are added on the Language page."
         : $"This is not the Breath of Fire II (USA) ROM: that one is {Size:N0} bytes and this file is {length:N0}. Use a clean, unpatched dump.";
 }

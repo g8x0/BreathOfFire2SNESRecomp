@@ -32,6 +32,7 @@
  * title-specific drivers.
  */
 
+#include "bof2_system.h"
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
@@ -95,4 +96,5 @@ const RtlGameInfo kGameInfo = {
     .on_state_loaded = &snes_beam_frame_driver_state_loaded,
     .snapshot_guard_identity = &snes_beam_frame_driver_state_identity,
     .snapshot_preflight = &snes_beam_frame_driver_state_preflight,
+    .battery_has_save = &Bof2SystemHasSave,
 };

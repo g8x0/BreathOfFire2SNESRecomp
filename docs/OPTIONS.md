@@ -6,6 +6,7 @@ crashes" (docs/FIXES.md). "Smooth battles" is in docs/LAG.md. With every option 
 
 The switches of the Definitive page (keys `De...`), shared experience, changing the party and damage over 999 are in
 docs/DEFINITIVE.md.
+The language (`[Language]` `Language`, first row under GAME) is in docs/LANGUAGES.md, with which options work in which.
 
 The table of options is `src/bof2_options.c`. Each game hook is declared in `recomp/bankXX.cfg` with the bytes it
 expects, and is armed only while its option is on. At start the log says `[options] menu rows N of N`; a full

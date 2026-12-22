@@ -11,6 +11,9 @@
 - Fast-forward keeps the music at its normal speed. You can also have it sped up or muted.
 - A Definitive page: rules, numbers and names of the Definitive Edition hack as switches on the original game, shared
   experience, changing the party while you walk, damage up to 9999, and playing on after the ending (docs/DEFINITIVE.md).
+- Translations from your own patch file: Spanish, Brazilian Portuguese, German and a new English one. Each keeps its own
+  saves.
+- Loading an old save state no longer replaces newer saves made at a Dragon God statue.
 
 ## 0.1.1
 
