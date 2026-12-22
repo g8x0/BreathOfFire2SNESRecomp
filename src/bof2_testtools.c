@@ -122,6 +122,12 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         return 1;
     }
     if (!strcmp(name, "wide")) { Bof2WideReport(result, cap); return 1; }
+    if (!strcmp(name, "stats")) {   /* "2 94": the shop notes' numbers for the third record, now and with item $94 */
+        unsigned item = 0; int member = 0;
+        sscanf(args, "%d %x", &member, &item);
+        Bof2MenuInfoTest(member, item, result, cap);
+        return 1;
+    }
     if (!strcmp(name, "gauges")) { snprintf(result, cap, "%d", Bof2EnemyHpDrawn()); return 1; }
     if (!strcmp(name, "dump")) return DumpPicture(args);
     if (!strcmp(name, "shot")) { WriteBmp(args); return 1; }

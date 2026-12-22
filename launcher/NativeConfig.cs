@@ -104,6 +104,14 @@ public static partial class NativeConfig
         Choice("extra.enemy_hp", "Battles and menus", "Enemy HP", "Gameplay", "EnemyHp", "0",
             "In battle, shows a gauge under each enemy you can see. Bars and numbers also shows how many HP it has left.",
             ("0", "Off"), ("1", "Bars"), ("2", "Bars and numbers")),
+        Bool("extra.shop_compare", "Battles and menus", "Compare gear in shops", "Gameplay", "ShopCompare", false,
+            "When you buy gear, each portrait shows how it would change attack or defense, and V how it would change vigor. E means that member wears it now. In widescreen, a list beside the picture shows everyone who has joined."),
+        Bool("extra.shop_owned", "Battles and menus", "Show what you own in shops", "Gameplay", "ShopOwned", false,
+            "When you buy, shows how many you have in the bag and in storage, and how many are worn."),
+        Bool("extra.notes", "Battles and menus", "Clearer descriptions", "Gameplay", "ClearNotes", false,
+            "Attack spells tell their element, power and target. Accessories and gear with a hidden bonus tell what it is."),
+        Bool("extra.sort_bag", "Battles and menus", "Keep the bag in order", "Gameplay", "SortBag", false,
+            "Sorts the bag and joins stacks each time you open the menu, a shop or a battle, as Clean in the item menu does. Undoes an order you made by hand."),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,

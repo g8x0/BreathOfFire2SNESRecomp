@@ -18,6 +18,7 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 | `ReduceFlashing` | 0, 1 | 0 |
 | `WaveEffects` | 0 hold still, 1 on | 1 |
 | `EnemyHp` | 0 off, 1 bars, 2 bars and numbers | 0 |
+| `ShopCompare`, `ShopOwned`, `ClearNotes`, `SortBag` | 0, 1 | 0 |
 
 The options of the page BATTLES AND MENUS are explained in docs/BATTLES_AND_MENUS.md.
 

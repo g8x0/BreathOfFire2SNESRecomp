@@ -19,7 +19,7 @@ Bof2Line g_bof2_line[224];
 static uint8 s_gain[224];   /* line brightness times "Reduce flashing", 0-255 */
 static int s_left, s_width;
 
-int Bof2PanelsWanted(void) { return Bof2EnemyHpWanted(); }
+int Bof2PanelsWanted(void) { return Bof2EnemyHpWanted() || Bof2MenuInfoWanted(); }
 
 void Bof2PanelRecord(const Ppu *ppu, unsigned line, void *context)
 {
@@ -114,13 +114,18 @@ void Bof2Tile(unsigned tile, int pal, int x, int y, unsigned outline)
     }
 }
 
+unsigned Bof2BoldTile(unsigned c)
+{
+    return c == '+' ? 4 : c == '-' ? 6 : c >= 'a' && c <= 'n' ? c - 'a' + 0x12 : c >= 'o' && c <= 'z' ? c - 'o' + 0x22 : c;
+}
+
 int Bof2BoldText(const char *text, int pal, int x, int y, unsigned outline)
 {
     const int x0 = x;
     for (int pass = outline & BOF2_NONE ? 1 : 0; pass < 2; pass++) {
         x = x0;
         for (const char *s = text; *s; s++, x += 8) {
-            const unsigned c = (uint8)*s, tile = c >= 'a' && c <= 'z' ? c - 'a' + 0x12 : c;
+            const unsigned c = (uint8)*s, tile = Bof2BoldTile(c);
             if (c == ' ') continue;
             if (pass) {
                 for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) {
@@ -172,4 +177,5 @@ void Bof2PanelsDraw(void)
     const int dim = Bof2FlashDim();
     for (int y = 0; y < 224; y++) s_gain[y] = (uint8)(g_bof2_line[y].bright * dim * 255 / 225);
     if (Bof2EnemyHpWanted()) Bof2EnemyHpDraw();
+    if (Bof2MenuInfoWanted()) Bof2MenuInfoDraw();
 }

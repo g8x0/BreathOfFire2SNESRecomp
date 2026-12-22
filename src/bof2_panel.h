@@ -30,6 +30,7 @@ uint32 Bof2PixelGet(int x, int y);
 void Bof2PlotAdd(int x, int y, unsigned colour);                  /* the picture plus a colour, as the PPU adds */
 void Bof2PlotRgb(int x, int y, uint32 rgb);                       /* 0xRRGGBB, dimmed like the line */
 
+unsigned Bof2BoldTile(unsigned c);   /* the tile of a bold letter in the menus' font */
 int Bof2TextPixel(int x, int y);                                  /* BG3 (windows and text) covers this pixel */
 unsigned Bof2TilePixel(unsigned tile, int x, int y);              /* 0-3 of a BG3 tile */
 /* One 8 x 8 tile of BG3 in palette `pal`, colour 0 left out. outline: a colour round the lit pixels, or BOF2_NONE. */
@@ -42,6 +43,9 @@ int Bof2ThinText(const char *text, int pal, int x, int y);
 void Bof2Window(int x, int y, int w, int h);
 
 /* The features: each draws itself if its option is on and its screen is up. */
+int Bof2MenuInfoWanted(void);
+void Bof2MenuInfoDraw(void);
+void Bof2MenuInfoTest(int member, unsigned item, char *out, size_t cap);
 int Bof2EnemyHpWanted(void);
 void Bof2EnemyHpDraw(void);
 int Bof2EnemyHpDrawn(void);          /* tests: a bit for each of the five enemies whose gauge the last picture has */

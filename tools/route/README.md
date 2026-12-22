@@ -46,6 +46,7 @@ in the environment sets options for a run, such as the whole route.
 | `check_battles` | random battles |
 | `check_rewards` | experience and zenny |
 | `check_enemyhp` | a gauge under every enemy: all 256 random formations and the scripted battles |
+| `check_menuinfo` | shop numbers against the game's own stats, descriptions, sorted bag; needs a late save |
 | `check_magic` | casts the spells for the two picture options |
 
 The picture options are judged from logs. For flashing, run once with `BOF2_OPTIONS=ReduceFlashing=0` and once with

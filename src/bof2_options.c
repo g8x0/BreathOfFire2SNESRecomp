@@ -5,6 +5,7 @@
  * e.g. "TextSpeed=2,Run=1", which wins over config.ini and is never saved. */
 #include "bof2_options.h"
 #include "bof2_widescreen.h"
+#include "bof2_romedit.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,6 +75,15 @@ static const Option kOptions[OPT_COUNT] = {
     /* page 3: battle and menu extras */
     [OPT_ENEMY_HP] = { "EnemyHp", "ENEMY HP", kEnemyHp, 3, 0, 3, NULL,
         "In battle, a gauge under each enemy you can see. BARS + NUMBERS adds the HP it has left." },
+    [OPT_COMPARE] = { "ShopCompare", "COMPARE GEAR IN SHOPS", kOnOff, 2, 0, 3, NULL,
+        "When you buy gear, shows on each portrait what it would change. E: wears it now. V before the number: vigor. "
+        "A wide picture also lists everyone who has joined." },
+    [OPT_OWNED] = { "ShopOwned", "SHOW WHAT YOU OWN IN SHOPS", kOnOff, 2, 0, 3, NULL,
+        "When you buy, shows how many you have in the bag and in storage, and how many are worn." },
+    [OPT_NOTES] = { "ClearNotes", "CLEARER DESCRIPTIONS", kOnOff, 2, 0, 3, Bof2RomEditRequest,
+        "Attack spells tell their element, power and target. Accessories and gear with a hidden bonus tell it." },
+    [OPT_BAG] = { "SortBag", "KEEP THE BAG IN ORDER", kOnOff, 2, 0, 3, NULL,
+        "Does what Items, Clean does, each time you open the menu, a shop or a battle. Undoes an order made by hand." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];

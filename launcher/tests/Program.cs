@@ -282,7 +282,7 @@ try
     }
     bool Complaint(string log, out string line)
     {
-        line = log.Split('\n').FirstOrDefault(l => Regex.IsMatch(l, "can't parse|unknown key|invalid|duplicate key|unknown button|not a usable", RegexOptions.IgnoreCase))?.Trim() ?? "";
+        line = log.Split('\n').FirstOrDefault(l => Regex.IsMatch(l, "can't parse|unknown key|invalid\\b|duplicate key|unknown button|not a usable", RegexOptions.IgnoreCase))?.Trim() ?? "";
         return line.Length > 0;
     }
 }
