@@ -36,6 +36,7 @@
 
 #include "beam_frame_driver.h"
 #include "bof2_testtools.h"
+#include "bof2_widescreen.h"
 #include "common_rtl.h"
 #include "snes/interp_bridge.h"
 
@@ -47,7 +48,7 @@ void GameRunOneFrame(void)
 
 void GameDrawPpuFrame(void)
 {
-    snes_beam_frame_driver_draw_ppu_frame();
+    Bof2WideDrawPpuFrame();
     Bof2TestToolsAfterDraw();
 }
 

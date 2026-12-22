@@ -26,8 +26,10 @@
  */
 
 #include "host_main.h"
+#include "desktop/config.h"
 #include "game_rtl.h"
 #include "bof2_testtools.h"
+#include "bof2_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -43,6 +45,12 @@
 #define SNES_GAME_VERSION "dev"
 #endif
 
+static void OnMachineReady(void)
+{
+    Bof2WideOnMachineReady();
+    Bof2TestToolsOnMachineReady();   /* empty in a player build */
+}
+
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Breath of Fire II",
     .window_title        = "Breath of Fire II",
@@ -57,7 +65,14 @@ static const SnesDesktopHostGame kGameHost = {
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
-    .on_machine_ready    = Bof2TestToolsOnMachineReady,
+    .on_machine_ready    = OnMachineReady,
+    .after_config        = Bof2WideAfterConfig,
+    /* Widescreen (src/bof2_widescreen.c), and Escape for the settings while playing. */
+    .native_widescreen   = 1,
+    .widescreen_mod      = Bof2WideMod,
+    .prepare_frame       = Bof2WidePrepareFrame,
+    .display_aspect_supported = 1,
+    .settings_menu       = 1,
 };
 
 #ifndef __ANDROID__
@@ -65,5 +80,7 @@ static const SnesDesktopHostGame kGameHost = {
 #endif
 int main(int argc, char **argv)
 {
+    static SnesConfigBinding settings[4];   /* config.ini keys of our own */
+    ConfigSetBindings(settings, Bof2WideBindings(settings));
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }

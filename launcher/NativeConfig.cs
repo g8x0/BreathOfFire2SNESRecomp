@@ -17,8 +17,8 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 /// a new page name makes a new page, in the order the lines come. Nothing else needs changing: reading, writing,
 /// validation, a fresh config.ini and the tests all go through the table.
 ///
-/// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen (this game has no widescreen
-/// yet) and NewRenderer (set again every frame), [Rewind], [Controller] Action1-3, SaveStateMenuPad, LauncherGesture and
+/// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen ([Widescreen] Enabled
+/// decides) and NewRenderer (set again every frame), [Rewind], [Controller] Action1-3, SaveStateMenuPad, LauncherGesture and
 /// SettingsGesture, [KeyMap] OpenLauncher, SettingsMenu, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
@@ -61,8 +61,15 @@ public static partial class NativeConfig
         // ---- Gameplay: rows for the game's own features go here, one line each (the section and key are the game's), e.g.
         // Bool("play.example", "Gameplay", "Label", "Gameplay", "KeyInConfigIni", false, "What it does."),
 
-        // ---- Widescreen: the same, e.g.
-        // Choice("wide.shape", "Widescreen", "Label", "Widescreen", "KeyInConfigIni", "off", "What it does.", ("off", "Off"), ("16:9", "16:9")),
+        // ---- Widescreen (src/bof2_widescreen.c)
+        Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
+            "Shows more of towns, dungeons and the world map at the sides instead of black bars. Menus and story pictures keep their original width. Also in the in-game settings."),
+        Choice("wide.shape", "Widescreen", "Shape", "Widescreen", "Shape", "fit",
+            "How wide the picture gets. Fit fills the window or screen you have, up to 32:9.",
+            ("fit", "Fit the screen"), ("16:9", "16:9"), ("21:9", "21:9"), ("32:9", "32:9")),
+        Choice("wide.battle", "Widescreen", "Battle sides", "Widescreen", "BattleSides", "art",
+            "Battle grounds were drawn only as wide as the original screen. Art carries the ground on with its own tiles, Blur fills the sides with a soft blur, and Black leaves them empty.",
+            ("art", "Art"), ("blur", "Blur"), ("black", "Black")),
 
         // ---- Display
         Choice("video.fullscreen", "Display", "Window or fullscreen", "Graphics", "Fullscreen", "0",

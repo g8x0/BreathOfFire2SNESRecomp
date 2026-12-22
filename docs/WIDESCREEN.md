@@ -1,0 +1,51 @@
+# Widescreen
+
+Off by default. Settings: `config.ini` `[Widescreen]` `Enabled`, `Shape` (fit, 16:9, 21:9, 32:9) and `BattleSides`
+(art, blur, black), set from the Companion's Widescreen page or the Esc menu. Code: `src/bof2_widescreen.c`.
+
+## How the game stores a map
+
+- A map is 16x16 blocks of 256x256 pixels. Block numbers: BG1 at `$7E:E000`, BG2 at `$7E:E100`, one byte each, row by
+  row. Coordinates wrap at 4096.
+- A block is 8x8 groups of four 16x16 cells: a word at `$7E:8000 + (block*64 + column + row*8)*2`.
+- A cell's number: low byte at the ROM pointer in `$80`, high byte at `$7E:C000`, both indexed by `group*4 + corner`.
+- A cell is four tilemap words at the ROM pointer in `$83`: top left, top right, bottom left, bottom right.
+- Doors, cut grass and bridges are eight small pictures laid over the map, listed at `$7E:1300`.
+- Camera: `($0D34>>4) - $78 + $0E57`, `($0D36>>4) - $68 + $0E59`; BG2 `$0D3C/$0D3E/$0E5B/$0E5D`. The PPU scroll only
+  agrees with it in the lowest three bits, because the tilemap is a ring that starts where the map was entered.
+- `$0D20`: bit 1 BG2 is a map too, bit 2 BG2 is one small repeating tilemap, bit 3 a finished one-screen picture.
+
+This reading was compared cell by cell with VRAM on 315 maps. `docs/` of the toolkit call this the "world provider".
+
+## What is widened
+
+- **Towns, houses, dungeons, the world map.** Every drawn frame, every visible cell is first compared with VRAM. Only
+  a picture that is the map gets sides, and the sides come from the map data above.
+- **Rooms.** Most indoor maps hold several rooms with dark empty cells between. The sides show what is connected to the
+  picture on screen; other rooms are drawn as empty floor, and people in them are where the game puts them.
+- **Edges.** On ten maps the ground (grass, water, sky, forest) stops in a straight line where the console's camera
+  never comes. There the last four columns go on. The list is `RunsOn()`. Far backgrounds that scroll at another speed
+  go on with their last block.
+- **People and things.** The game drops objects more than 64 pixels off its 256-pixel screen. A hook on that test
+  (`$C0:6202`) uses a wider window while sides show. The sprite lists have fixed sizes, so an object only the wider
+  window keeps gives way when a list is nearly full. Two more hooks (`$C0:5A47`, `$C0:5B91`) note each sprite's full X.
+- **Battles.** All 64 battle grounds are finished pictures exactly 256 pixels wide with nothing past their edges and
+  nothing that repeats. ART goes on with the ground's own tiles (`snes/ws_picture_extend.h`), BLUR shows a blurred
+  copy, BLACK shows nothing. Ground 2C4 is one large boss and is always blurred. The box with names and commands, the
+  party and the enemies stay where they are.
+
+## What stays at the original width
+
+Menus, shops, text windows (BG3), title and story pictures (`$0D20` bit 3), black and loading frames, and any picture
+that is not the map. Their sides are black.
+
+## What it changes in the game
+
+Off: nothing. No hook is armed and memory is the same on every frame. On: only the object window. An object that is
+awake sooner can also start walking sooner, so memory is not the same as with it off.
+
+## Checking
+
+`tools/widescreen/check.py` (Lua build) goes to every map a door leads to and to all 64 grounds, walks, and compares.
+See its first lines. `SNESRECOMP_WS_CENTER=1` makes the engine draw each wide line again at 4:3 and compare the middle.
+`BOF2_WS=32:9` and `BOF2_WS_BATTLE=blur` override the settings for a test.
