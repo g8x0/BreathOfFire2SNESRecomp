@@ -25,7 +25,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
-    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad";
+    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad", LanguageId = "language";
 
     /// <summary>One key of config.ini and its row.</summary>
     private sealed record Field(string Section, string Key, OptionDefinition Option)
@@ -99,6 +99,11 @@ public static partial class NativeConfig
             "Babaruku should choose his spells by how much HP he has left. In the original he looks at the HP of your first fighter instead. He also misjudges when to drain AP, and his own Shield spell weakens him."),
         Bool("fixes.enemy_magic", "Gameplay", "Enemies mind their HP and AP", "Gameplay", "FixEnemyMagic", false,
             "Guardian cures himself when he is badly hurt, the old man helps every Guardeye, and some enemies drain AP or stop casting when theirs runs low. In the original these checks never work. On makes some fights harder."),
+
+        // ---- Language (src/bof2_lang.c, docs/LANGUAGES.md)
+        Choice(LanguageId, "Language", "Language", "Language", "Language", Translations.English,
+            "A translation needs your own copy of its patch, added below. Each language has its own saves. RetroAchievements work in the original English only. Takes effect the next time the game starts.",
+            Translations.All.Select(entry => (entry.Code, entry.Name)).Prepend((Translations.English, "English")).ToArray()),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,

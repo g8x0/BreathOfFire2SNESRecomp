@@ -1,0 +1,23 @@
+#ifndef BOF2_LANG_H
+#define BOF2_LANG_H
+/* Languages from the player's own translation patch (src/bof2_lang.c, docs/LANGUAGES.md). */
+#include <stddef.h>
+#include <stdint.h>
+
+/* Host hook prepare_rom: applies the chosen patch to the image in memory. The ROM file is never written. */
+void Bof2LangPrepareRom(uint8_t **rom, size_t *size);
+/* First at machine ready: this language's save folder, achievements off, what went wrong if anything did. */
+void Bof2LangOnMachineReady(void);
+void Bof2LangMenuRows(void);
+
+const char *Bof2LangCode(void);   /* "en", "es", ... as playing now */
+
+/* THE QUESTION FOR EVERY FEATURE: is this the game's own code? 1 in English and in translations that only change text
+ * and pictures. 0 in one with its own program parts: assume nothing about code, tables or memory there. */
+int Bof2StockCode(void);
+/* 1 when the loaded image has the original's bytes around this address. Bof2Arm asks it for every hook. */
+int Bof2LangSameBytes(uint32_t pc24);
+/* 1 when an option (its config.ini key) is proven in the language playing now. Others are held at the original. */
+int Bof2LangOptionWorks(const char *key);
+
+#endif

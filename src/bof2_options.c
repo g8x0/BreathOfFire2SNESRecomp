@@ -4,6 +4,7 @@
  * defaults are the original game, with none of the hooks armed, except FixCrashes, which is on. Test builds also read BOF2_OPTIONS,
  * e.g. "TextSpeed=2,Run=1", which wins over config.ini and is never saved. */
 #include "bof2_options.h"
+#include "bof2_lang.h"
 #include "bof2_widescreen.h"
 
 #include <stdio.h>
@@ -72,7 +73,8 @@ static const Option kOptions[OPT_COUNT] = {
         "Guardian cures himself, and some enemies drain or stop casting when low on AP." },
 };
 
-uint8 g_bof2_opt[OPT_COUNT];
+uint8 g_bof2_opt[OPT_COUNT];         /* in effect */
+static uint8 s_config[OPT_COUNT];    /* as in config.ini: the same, but for what the language playing now rules out */
 static SnesConfigBinding s_bindings[OPT_COUNT + 16];   /* widescreen and others add their own, 16 at most */
 
 static int Parse(void *data, const char *value)
@@ -81,7 +83,7 @@ static int Parse(void *data, const char *value)
     const long v = strtol(value, &end, 10);
     while (*end == ' ' || *end == '\t') end++;
     if (end == value || (*end && *end != '#' && *end != ';')) return 0;
-    if (v < 0 || v >= kOptions[(uint8 *)data - g_bof2_opt].count) return 0;
+    if (v < 0 || v >= kOptions[(uint8 *)data - s_config].count) return 0;
     *(uint8 *)data = (uint8)v;
     return 1;
 }
@@ -89,27 +91,41 @@ static int Parse(void *data, const char *value)
 void Bof2OptionsBeforeConfig(void)
 {
     for (int i = 0; i < OPT_COUNT; i++) {
-        g_bof2_opt[i] = kOptions[i].normal;
+        s_config[i] = kOptions[i].normal;
         s_bindings[i] = (SnesConfigBinding){ .section = "Gameplay", .key = kOptions[i].key, .type = SNES_CONFIG_U8,
-                                             .data = &g_bof2_opt[i], .parse = Parse };
+                                             .data = &s_config[i], .parse = Parse };
     }
     ConfigSetBindings(s_bindings, OPT_COUNT + Bof2WideBindings(s_bindings + OPT_COUNT));
 }
 
 void Bof2Arm(uint32 pc24, int on)
 {
+    /* A translation with its own code may have other code here (src/bof2_lang.c). */
+    if (on && !Bof2LangSameBytes(pc24)) {
+        fprintf(stderr, "[options] the hook at %06X stays off: this translation has other code there\n", (unsigned)pc24);
+        on = 0;
+    }
     if (!snes_mod_hook_arm(pc24, on != 0) && on)
         fprintf(stderr, "[options] the hook at %06X is missing: regenerate\n", (unsigned)pc24);
 }
 
+/* The value in effect: the setting, or the original game where the language cannot have the option. */
+static void Use(int i)
+{
+    const int works = Bof2LangOptionWorks(kOptions[i].key);
+    g_bof2_opt[i] = works ? s_config[i] : i == OPT_CRASHES ? 0 : kOptions[i].normal;
+}
+
 static int OnGet(void *ud) { return g_bof2_opt[(intptr_t)ud]; }
+static int OnDimmed(void *ud) { return !Bof2LangOptionWorks(kOptions[(intptr_t)ud].key); }
 
 static void OnSet(void *ud, int v)
 {
     const int i = (int)(intptr_t)ud;
     char text[8];
-    if (v < 0 || v >= kOptions[i].count) return;
-    g_bof2_opt[i] = (uint8)v;
+    if (v < 0 || v >= kOptions[i].count || OnDimmed(ud)) return;
+    s_config[i] = (uint8)v;
+    Use(i);
     snprintf(text, sizeof text, "%d", v);
     snesrecomp_desktop_config_set("Gameplay", kOptions[i].key, text);
     if (kOptions[i].apply) kOptions[i].apply();
@@ -122,7 +138,8 @@ int Bof2OptionsTest(const char *args)
     const size_t n = eq ? (size_t)(eq - args) : strlen(args);
     for (int i = 0; i < OPT_COUNT; i++) {
         if (strlen(kOptions[i].key) != n || strncmp(args, kOptions[i].key, n)) continue;
-        if (eq && !Parse(&g_bof2_opt[i], eq + 1)) return -1;
+        if (eq && !Parse(&s_config[i], eq + 1)) return -1;
+        Use(i);
         if (eq && kOptions[i].apply) kOptions[i].apply();
         return g_bof2_opt[i];
     }
@@ -141,6 +158,7 @@ static void ReadTestOptions(void)
 
 void Bof2OptionsOnMachineReady(void)
 {
+    for (int i = 0; i < OPT_COUNT; i++) Use(i);
 #if BOF2_TEST_TOOLS
     ReadTestOptions();
 #endif
@@ -156,6 +174,8 @@ void Bof2OptionsOnMachineReady(void)
     const int before = snes_settings_menu_count();
     int wanted = 1;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });
+    Bof2LangMenuRows();
+    wanted++;
     for (int p = 0; p < PAGES; p++) {
         const int page = snes_settings_menu_new_page();
         snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Page, .label = kPages[p], .target = page,
@@ -165,7 +185,9 @@ void Bof2OptionsOnMachineReady(void)
             if (kOptions[i].page != p) continue;
             snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = kOptions[i].label,
                 .choices = kOptions[i].choices, .count = kOptions[i].count, .get = OnGet, .set = OnSet,
-                .ud = (void *)(intptr_t)i, .help = kOptions[i].help, .page = page });
+                .ud = (void *)(intptr_t)i, .dimmed = OnDimmed, .page = page,
+                .help = Bof2LangOptionWorks(kOptions[i].key) ? kOptions[i].help
+                    : "Not in this language: the translation has its own code here. Your setting is kept for the others." });
             wanted++;
         }
     }

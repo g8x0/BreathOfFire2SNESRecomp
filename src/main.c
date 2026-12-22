@@ -30,6 +30,7 @@
 
 #include "host_main.h"
 #include "game_rtl.h"
+#include "bof2_lang.h"
 #include "bof2_options.h"
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
@@ -50,8 +51,15 @@
 #define SNES_GAME_VERSION "dev"
 #endif
 
+static int Bof2PrepareRom(uint8_t **rom, size_t *size, const char *path)
+{
+    Bof2LangPrepareRom(rom, size);   /* the player's translation, in memory */
+    return Bof2SystemPrepareRom(rom, size, path);
+}
+
 static void Bof2OnMachineReady(void)
 {
+    Bof2LangOnMachineReady();     /* first: which game this is, and its save folder */
     Bof2OptionsOnMachineReady();
     Bof2RomEditStart();           /* the data edits of the options above */
     Bof2WideOnMachineReady();
@@ -85,7 +93,7 @@ static const SnesDesktopHostGame kGameHost = {
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
-    .prepare_rom         = Bof2SystemPrepareRom,
+    .prepare_rom         = Bof2PrepareRom,
     .on_machine_ready    = Bof2OnMachineReady,
     .before_run_frame    = Bof2BeforeRunFrame,
     .after_run_frame     = Bof2AfterRunFrame,
