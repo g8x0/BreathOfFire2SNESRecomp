@@ -43,6 +43,7 @@ void GameRunOneFrame(void)
 {
     if (!RtlSpeculativeFrame()) Bof2TestToolsBeforeFrame();   /* empty in a player build */
     snes_beam_frame_driver_run_frame();
+    if (!RtlSpeculativeFrame()) Bof2TestToolsAfterFrame();
 }
 
 void GameDrawPpuFrame(void)

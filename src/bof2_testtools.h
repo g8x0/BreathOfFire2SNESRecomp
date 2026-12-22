@@ -6,6 +6,7 @@
 
 void Bof2TestToolsOnMachineReady(void);
 void Bof2TestToolsBeforeFrame(void);
+void Bof2TestToolsAfterFrame(void);
 void Bof2TestToolsAfterDraw(void);
 
 /* mod_hook callback, declared in recomp/bank00.cfg. */

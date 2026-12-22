@@ -8,6 +8,8 @@
  *              guard, an endless loop for random battles on maps that have none (towns).
  *   Mark       The B key saves a save state, the picture and a line with map and position to
  *              <data dir>/diagnostics. Play is not paused. BOF2_MARK_AT=<frame> marks once, for headless tests.
+ *   Cost       BOF2_COST_LOG=<file> writes "frame milliseconds" for the emulation of every frame (not drawing
+ *              or presenting), to find the frames that could make the game stutter.
  *   Hashes     BOF2_HASH_LOG=<file> writes "frame hash" of work RAM at the start of every frame, to compare a
  *              build with the interpreter. BOF2_HASH_DUMP=<frame>:<file> writes work RAM itself at one frame.
  */
@@ -17,6 +19,7 @@
 
 void Bof2TestToolsOnMachineReady(void) {}
 void Bof2TestToolsBeforeFrame(void) {}
+void Bof2TestToolsAfterFrame(void) {}
 void Bof2TestToolsAfterDraw(void) {}
 uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24) { (void)cpu; (void)pc24; return 0; }
 
@@ -192,6 +195,30 @@ void Bof2TestToolsOnMachineReady(void)
     fprintf(stderr, "[test] test tools on\n");
 }
 
+static FILE *s_cost;
+static Uint64 s_cost_from;
+static unsigned s_cost_frame;
+
+void Bof2TestToolsAfterFrame(void)
+{
+    if (!s_cost) return;
+    fprintf(s_cost, "%u %.3f\n", s_cost_frame,
+            (double)(SDL_GetPerformanceCounter() - s_cost_from) * 1000.0 / (double)SDL_GetPerformanceFrequency());
+}
+
+static void StartCost(void)
+{
+    static int asked;
+    if (!asked) {
+        const char *e = getenv("BOF2_COST_LOG");
+        asked = 1;
+        if (e && *e) s_cost = fopen(e, "w");
+    }
+    if (!s_cost) return;
+    s_cost_frame++;
+    s_cost_from = SDL_GetPerformanceCounter();
+}
+
 void Bof2TestToolsBeforeFrame(void)
 {
     static int at = -2, frame;
@@ -205,6 +232,7 @@ void Bof2TestToolsBeforeFrame(void)
     const int down = (keys && keys[SDL_SCANCODE_B]) || ++frame == at;
     if (down && !s_held) Mark();
     s_held = down;
+    StartCost();
 }
 
 /* With run-ahead on, the picture on screen is the speculated frame's, drawn after the real one. */

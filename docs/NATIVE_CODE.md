@@ -35,8 +35,15 @@ instructions apart and match again within 20 frames.
 5. `python tools/native/exits.py <rom> src/gen/program_manifest.json`: return widths the analyzer could not prove.
 6. Repeat 3 to 5 until nothing new is found, build, compare.
 
-## What stays interpreted
+## What stays interpreted, and why
 
-- The main loop (`$C0:0D54`) and the task switches (`$C0:0E1D`, `$C0:0E83`): they swap stacks. Breath of Fire 1
-  keeps the same code interpreted.
+Of the interpreted time, 59% is waiting: the main loop until the next frame (`$C0:0DF0`-`$C0:0E0B`) and the sound
+upload until the sound chip answers (`$C0:A339`). Without those, 84% of the real work is native. The rest:
+
+- The main loop (`$C0:0D54`) and the task switches (`$C0:0E1D`, `$C0:0E65`, `$C0:0E83`, `$C0:0EF6`): they swap stacks.
+  Breath of Fire 1 keeps the same code interpreted. About 20% of what is left.
+- Code reached by a jump instead of a call: task bodies, and handlers behind `JMP (table,X)` such as `$C1:3189`. It is
+  compiled, but the interpreter enters compiled code only at a call. Suggested to the toolkit.
+- The interrupt handler's own body (`$C0:0F88`); the routines it calls are native.
 - `$C3:BEE3`, `$C3:BEF3`, `$C3:BF0A`, `$C3:BF18` and their direct callers: they leave bytes on the caller's stack.
+- Single instructions that read or write the sound ports are handed to the interpreter for exact timing.
