@@ -50,12 +50,6 @@ can be changed in the Companion. More in [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## Screenshots
 
-**Ultrawide battles, 32:9.** The ground goes on at the sides with its own tiles.
-
-<p align="center">
-  <img src="docs/images/ultrawide-battle.png" alt="A battle in 32:9 with Ryu, Rand, Spar and Nina" width="98%">
-</p>
-
 **The original picture and 16:9,** at the same spot.
 
 <p align="center">
