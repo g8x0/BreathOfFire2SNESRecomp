@@ -8,6 +8,7 @@ for line in open(sys.argv[2], encoding='ascii'):
     who, name = line.split()
     assert re.fullmatch(r"[A-Za-z0-9.-]{1,8}", name), line
     enemy = who[0] == 'e'
+    if not enemy and int(who, 16) < 0x40 and not rom[0x7000C + 16 * int(who, 16)] & 1: assert len(name) <= 6, line   # the count needs two
     at = 0x59000 + 32 * int(who[1:], 16) if enemy else 0x70000 + 16 * int(who, 16)
     was, now = rom[at:at + 8], name.encode().ljust(8, b'\0')
     if was != now: out.append((at, was, now, name))

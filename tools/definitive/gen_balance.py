@@ -10,6 +10,10 @@ Prints what it took. The file it writes is used by src/bof2_balance.c."""
 import sys
 
 rom, ryu, de = (open(p, 'rb').read() for p in sys.argv[1:4])
+de = bytearray(de)
+for i in range(256):                            # its new items have a space in their names, which the original's font lacks
+    at = 0x70000 + 16 * i
+    if de[at:at + 8] != ryu[at:at + 8]: de[at:at + 8] = de[at:at + 8].replace(b' ', b'-')
 KINDS = ['ENEMIES', 'ITEMS', 'SPELLS', 'LEARN', 'START', 'LEVELS', 'DROPS', 'SHOPS',
          'ELEMENTS', 'STATUS', 'SKILLS']
 
