@@ -58,6 +58,7 @@
         "Graphics/NewRenderer": "1",
         "Graphics/IgnoreAspectRatio": "0",
         "Graphics/NoSpriteLimits": "1",
+        "Graphics/Widescreen": "1",
         "Sound/EnableAudio": "1",
         "Sound/Volume": "100",
         "Sound/AudioFreq": "32000",

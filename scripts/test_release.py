@@ -157,7 +157,9 @@ def run(a, top):
         srm = data / "saves/save.srm"
         start = srm.read_bytes() if srm.exists() else b""
         state = ["--load-state", a.statue.resolve()]
-        def saved(): return srm.exists() and srm.stat().st_size == 0x2000 and srm.read_bytes() != start
+        def saved():
+            try: return srm.stat().st_size == 0x2000 and srm.read_bytes() != start
+            except OSError: return False   # not there yet, or the game is putting it in place right now
         play(clean, "press a 3\nwait 40\n" * 60 + "wait 100000\n", *args, *state, work=work, kill_when=saved)
         check(b"SAN!BOF2" in srm.read_bytes(), "a statue save is on disk while the game runs, and survives a killed process")
         play(clean, TITLE + "press start 4\nwait 60\n" * 4 + "until 1D69 != 0 300\n" + "press a 4\nwait 60\n" * 6
