@@ -106,17 +106,18 @@ local function people()
   local t = {} for k = 0, 11 do local e = 0x1400 + 0x40 * k if rd8(e) ~= 0 then t[#t + 1] = string.format("%02X.%02X%02X", rd8(e + 0x0D), rd8(e + 0x3E), rd8(e + 0x3F)) end end
   return table.concat(t, " ")
 end
-local function teacher(n) return function() savestate.loadslot(1) frames(3) w8(0x502F, n) w8(0x55E8, 0) tp(TEACHER or 0x12) return people() end end
+local function teacher(n) return function() savestate.loadslot(1) frames(3) w8(0x502F, n) w8(0x55E8, 0) tp(0x13) return people() end end
 local a19, b19 = both("DeBoombada", teacher(19)) local a20, b20 = both("DeBoombada", teacher(20))
 print("teacher's map: " .. a20 .. " | " .. b20) check("19 lessons are not enough", a19 == b19 or b19 ~= b20) check("20 are", b20 ~= a20 or b20 ~= b19)
 -- ---- Warp
-savestate.loadslot(1) frames(3) tp(0x10) leave() frames(60)
+savestate.loadslot(1) frames(3) to_world() frames(90)
 savestate.saveslot(1) frames(3)
 local function warp()
   savestate.loadslot(1) frames(3)
   for k = 0x5670, 0x567F do w8(k, 0xFF) end                -- been everywhere
   for i = 0, 8 do for k = 0, 31 do w8(0x5420 + 32 * i + k, 0) end w8(0x5420 + 32 * i, 0x1E) end
-  press("X", 3, 90) for _, d in ipairs{ "Down", "A", "A", "A", "Up" } do press(d, 3, 40) end
+  frames(20) press("X", 3, 20) wait_until(function() return mode() == 6 end, 200, "menu") frames(80)
+  for _, d in ipairs{ "Down", "A", "A", "A", "Up" } do press(d, 3, 40) end
   if PICS then game.command("shot", PICS .. "warp" .. rd8(0x0C98) .. ".bmp") frames(1) end
   local pick = rd8(0x0C98) press("A", 3, 400) wait_until(free, 900, "arriving")
   local x, y = pos() return pick .. " to " .. string.format("%X", map()) .. " " .. x .. "," .. y

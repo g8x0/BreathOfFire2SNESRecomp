@@ -18,7 +18,7 @@ the hack does. None of the hack's code, text, music or pictures is here.
 | `DeEnemies` | Enemies | HP, attack, defence, agility, wisdom class and weaknesses |
 | `DeItems` | Items and gear | strengths, prices, wearers, effects, elements, two-hit weapons; three new items |
 | `DeSpells` | Spells | strength, element, AP; dragons cost a fixed amount |
-| `DeLearn` | Spell learning | who learns what, and when |
+| `DeLearn` | Spell learning | who learns what, and when; Nina gets Warp and Jean Exit |
 | `DeStart` | Starting members | stats and gear of members who join from now on |
 | `DeLevels` | Experience and level gains | both curves, and the experience and zenny enemies leave |
 | `DeDrops` | Item drops | what, and how often |
@@ -65,14 +65,15 @@ spells and, like SacredSH and SilverHT, the chance of status spells. LoveBR, Lif
 step, and Spar regains 1 by nature.
 
 The end: the last picture of the credits stands still for ever in the original. A button there now puts the party on the
-world map in chapter 9 with nothing pending, and Ryu gets Infinity's numbers in the place a shaman's would go: 300
+world map, at HomeTown, in chapter 9 with nothing pending, and Ryu gets Infinity's numbers in the place a shaman's would go: 300
 attack, 250 defence, 150 agility, 100 wisdom.
 
 ## Names (`bof2_names_data.c`)
 
 The hack has names of up to 16 letters in windows of its own. The original keeps every name in eight bytes and eight
 columns: bag, shops, equipment, battle and messages all read the same field. `tools/definitive/names.txt` holds the
-names shortened by hand to eight letters. Most monster names are Ryusui's. People of the story keep their names.
+names shortened by hand to eight letters. Items that are counted have six, because the count stands in the last two
+columns; gear that the bag counts loses its last two there, as the original's own long names do. Most monster names are Ryusui's. People of the story keep their names.
 
 ## Left out
 
@@ -84,4 +85,4 @@ names shortened by hand to eight letters. Most monster names are Ryusui's. Peopl
 ## Checks
 
 `tools/route/lua`: `check_share`, `check_party`, `check_uncap`, `check_balance`, `check_rules`, `check_spells`,
-`check_ending`.
+`check_field`, `check_ending`.

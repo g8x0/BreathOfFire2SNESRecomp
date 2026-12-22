@@ -10,7 +10,7 @@ end
 local T = {
   { "DeEnemies", 0x59000 + 32 * 0, 0 }, { "DeItems", 0x70000 + 16 * 0xB0, 8 }, { "DeSpells", 0x584F8 + 16 * 0x36, 2 },
   { "DeLearn", 0x5AA00, 0xE0 }, { "DeStart", 0x87C, 0x300 }, { "DeLevels", 0x56880, 0x200 }, { "DeDrops", 0x54B40, 0x80 },
-  { "DeShops", 0x3FB7A, 1 }, { "DeStatus", 0x18E5F, 6 }, { "DeElements", 0x18FBF, 6 }, { "DeSkills", 0x1902E, 8 }, { "DeNames", 0x70010, 8 },
+  { "DeShops", 0x3FB7A, 1 }, { "DeStatus", 0x18E5F, 6 }, { "DeElements", 0x18FBF, 6 }, { "DeSkills", 0x1902E, 8 }, { "DeNames", 0x70020, 8 },
 }
 T[1][2], T[1][3] = 0x59000, 32 * 0x60
 local ALSO = { DeLevels = "DeEnemies DeStart DeLevels", DeDrops = "DeEnemies DeDrops", DeNames = "DeEnemies DeNames" }   -- they own parts of those tables
