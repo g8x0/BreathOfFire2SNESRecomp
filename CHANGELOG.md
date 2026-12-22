@@ -9,6 +9,8 @@
 - Jukebox with all 47 songs, in the Companion and in the Esc menu.
 - Dialogue, shop talk and battle messages read aloud by a Windows voice, and large captions.
 - Fast-forward keeps the music at its normal speed. You can also have it sped up or muted.
+- Translations from your own patch file: Spanish, Brazilian Portuguese, German and a new English one. Each keeps its own
+  saves.
 
 ## 0.1.1
 

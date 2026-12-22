@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Companion.Launcher.Core;
 using Companion.Launcher.Input;
+using Companion.Launcher.Languages;
 using Companion.Launcher.Music;
 using Companion.Launcher.RetroAchievements;
 using Companion.Launcher.Updates;
@@ -123,6 +124,7 @@ try
     foreach (var option in freshAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId)))
     {
         if (option.Id == NativeConfig.PadId) continue;   // its list needs a controller; checked below
+        if (option.Id == GameAdapter.PatchZipId) continue;   // never saved; checked below
         var value = Other(option, freshAdapter.ReadSettings(profile).Values[option.Id]);
         Save(freshAdapter, (option.Id, value));
         Check(freshAdapter.ReadSettings(profile).Values[option.Id].GetRawText() == value.GetRawText(), "round trip: " + option.Id);
@@ -184,6 +186,66 @@ try
         Check(GameAdapter.DefaultRom(shipped) == rom, "the ROM the game remembers is suggested");
     }
 
+    // ---- translations: IPS and BPS on made-up data, then the real patches when BOF2_PATCHES names a folder of them
+    static byte[] Bps(int sourceSize, int targetSize, params byte[] actions) => "BPS1"u8.ToArray().Append((byte)(0x80 | sourceSize)).Append((byte)(0x80 | targetSize)).Append((byte)0x80).Concat(actions).Concat(new byte[12]).ToArray();
+    var plain = new byte[] { 1, 2, 3, 4 };
+    Check(Translations.Apply(plain, "PATCH\0\0\u0001\0\u0002\u0008\u0009\0\0\u0005\0\0\0\u0002\u0007EOF"u8.ToArray()).SequenceEqual(new byte[] { 1, 8, 9, 4, 0, 7, 7 }), "an IPS patch: a record, a run, a longer image");
+    // SourceRead 2, TargetRead 1 (9), SourceCopy 2 from 0, TargetCopy 3 from 2 (reads what it wrote)
+    Check(Translations.Apply(plain, Bps(4, 8, 0x84, 0x81, 9, 0x86, 0x80, 0x8B, 0x84)).SequenceEqual(new byte[] { 1, 2, 9, 1, 2, 9, 1, 2 }), "a BPS patch: all four kinds of step");
+    foreach (var bad in new[] { "nothing"u8.ToArray(), "PATCH\0\0"u8.ToArray(), Bps(5, 5, 0x90), Bps(4, 2, 0x90) })
+        try { Translations.Apply(plain, bad); Check(false, "a damaged patch is refused"); } catch (InvalidDataException) { checks++; }
+    var english = adapter.Languages(profile);
+    Check(english[0] is { Code: "en", Ready: true, KeepsAchievements: true } && english.Skip(1).All(l => !l.Ready && !l.KeepsAchievements && l.Credit.Length > 0), "no patch: only English is ready");
+    Check(adapter.Definition.Options.First(o => o.Id == NativeConfig.LanguageId).Choices!.Select(c => c.Value).SequenceEqual(english.Select(l => l.Code)), "the choice and the list agree");
+    Check(adapter.BlockedReason(profile, adapter.ReadSettings(profile).Values) is null, "achievements allowed in English");
+    if (haveRom)
+    {
+        Save(adapter, (NativeConfig.LanguageId, OptionValue.From("es")));
+        var spanish = adapter.ReadSettings(profile).Values;
+        Check(File.ReadAllText(Path.Combine(game, "config.ini")).Contains("Language=es"), "the language is written for the game");
+        Check(adapter.BlockedReason(profile, spanish)!.Contains("Español"), "achievements off in a translation, with the reason");
+        Check(adapter.CheckReady(profile, spanish) is { Ready: true } note && note.Summary.Contains("needs its patch"), "a missing patch is said on the Play page");
+        var badZip = Path.Combine(root, "bad.zip");
+        File.WriteAllText(badZip, "not a zip");
+        Check(Refusal(adapter, (GameAdapter.PatchZipId, OptionValue.From(badZip))).Contains("not a .zip"), "a broken zip is refused in plain words");
+        File.Delete(badZip);
+        using (var archive = System.IO.Compression.ZipFile.Open(badZip, System.IO.Compression.ZipArchiveMode.Create))
+            using (var writer = new StreamWriter(archive.CreateEntry("other.ips").Open())) writer.Write("PATCHEOF");
+        Check(Refusal(adapter, (GameAdapter.PatchZipId, OptionValue.From(badZip))).Contains("no translation patch the game knows"), "a zip with another patch is refused");
+        var unknown = Path.Combine(root, "other.ips");
+        File.WriteAllText(unknown, "PATCHEOF");
+        try { LanguagePatches.Add(adapter, profile, unknown); Check(false, "unknown patch refused"); } catch (InvalidDataException error) { Check(error.Message.Contains("does not know"), "an unknown patch is refused"); }
+        Check(!Directory.Exists(Path.Combine(game, "languages")) || !Directory.EnumerateFileSystemEntries(Path.Combine(game, "languages")).Any(), "nothing refused was kept");
+    }
+    var patches = Environment.GetEnvironmentVariable("BOF2_PATCHES");
+    if (haveRom && Directory.Exists(patches))
+    {
+        var files = Directory.EnumerateFiles(patches, "*", SearchOption.AllDirectories).Where(Translations.IsPatchName).ToList();
+        var taken = new HashSet<string>();
+        foreach (var file in files)
+        {
+            var zip = Path.Combine(root, "download.zip");
+            File.Delete(zip);
+            using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                using (var writer = new StreamWriter(archive.CreateEntry("folder/readme.txt").Open())) writer.Write("read me");
+                System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(archive, file, "folder/" + Path.GetFileName(file));
+            }
+            Save(adapter, (GameAdapter.PatchZipId, OptionValue.From(zip)));
+            Check(adapter.ReadSettings(profile).Values[GameAdapter.PatchZipId].GetString() == "", "the zip is taken once and not remembered");
+            taken.Add(adapter.IdentifyPatch(profile, file).Code);
+        }
+        var ready = adapter.Languages(profile).Where(l => l.Ready && l.Code != "en").Select(l => l.Code).ToHashSet();
+        Check(taken.Count > 0 && ready.SetEquals(taken), $"{taken.Count} real patches taken from a zip and ready: {string.Join(", ", ready)}");
+        var direct = Path.Combine(root, "direct");
+        Directory.CreateDirectory(direct);
+        var second = NewGame("game2", Config);
+        var secondAdapter = Adapter(second);
+        Save(secondAdapter, (GameAdapter.RomId, OptionValue.From(rom!)));
+        Check(LanguagePatches.Add(secondAdapter, profile, files[0]).Code == adapter.IdentifyPatch(profile, files[0]).Code && secondAdapter.Languages(profile).Count(l => l.Ready) == 2, "a patch file added by itself is ready too");
+    }
+    else skipped.Add("real translation patches (set BOF2_PATCHES to a folder with them)");
+
     // ---- saves, logs, sign-in file
     Check(adapter.SaveSources(profile).Single() == Path.Combine(game, "saves") && adapter.LogDirectory(profile) == Path.Combine(game, "logs"), "saves and logs folders");
     Check(adapter.CredentialStore(profile) is TokenFileStore, "sign-in token kept beside the game");
@@ -207,6 +269,8 @@ try
         foreach (var (name, text) in new[] { ("config.ini", "mine"), ("keybinds.ini", "keys"), ("rom.cfg", "path"), ("retroachievements.token", "made up"), (GameProcess.ExeName, "old game"), ("Breath of Fire II Companion.exe", "old launcher") })
             File.WriteAllText(Path.Combine(old, name), text);
         File.WriteAllBytes(Path.Combine(old, "saves", "save.srm"), new byte[] { 1, 2, 3 });
+        Directory.CreateDirectory(Path.Combine(old, "languages"));
+        File.WriteAllText(Path.Combine(old, "languages", "mine.ips"), "PATCHEOF");
         var zip = Path.Combine(root, asset);
         using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
             foreach (var (name, text) in new[] { ("Breath of Fire II Companion.exe", "new launcher"), (GameProcess.ExeName, "new game") })
@@ -216,7 +280,8 @@ try
         Directory.CreateDirectory(work);
         var next = UpdateInstaller.Install(new InstallAt(adapter, old, "0.1.0", Path.Combine(root, "updates")), release, zip, work, new UpdateInstallOptions { ShortcutDirectories = Array.Empty<string>() }).NewDirectory;
         Check(File.ReadAllText(Path.Combine(next, GameProcess.ExeName)) == "new game" && Directory.Exists(old), "the update installs beside the old version");
-        Check(new[] { "config.ini", "keybinds.ini", "rom.cfg", "retroachievements.token" }.All(name => File.Exists(Path.Combine(next, name))) && new FileInfo(Path.Combine(next, "saves", "save.srm")).Length == 3, "settings, sign-in and saves come along");
+        Check(new[] { "config.ini", "keybinds.ini", "rom.cfg", "retroachievements.token" }.All(name => File.Exists(Path.Combine(next, name))) && new FileInfo(Path.Combine(next, "saves", "save.srm")).Length == 3
+            && File.Exists(Path.Combine(next, "languages", "mine.ips")), "settings, sign-in, saves and translation patches come along");
     }
 
     // ---- look: readable text, and pictures that draw
@@ -242,7 +307,7 @@ try
         var values = allAdapter.ReadSettings(profile).Values;
         var key = 0;
         var names = new[] { "F12", "Insert", "Home", "End", "PageUp", "PageDown", "Delete", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
-        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or NativeConfig.PadId or NativeConfig.ShaderId or "video.renderer" or NativeConfig.RetroAchievementsId))
+        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or GameAdapter.PatchZipId or NativeConfig.PadId or NativeConfig.ShaderId or "video.renderer" or NativeConfig.RetroAchievementsId))
             .Select(o => (o.Id, o.Kind == OptionKind.Key && o.KeyChords ? OptionValue.From((key / names.Length) switch { 0 => "", 1 => "Ctrl+", _ => "Shift+" } + names[key++ % names.Length])
                 : o.Kind == OptionKind.Key ? values[o.Id] : Other(o, values[o.Id]))).ToArray();
         Save(allAdapter, changes);

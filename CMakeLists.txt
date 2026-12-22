@@ -47,6 +47,7 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_fixes.c
     src/bof2_signin.c
     src/bof2_options.c
+    src/bof2_lang.c
     src/bof2_romedit.c
     src/bof2_text.c
     src/bof2_confirm.c
@@ -63,6 +64,9 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_ffaudio.c
     src/bof2_tts.c
 )
+
+# The IPS and BPS reader for translations from the player's own patch (src/bof2_lang.c).
+snesrecomp_target_content_packs(BreathOfFire2SNESRecomp)
 
 # Developer test tools (src/bof2_testtools.c, tools/playtest/README.md): off in every player build.
 option(BOF2_TEST_TOOLS "Developer test tools: force a battle, mark a spot. Never in a release" OFF)

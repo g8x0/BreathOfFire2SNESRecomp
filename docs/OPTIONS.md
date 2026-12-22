@@ -4,6 +4,8 @@ Each option has a row in the launcher (pages Gameplay and Comfort) and in the Es
 COMFORT). They are saved in `config.ini` under `[Gameplay]`, apply at once, and are off at first start, except "Fix
 crashes" (docs/FIXES.md). "Smooth battles" is in docs/LAG.md. With every option off the game runs as the original. Addresses are those of the USA ROM.
 
+The language (`[Language]` `Language`, first row under GAME) is in docs/LANGUAGES.md, with which options work in which.
+
 The table of options is `src/bof2_options.c`. Each game hook is declared in `recomp/bankXX.cfg` with the bytes it
 expects, and is armed only while its option is on. At start the log says `[options] menu rows N of N`; a full
 settings menu gives an `ERROR` line instead of losing rows silently.

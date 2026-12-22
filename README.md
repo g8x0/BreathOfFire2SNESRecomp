@@ -129,11 +129,16 @@ game plays as the original until you turn something on; only a crash of the orig
 - **Breath of Fire II Companion:** checks your ROM, changes every setting, backs up saves, and updates the game with one
   button.
 
+### Languages (in the next version)
+
+- **Translations from your own patch files:** Spanish, Brazilian Portuguese, German and a new English one. Add the
+  patch in the Companion, as downloaded, and choose the language there or in the Esc menu.
+- Each language keeps its own saves. What works in which one is in [docs/LANGUAGES.md](docs/LANGUAGES.md).
+
 ## In the works
 
 Not in a release yet. Each of these is being built and will be added here, with pictures, when it works:
 
-- **Translations** from your own patch files
 - **Definitive Edition** balance and rules as switches, without a rewritten story
 - **Party:** shared experience, changing the party in the field, higher damage and stat limits
 - **Battles and menus:** enemy HP bars, equipment comparison, bag sorting, mouse control
@@ -216,6 +221,7 @@ The release zip is made with `scripts/package_release.sh` and tested with `scrip
   [rcheevos](https://github.com/RetroAchievements/rcheevos).
 - [librashader](https://github.com/SnowflakePowered/librashader) and the authors of the
   [libretro shaders](https://github.com/libretro/slang-shaders), named in each shader file.
+- The authors of the translations the game can use, named in [docs/LANGUAGES.md](docs/LANGUAGES.md).
 - MSU-1 music packs: Cubear (track numbers), Nolan, JUD6MENT and Craig. No pack is included ([docs/MUSIC.md](docs/MUSIC.md)).
 - All other libraries and their licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 
