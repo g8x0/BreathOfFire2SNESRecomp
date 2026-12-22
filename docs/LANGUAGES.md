@@ -42,6 +42,8 @@ does not), show their own opening, which Start skips, and have their own dash: h
 | Fixes | yes, all of them |
 | Widescreen | yes. The German world map is a tilted picture of its own and stays 4:3 |
 | Reduce flashing, wave effects, picture, shaders, rewind, save states, fast-forward | yes |
+| Music packs, fast-forward music, jukebox | yes |
+| Read text aloud, captions | no: English only |
 | Run | no: the translation's own dash is there. The row is dimmed and says so |
 | Smooth battles | yes |
 | Options newer than this table | off and dimmed until they are checked there |
@@ -68,4 +70,20 @@ loaded image as the original, so data edits start from the translation.
 and that English is unchanged. The route (`tools/route/README.md`) with `0_own_intro.lua` in front plays the own-code
 languages. `BOF2_LANG=<code>` picks a language in a test build, `BOF2_LANG_ALL=1` lets every option through to try it.
 
-@@CHECKS@@
+What was run on 22 December 2026:
+
+| Check | Spanish | English (Ryusui) | Portuguese | German |
+|---|---|---|---|---|
+| Route from power-on to a save, and loading it | pass | pass | pass | pass |
+| Talk, menus, shop and battle looked at | 4:3, 32:9 | 4:3, 32:9 | 4:3, 32:9 | 4:3, 32:9 |
+| `text_pages`: pages at Fast and Instant against Original | 28, 0 differ | 20, 0 differ | 20, 0 differ | 20, 0 differ |
+| `check_rewards`, `check_battles` | pass | pass | pass | pass |
+| `check_run` | pass | off there | off there | off there |
+| `check_fixes` | same code as English | pass | same battle code as Ryusui | pass |
+| `check_magic`: frames over the flash limit, off and on | same code as English | 267, 0 | not run | 309, 0 |
+| `tools/widescreen/check.py` | not run | 315 maps, 64 grounds | 9 maps, 5 grounds | 9 maps, 5 grounds |
+| `check_music.py`, `check_fastforward.py` | pass | pass | not run | pass |
+
+Smooth battles, late frames over 12 fights, off and on: 338 and 97 (Ryusui), 445 and 131 (German).
+
+`text_pages.lua` saves a picture of every page at one text speed; `tools/route/text_pages.py` compares two such sets.
