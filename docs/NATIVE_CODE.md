@@ -43,7 +43,8 @@ upload until the sound chip answers (`$C0:A339`). Without those, 84% of the real
 - The main loop (`$C0:0D54`) and the task switches (`$C0:0E1D`, `$C0:0E65`, `$C0:0E83`, `$C0:0EF6`): they swap stacks.
   Breath of Fire 1 keeps the same code interpreted. About 20% of what is left.
 - Code reached by a jump instead of a call: task bodies, and handlers behind `JMP (table,X)` such as `$C1:3189`. It is
-  compiled, but the interpreter enters compiled code only at a call. Suggested to the toolkit.
+  compiled, but the interpreter enters compiled code only at a call. The toolkit
+  measured what changing that would save: at most about 0.04 ms a frame, so it stays as it is.
 - The interrupt handler's own body (`$C0:0F88`); the routines it calls are native.
 - `$C3:BEE3`, `$C3:BEF3`, `$C3:BF0A`, `$C3:BF18` and their direct callers: they leave bytes on the caller's stack.
 - Single instructions that read or write the sound ports are handed to the interpreter for exact timing.
