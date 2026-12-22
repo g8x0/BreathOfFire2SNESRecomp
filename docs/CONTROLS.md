@@ -57,8 +57,8 @@ starts the strip again.
 ## Save states and the game's own saves
 
 Saving at a Dragon God statue works as on the Super Nintendo, and the game writes it to disk within a second. The last
-save before it is kept beside it. A save state keeps any moment, in ten slots. A save state also holds the statue saves
-of its time: load an old one and quit, and those older saves are the ones kept. Your save before that is in
-`saves/save.srm.bak`, and the Companion's **Saves** page makes full backups.
+save before it is kept beside it, in `saves/save.srm.bak`. A save state keeps any moment, in ten slots. Loading one never
+replaces your statue saves with older ones: the saves you have now stay. The Companion's **Saves** page makes full
+backups.
 
 **Resume on start** saves the moment in slot 1 when you quit and goes on from it the next time. It is off at first.

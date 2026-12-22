@@ -1,4 +1,4 @@
-/* Experience and zenny from battles: 1x to 8x.
+/* Experience and zenny from battles: 1x to 8x, and 16x.
  *
  * Every enemy that falls adds its EXP to $0F34 (24-bit, at most 99999) and its zenny to $0F32 (16-bit, at most
  * 65535). When the battle is won, $C2:0DF0 starts the results; the hook at $C2:0DFF, which runs once, multiplies
@@ -13,11 +13,13 @@
 #define HOOK 0xC20DFFu
 enum { ZENNY = 0x0F32, EXP = 0x0F34, EXP_TOP = 160000 };
 
+static uint32 Times(int opt) { return g_bof2_opt[opt] == 8 ? 16 : g_bof2_opt[opt] + 1u; }   /* the ninth choice is 16x */
+
 uint32 Bof2RewardsTotal(CpuState *cpu, uint32 pc24)
 {
     uint8 *ram = cpu->ram;
-    uint32 zenny = (ram[ZENNY] | (uint32)ram[ZENNY + 1] << 8) * (g_bof2_opt[OPT_ZENNY] + 1u);
-    uint32 exp = (ram[EXP] | (uint32)ram[EXP + 1] << 8 | (uint32)ram[EXP + 2] << 16) * (g_bof2_opt[OPT_EXP] + 1u);
+    uint32 zenny = (ram[ZENNY] | (uint32)ram[ZENNY + 1] << 8) * Times(OPT_ZENNY);
+    uint32 exp = (ram[EXP] | (uint32)ram[EXP + 1] << 8 | (uint32)ram[EXP + 2] << 16) * Times(OPT_EXP);
     (void)pc24;
     if (zenny > 0xFFFF) zenny = 0xFFFF;
     if (exp > EXP_TOP) exp = EXP_TOP;

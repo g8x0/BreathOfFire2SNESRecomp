@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Companion.Launcher.Core;
 using Companion.Launcher.Input;
+using Companion.Launcher.Languages;
+using Companion.Launcher.Music;
 using Companion.Launcher.RetroAchievements;
 using Companion.Launcher.Updates;
 
@@ -138,6 +140,7 @@ try
     {
         if (option.Id is NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId) continue;   // need the real files; checked above
         if (option.Id == NativeConfig.PadId) continue;   // its list needs a controller; checked below
+        if (option.Id == GameAdapter.PatchZipId) continue;   // never saved; checked below
         var value = Other(option, freshAdapter.ReadSettings(profile).Values[option.Id]);
         Save(freshAdapter, (option.Id, value));
         Check(freshAdapter.ReadSettings(profile).Values[option.Id].GetRawText() == value.GetRawText(), "round trip: " + option.Id);
@@ -199,6 +202,66 @@ try
         Check(GameAdapter.DefaultRom(shipped) == rom, "the ROM the game remembers is suggested");
     }
 
+    // ---- translations: IPS and BPS on made-up data, then the real patches when BOF2_PATCHES names a folder of them
+    static byte[] Bps(int sourceSize, int targetSize, params byte[] actions) => "BPS1"u8.ToArray().Append((byte)(0x80 | sourceSize)).Append((byte)(0x80 | targetSize)).Append((byte)0x80).Concat(actions).Concat(new byte[12]).ToArray();
+    var plain = new byte[] { 1, 2, 3, 4 };
+    Check(Translations.Apply(plain, "PATCH\0\0\u0001\0\u0002\u0008\u0009\0\0\u0005\0\0\0\u0002\u0007EOF"u8.ToArray()).SequenceEqual(new byte[] { 1, 8, 9, 4, 0, 7, 7 }), "an IPS patch: a record, a run, a longer image");
+    // SourceRead 2, TargetRead 1 (9), SourceCopy 2 from 0, TargetCopy 3 from 2 (reads what it wrote)
+    Check(Translations.Apply(plain, Bps(4, 8, 0x84, 0x81, 9, 0x86, 0x80, 0x8B, 0x84)).SequenceEqual(new byte[] { 1, 2, 9, 1, 2, 9, 1, 2 }), "a BPS patch: all four kinds of step");
+    foreach (var bad in new[] { "nothing"u8.ToArray(), "PATCH\0\0"u8.ToArray(), Bps(5, 5, 0x90), Bps(4, 2, 0x90) })
+        try { Translations.Apply(plain, bad); Check(false, "a damaged patch is refused"); } catch (InvalidDataException) { checks++; }
+    var english = adapter.Languages(profile);
+    Check(english[0] is { Code: "en", Ready: true, KeepsAchievements: true } && english.Skip(1).All(l => !l.Ready && !l.KeepsAchievements && l.Credit.Length > 0), "no patch: only English is ready");
+    Check(adapter.Definition.Options.First(o => o.Id == NativeConfig.LanguageId).Choices!.Select(c => c.Value).SequenceEqual(english.Select(l => l.Code)), "the choice and the list agree");
+    Check(adapter.BlockedReason(profile, adapter.ReadSettings(profile).Values) is null, "achievements allowed in English");
+    if (haveRom)
+    {
+        Save(adapter, (NativeConfig.LanguageId, OptionValue.From("es")));
+        var spanish = adapter.ReadSettings(profile).Values;
+        Check(File.ReadAllText(Path.Combine(game, "config.ini")).Contains("Language=es"), "the language is written for the game");
+        Check(adapter.BlockedReason(profile, spanish)!.Contains("Español"), "achievements off in a translation, with the reason");
+        Check(adapter.CheckReady(profile, spanish) is { Ready: true } note && note.Summary.Contains("needs its patch"), "a missing patch is said on the Play page");
+        var badZip = Path.Combine(root, "bad.zip");
+        File.WriteAllText(badZip, "not a zip");
+        Check(Refusal(adapter, (GameAdapter.PatchZipId, OptionValue.From(badZip))).Contains("not a .zip"), "a broken zip is refused in plain words");
+        File.Delete(badZip);
+        using (var archive = System.IO.Compression.ZipFile.Open(badZip, System.IO.Compression.ZipArchiveMode.Create))
+            using (var writer = new StreamWriter(archive.CreateEntry("other.ips").Open())) writer.Write("PATCHEOF");
+        Check(Refusal(adapter, (GameAdapter.PatchZipId, OptionValue.From(badZip))).Contains("no translation patch the game knows"), "a zip with another patch is refused");
+        var unknown = Path.Combine(root, "other.ips");
+        File.WriteAllText(unknown, "PATCHEOF");
+        try { LanguagePatches.Add(adapter, profile, unknown); Check(false, "unknown patch refused"); } catch (InvalidDataException error) { Check(error.Message.Contains("does not know"), "an unknown patch is refused"); }
+        Check(!Directory.Exists(Path.Combine(game, "languages")) || !Directory.EnumerateFileSystemEntries(Path.Combine(game, "languages")).Any(), "nothing refused was kept");
+    }
+    var patches = Environment.GetEnvironmentVariable("BOF2_PATCHES");
+    if (haveRom && Directory.Exists(patches))
+    {
+        var files = Directory.EnumerateFiles(patches, "*", SearchOption.AllDirectories).Where(Translations.IsPatchName).ToList();
+        var taken = new HashSet<string>();
+        foreach (var file in files)
+        {
+            var zip = Path.Combine(root, "download.zip");
+            File.Delete(zip);
+            using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                using (var writer = new StreamWriter(archive.CreateEntry("folder/readme.txt").Open())) writer.Write("read me");
+                System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(archive, file, "folder/" + Path.GetFileName(file));
+            }
+            Save(adapter, (GameAdapter.PatchZipId, OptionValue.From(zip)));
+            Check(adapter.ReadSettings(profile).Values[GameAdapter.PatchZipId].GetString() == "", "the zip is taken once and not remembered");
+            taken.Add(adapter.IdentifyPatch(profile, file).Code);
+        }
+        var ready = adapter.Languages(profile).Where(l => l.Ready && l.Code != "en").Select(l => l.Code).ToHashSet();
+        Check(taken.Count > 0 && ready.SetEquals(taken), $"{taken.Count} real patches taken from a zip and ready: {string.Join(", ", ready)}");
+        var direct = Path.Combine(root, "direct");
+        Directory.CreateDirectory(direct);
+        var second = NewGame("game2", Config);
+        var secondAdapter = Adapter(second);
+        Save(secondAdapter, (GameAdapter.RomId, OptionValue.From(rom!)));
+        Check(LanguagePatches.Add(secondAdapter, profile, files[0]).Code == adapter.IdentifyPatch(profile, files[0]).Code && secondAdapter.Languages(profile).Count(l => l.Ready) == 2, "a patch file added by itself is ready too");
+    }
+    else skipped.Add("real translation patches (set BOF2_PATCHES to a folder with them)");
+
     // ---- saves, logs, sign-in file
     Check(adapter.SaveSources(profile).Single() == Path.Combine(game, "saves") && adapter.LogDirectory(profile) == Path.Combine(game, "logs"), "saves and logs folders");
     Check(adapter.CredentialStore(profile) is TokenFileStore, "sign-in token kept beside the game");
@@ -222,6 +285,8 @@ try
         foreach (var (name, text) in new[] { ("config.ini", "mine"), ("keybinds.ini", "keys"), ("rom.cfg", "path"), ("retroachievements.token", "made up"), (GameProcess.ExeName, "old game"), ("Breath of Fire II Companion.exe", "old launcher") })
             File.WriteAllText(Path.Combine(old, name), text);
         File.WriteAllBytes(Path.Combine(old, "saves", "save.srm"), new byte[] { 1, 2, 3 });
+        Directory.CreateDirectory(Path.Combine(old, "languages"));
+        File.WriteAllText(Path.Combine(old, "languages", "mine.ips"), "PATCHEOF");
         var zip = Path.Combine(root, asset);
         using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
             foreach (var (name, text) in new[] { ("Breath of Fire II Companion.exe", "new launcher"), (GameProcess.ExeName, "new game") })
@@ -231,7 +296,8 @@ try
         Directory.CreateDirectory(work);
         var next = UpdateInstaller.Install(new InstallAt(adapter, old, "0.1.0", Path.Combine(root, "updates")), release, zip, work, new UpdateInstallOptions { ShortcutDirectories = Array.Empty<string>() }).NewDirectory;
         Check(File.ReadAllText(Path.Combine(next, GameProcess.ExeName)) == "new game" && Directory.Exists(old), "the update installs beside the old version");
-        Check(new[] { "config.ini", "keybinds.ini", "rom.cfg", "retroachievements.token" }.All(name => File.Exists(Path.Combine(next, name))) && new FileInfo(Path.Combine(next, "saves", "save.srm")).Length == 3, "settings, sign-in and saves come along");
+        Check(new[] { "config.ini", "keybinds.ini", "rom.cfg", "retroachievements.token" }.All(name => File.Exists(Path.Combine(next, name))) && new FileInfo(Path.Combine(next, "saves", "save.srm")).Length == 3
+            && File.Exists(Path.Combine(next, "languages", "mine.ips")), "settings, sign-in, saves and translation patches come along");
     }
 
     // ---- look: readable text, and pictures that draw
@@ -257,7 +323,7 @@ try
         var values = allAdapter.ReadSettings(profile).Values;
         var key = 0;
         var names = new[] { "F12", "Insert", "Home", "End", "PageUp", "PageDown", "Delete", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
-        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or NativeConfig.PadId or NativeConfig.ShaderId or NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId or "video.renderer" or NativeConfig.RetroAchievementsId))
+        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or GameAdapter.PatchZipId or NativeConfig.PadId or NativeConfig.ShaderId or NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId or "video.renderer" or NativeConfig.RetroAchievementsId))
             .Select(o => (o.Id, o.Kind == OptionKind.Key && o.KeyChords ? OptionValue.From((key / names.Length) switch { 0 => "", 1 => "Ctrl+", _ => "Shift+" } + names[key++ % names.Length])
                 : o.Kind == OptionKind.Key ? values[o.Id] : Other(o, values[o.Id]))).ToArray();
         Save(allAdapter, changes);
@@ -269,6 +335,81 @@ try
         Check(after.Contains("Autosave"), "config.ini is still there after the run");
     }
     else skipped.Add("settings read by the game (set BOF2_EXE to the built game and BOF2_ROM)");
+
+    // ---- music packs: made-up silent tracks under the names packs use (docs/MUSIC.md)
+    byte[] Silent() { var t = new byte[8 + 44100 * 4]; "MSU1"u8.CopyTo(t); return t; }
+    string Pack(string name, params string[] files)
+    {
+        var folder = Path.Combine(root, name);
+        foreach (var file in files)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, file))!);
+            File.WriteAllBytes(Path.Combine(folder, file), file.EndsWith(".pcm") ? Silent() : new byte[] { 1 });
+        }
+        return folder;
+    }
+    var musicGame = NewGame("music-game");
+    var musicAdapter = Adapter(musicGame);
+    var musicFolder = musicAdapter.MusicDirectory(profile);
+    Check(musicAdapter.Tracks.Count == 47 && MusicPackImporter.Read(musicAdapter, profile).Summary(47).Contains("original music"), "47 tracks, no pack at first");
+    // The known pack's own layout: every track, extras the game never asks for, a subfolder with an alternate.
+    var full = Pack("Known pack", Enumerable.Range(1, 47).Select(n => $"bof2_msu-{n}.pcm").Concat(new[] { "bof2_msu-100.pcm", "bof2_msu-102.pcm", "Extra/bof2_msu-101.pcm", "bof2_msu.msu", "bof2_msu.ips" }).ToArray());
+    var zipped = Path.Combine(root, "pack.zip");
+    System.IO.Compression.ZipFile.CreateFromDirectory(full, zipped);
+    var got = await MusicPackImporter.ImportAsync(musicAdapter, profile, zipped);
+    Check(got.Missing.Count == 0 && got.Ignored.Count == 5 && got.Summary(47) == "All 47 tracks are here.", "the ZIP gives all 47; extras named as not used: " + string.Join("; ", got.Ignored));
+    // Any names with a number, some tracks only.
+    got = await MusicPackImporter.ImportAsync(musicAdapter, profile, Pack("Few", "03 - My Home Sweet Home.pcm", "track7.pcm", "BOF2-34.pcm", "readme.txt"));
+    Check(got.Found.SequenceEqual(new[] { 3, 7, 34 }) && got.Missing.Count == 44 && Directory.GetFiles(musicFolder, "*.pcm").Length == 3, "a smaller pack replaces the old one whole");
+    // Names only.
+    foreach (var track in MusicTracks.All) Check(MusicTracks.ByTitle($"201. {track.Title.ToUpperInvariant()} (loop).pcm") == track.Number, "a file named after the song is found: " + track.Title);
+    var named = Pack("Named", MusicTracks.All.Take(5).Select(t => string.Concat(t.Title.Split(Path.GetInvalidFileNameChars())) + ".pcm").Append("Bonus.pcm").ToArray());
+    got = await MusicTracks.ImportByTitleAsync(musicAdapter, profile, Directory.GetFiles(named)[0], null, CancellationToken.None);
+    Check(got.Found.SequenceEqual(new[] { 1, 2, 3, 4, 5 }) && got.Source == "Named", "song names alone: " + string.Join(",", got.Found));
+    var namedZip = Path.Combine(root, "Named pack.zip");
+    System.IO.Compression.ZipFile.CreateFromDirectory(named, namedZip);
+    got = await MusicTracks.ImportByTitleAsync(musicAdapter, profile, namedZip, null, CancellationToken.None);
+    Check(got.Found.Count == 5 && got.Source == "Named pack" && !Directory.GetDirectories(musicGame, ".music-names-*").Any(), "the same from a ZIP, nothing left behind");
+    try { await MusicTracks.ImportByTitleAsync(musicAdapter, profile, Path.Combine(Pack("Nothing", "Bonus.pcm"), "Bonus.pcm"), null, CancellationToken.None); Check(false, "no song names"); }
+    catch (InvalidDataException) { checks++; }
+    Check(MusicPackImporter.Read(musicAdapter, profile).Found.Count == 5, "a refused pack leaves the old one");
+    Check(musicAdapter.KnownPacks.All(p => p.Page.Scheme == "https" && p.Sha256 is null), "known packs open a page");
+    Check(UiSoundsArt.Ensure(Path.Combine(root, "no-sounds"), musicGame, rom ?? "") is null, "no menu sounds from a stand-in game");
+    Check(((IJukeboxGame)musicAdapter).JukeboxTracks.Select(t => t.Number).SequenceEqual(Enumerable.Range(17, 47)), "jukebox songs 17 to 63");
+    Save(musicAdapter, (GameAdapter.RomId, missingRom));
+    Check(musicAdapter.JukeboxProcess(profile) is null && musicAdapter.JukeboxUnavailableReason(profile) is { Length: > 0 }, "the jukebox says what it waits for");
+    if (exe is not null && File.Exists(exe) && haveRom)
+    {
+        var (log, _) = await RunGame(musicGame);
+        Check(log.Contains("[music] 5 of 47 tracks"), "the game finds the five imported tracks");
+        Save(musicAdapter, ("music.original", OptionValue.From(true)));
+        (log, _) = await RunGame(musicGame);
+        Check(log.Contains("[music] 5 of 47 tracks, original music chosen"), "and leaves them alone when asked to");
+        var sounds = UiSoundsArt.Ensure(Path.Combine(root, "sounds"), Path.GetDirectoryName(Path.GetFullPath(exe))!, rom!);
+        Check(sounds is not null && new[] { sounds.Move, sounds.Accept, sounds.Back }.All(f => new FileInfo(f!).Length is > 4000 and < 400_000), "three menu sounds from the ROM");
+        Save(musicAdapter, (GameAdapter.RomId, OptionValue.From(rom!)));
+        var info = musicAdapter.JukeboxProcess(profile)!;
+        info.FileName = exe;
+        foreach (var (input, end, seconds) in new[] { ("rate 48000\nplay 17\n", "{\"ended\":17}", 1), ("rate 32000\nplay 19\n", "{\"loop\":19,\"n\":1}", 20) })
+        {
+            info.UseShellExecute = false;
+            info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;
+            using var process = Process.Start(info)!;
+            var pcm = new MemoryStream();
+            var reading = process.StandardOutput.BaseStream.CopyToAsync(pcm);
+            process.StandardInput.Write(input);
+            process.StandardInput.Flush();
+            var reached = false;
+            while (!reached && await process.StandardError.ReadLineAsync() is { } line) reached = line.Trim() == end;
+            try { process.StandardInput.WriteLine("quit"); process.StandardInput.Close(); } catch (IOException) { }
+            _ = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(20_000)) { process.Kill(true); Check(false, "the jukebox ends"); }
+            await reading;
+            var bytes = pcm.ToArray();
+            Check(reached && process.ExitCode == 0 && bytes.Length > 4 * 32000 * seconds && Enumerable.Range(0, bytes.Length / 2).Any(i => Math.Abs((int)BitConverter.ToInt16(bytes, i * 2)) > 256), "jukebox: " + end);
+        }
+    }
+    else skipped.Add("music, jukebox and menu sounds with the game (BOF2_EXE and BOF2_ROM)");
 
     Console.WriteLine(JsonSerializer.Serialize(new { passed = true, checks, skipped }));
     return 0;

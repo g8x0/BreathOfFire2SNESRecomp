@@ -21,6 +21,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bof2_lang.h"
+#include "bof2_options.h"
 #include "bof2_widescreen.h"
 #include "bof2_picture.h"
 #include "bof2_panel.h"
@@ -35,6 +37,7 @@
 #include "snes/snes.h"
 #include "snes/ws_guard.h"
 #include "snes/ws_picture_extend.h"
+#include "bof2_battle_sides.h"
 #include "snes/ws_region.h"
 #include "snes/ws_shadow.h"
 #include "snes_settings_menu.h"
@@ -70,6 +73,9 @@ static const struct { const char *key, *const *words; int count; } kSet[kSetCoun
     {"Enabled", kOnOff, 2}, {"Shape", kShapes, 4}, {"BattleSides", kSideNames, kSidesCount},
 };
 static int s_set[kSetCount] = {0, SNES_WIDESCREEN_FIT, kSides_Art};
+
+/* Held at the original picture in a translation it is not proven in (src/bof2_lang.c). The setting is kept. */
+static int On(void) { return s_set[kSet_Enabled] && Bof2LangOptionWorks("Widescreen"); }
 
 static int Parse(void *data, const char *value)
 {
@@ -111,7 +117,7 @@ void Bof2WideAfterConfig(void)
 static void ModGet(void *context, SnesWidescreenSettings *out)
 {
     (void)context;
-    out->enabled = s_set[kSet_Enabled];
+    out->enabled = On();
     out->aspect = s_set[kSet_Shape];
     out->hud_anchored = 0;
 }
@@ -119,6 +125,7 @@ static void ModGet(void *context, SnesWidescreenSettings *out)
 static int ModApply(void *context, const SnesWidescreenSettings *settings)
 {
     (void)context;
+    if (!Bof2LangOptionWorks("Widescreen")) return 0;   /* ModError says why */
     s_set[kSet_Enabled] = settings->enabled != 0;
     if (settings->aspect >= 0 && settings->aspect < 4) s_set[kSet_Shape] = settings->aspect;
     g_config.widescreen = s_set[kSet_Enabled] != 0;
@@ -131,7 +138,12 @@ static int ModSave(void *context)
     return Save(kSet_Enabled) & Save(kSet_Shape);
 }
 
-static const char *ModError(void *context) { (void)context; return "The widescreen setting could not be saved"; }
+static const char *ModError(void *context)
+{
+    (void)context;
+    return Bof2LangOptionWorks("Widescreen") ? "The widescreen setting could not be saved"
+                                             : "Widescreen does not work in this language";
+}
 
 const struct SnesWidescreenMod *Bof2WideMod(void)
 {
@@ -173,7 +185,7 @@ void Bof2WidePrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *fra
     static const double kRatio[4] = {0, 16.0 / 9.0, 21.0 / 9.0, 32.0 / 9.0};
     *frame_h = 224;
     *frame_w = 256;
-    if (!s_set[kSet_Enabled]) return;
+    if (!On()) return;
     double ratio = kRatio[s_set[kSet_Shape]];
     if (s_set[kSet_Shape] == SNES_WIDESCREEN_FIT)
         ratio = drawable_w > 0 && drawable_h > 0 ? (double)drawable_w / drawable_h : 4.0 / 3.0;
@@ -602,9 +614,9 @@ static void Hooks(int wide)
     if (wide == s_hooks) return;
     s_hooks = wide;
     if (!wide) s_cull_side = 0;
-    snes_mod_hook_arm(kCullPc, wide != 0);
-    snes_mod_hook_arm(kPiecePc, wide != 0);
-    snes_mod_hook_arm(kPiecePc2, wide != 0);
+    Bof2Arm(kCullPc, wide != 0);
+    Bof2Arm(kPiecePc, wide != 0);
+    Bof2Arm(kPiecePc2, wide != 0);
 }
 
 /* ---- the field ---------------------------------------------------------------------------------------------- */
@@ -690,35 +702,116 @@ static int GroundLine(const Ppu *ppu)
            ((ppu->screenEnabled[0] | ppu->screenEnabled[1]) & 1);
 }
 
+/* The sides of this ground, from the table made ahead of time (bof2_battle_sides.c), or else from the toolkit's solver,
+ * which draws a ground the table does not know (a hack's) well enough most of the time. */
+static uint16_t s_side[2][kBattleSideRows][kWsPictureMaxSide];   /* [left, right][row][columns from the picture out] */
+
+static int GroundRows(const Ppu *ppu) { return (ppu->bgXsc[0] & 2) ? 64 : 32; }
+
+static uint16_t GroundEntry(const Ppu *ppu, int col, int row)
+{
+    row &= GroundRows(ppu) - 1;
+    return ppu->vram[(((ppu->bgXsc[0] & 0xFC) << 8) + row * 32 + col) & 0x7FFF];
+}
+
+static int Digit(char c) { return c <= '9' ? c - '0' : c - 'A' + 10; }
+
+static uint64_t GroundMap(const Ppu *ppu, int first)
+{
+    uint64_t map = 0xCBF29CE484222325ull;
+    for (int y = 0; y < kBattleSideRows; y++) for (int x = 0; x < 32; x++) map = (map ^ GroundEntry(ppu, x, first + y)) * 0x100000001B3ull;
+    return map;
+}
+
+/* The ground whose picture starts at or near map row *first (a hit may be shaking it), else anywhere in the map: one
+ * ground, 2E0, scrolls through its whole map without end. */
+static const Bof2BattleSides *FindSides(const Ppu *ppu, int *first, uint64_t *map)
+{
+    const int rows = GroundRows(ppu);
+    for (int n = 0; n < rows; n++) {
+        const int row = (*first + (n & 1 ? (n + 1) / 2 : -n / 2)) & (rows - 1);
+        const uint64_t here = GroundMap(ppu, row);
+        for (int i = 0; i < kBof2BattleSidesCount; i++)
+            if (kBof2BattleSides[i].map == here && kBof2BattleSides[i].first == row) { *first = row; *map = here; return &kBof2BattleSides[i]; }
+    }
+    return NULL;
+}
+
+static void ReadSides(const Ppu *ppu, const Bof2BattleSides *from)
+{
+    for (int y = 0; y < kBattleSideRows; y++)
+        for (int side = 0; side < 2; side++)
+            for (int x = 0; x < kBattleSideCols; x++) {
+                const char *p = from->row[y][side] + 2 * (side ? x : kBattleSideCols - 1 - x);
+                const int cell = Digit(p[0]) * 36 + Digit(p[1]);
+                s_side[side][y][x] = GroundEntry(ppu, cell & 31, from->first + (cell >> 5));
+            }
+}
+
+/* The side row for every map row, counted from the picture's first. Rows past the 20 the sides are made for use the side
+ * of the picture row they are a copy of (walls repeat), or of the nearest one. */
+static int s_side_row[64], s_side_rows;
+
+static void ReadRows(const Ppu *ppu, int first)
+{
+    s_side_rows = GroundRows(ppu);
+    for (int y = 0; y < s_side_rows; y++) {
+        s_side_row[y] = y < kBattleSideRows ? y : y < (kBattleSideRows + s_side_rows) / 2 ? kBattleSideRows - 1 : 0;
+        for (int r = 0; y >= kBattleSideRows && r < kBattleSideRows; r++) {
+            int x = 0;
+            while (x < 32 && GroundEntry(ppu, x, first + y) == GroundEntry(ppu, x, first + r)) x++;
+            if (x == 32) { s_side_row[y] = r; break; }
+        }
+    }
+}
+
 static WsShadowSource BattleProvide(void *context, uint32_t tx, uint32_t ty, uint16_t *entry)
 {
     (void)context;
     /* Override, not MarginOverride: when a hit shakes the ground, the tile across the edge is a side tile. */
-    return WsPictureExtensionEntry(&s_ext, (int)tx - (kBias >> 3), (int)ty - (kBias >> 3), entry) ? kWsShadowOverride : kWsShadowMiss;
+    const int x = (int)tx - (kBias >> 3), out = x < 0 ? -1 - x : x - 32;
+    if (out < 0 || out >= kBattleSideCols) return kWsShadowMiss;
+    const int y = s_side_row[((int)ty - (kBias >> 3)) & (s_side_rows - 1)];
+    *entry = s_side[x >= 0][y][out];
+    return kWsShadowOverride;
 }
 
 static void BattlePolicy(const Ppu *ppu)
 {
     static uint64_t key;
-    static int key_side, key_row;
-    const int budget = g_ppu->extraLeftRight, side = (budget + 15) >> 3;
+    static int first;
+    static float score[2];
+    const int budget = g_ppu->extraLeftRight;
     if (!InBattle() || s_set[kSet_Sides] != kSides_Art || !(ppu->inidisp & 15) || !(g_ram[0x0D20] & 8) || !GroundLine(ppu)) return;
-    const int tall = (ppu->bgXsc[0] & 2) != 0, rows_all = tall ? 64 : 32;
-    const int y = ppu->vScroll[0] & (rows_all * 8 - 1), row = y >> 3;
-    const uint64_t k = WsPictureLayerKey(ppu, 0, 4, 0, row, 32, 20);
-    if (k != key || side != key_side || row != key_row) {
+    const int high = GroundRows(ppu) * 8, scroll = ppu->vScroll[0] & (high - 1);
+    int y = ((scroll - first * 8 + high / 2) & (high - 1)) - high / 2;
+    if (!key || y < -16 || y > 16 || GroundMap(ppu, first) != key) {
+        first = ((scroll + 4) >> 3) & (GroundRows(ppu) - 1);
+        uint64_t map = GroundMap(ppu, first);
+        const Bof2BattleSides *made = FindSides(ppu, &first, &map);
         key = 0;
-        if (!WsPictureExtendLayer(ppu, 0, 4, 0, row, 32, 20, side, &s_ext)) return;
-        key = k; key_side = side; key_row = row;
+        score[0] = score[1] = 0;
+        if (made) ReadSides(ppu, made);
+        else {
+            if (!WsPictureExtendLayer(ppu, 0, 4, 0, first, 32, kBattleSideRows, kBattleSideCols, &s_ext)) return;
+            for (int r = 0; r < kBattleSideRows; r++) for (int c = 0; c < kBattleSideCols; c++) {
+                WsPictureExtensionEntry(&s_ext, -1 - c, r, &s_side[0][r][c]);
+                WsPictureExtensionEntry(&s_ext, 32 + c, r, &s_side[1][r][c]);
+            }
+            score[0] = s_ext.score[0]; score[1] = s_ext.score[1];
+        }
+        ReadRows(ppu, first);
+        key = map;
+        y = ((scroll - first * 8 + high / 2) & (high - 1)) - high / 2;
     }
     /* 2C4 is a boss as large as the picture: going on with it would draw it twice. */
-    const float limit = W(0x0CA8) == 0x2C4 ? -1.0f : 10.0f;
-    s_pic.score[0] = s_ext.score[0]; s_pic.score[1] = s_ext.score[1];
-    s_pic.left = s_ext.score[0] <= limit ? budget : 0;
-    s_pic.right = s_ext.score[1] <= limit ? budget : 0;
+    const float limit = W(0x0CA8) == 0x2C4 ? -1.0f : 8.0f;
+    s_pic.score[0] = score[0]; s_pic.score[1] = score[1];
+    s_pic.left = score[0] <= limit ? budget : 0;
+    s_pic.right = score[1] <= limit ? budget : 0;
     if (!s_pic.left && !s_pic.right) return;
     const int x = ((ppu->hScroll[0] + 256) & 511) - 256;
-    WsShadowSetWorld(0, (uint32_t)(x + kBias), (uint32_t)((y & 7) + kBias));
+    WsShadowSetWorld(0, (uint32_t)(x + kBias), (uint32_t)(y + kBias));
     WsShadowSetScroll(0, ppu->hScroll[0], ppu->vScroll[0]);
     WsShadowSetWorldProvider(0, BattleProvide, NULL, true);
     WsShadowSetBlankTile(0, -1);
@@ -753,7 +846,39 @@ static void BattleSides(void)
     }
 }
 
+/* A translation with its own code may show the ground behind a see-through battle window and cover the lines below it in
+ * black, but only as wide as the original screen. Those lines are black at the sides too. */
+static void BlackBelow(void)
+{
+    if (Bof2StockCode() || !InBattle() || !(s_pic.left || s_pic.right)) return;
+    const size_t side = g_ppu->extraLeftRight;
+    for (int y = 223; y > 160; y--) {
+        uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];
+        for (int x = 0; x < 256; x++) if (row[side + x] & 0xFFFFFF) return;
+        memset(row, 0, sizeof *row * side);
+        memset(row + side + 256, 0, sizeof *row * side);
+    }
+}
+
 /* ---- the frame ---------------------------------------------------------------------------------------------- */
+
+/* The translations with their own code tint the picture blue on the lines of a text window, and only there. The window is
+ * as wide as the original screen, so the sides go without the tint: such a line is drawn again without it and the middle
+ * put back. */
+static void WindowTint(unsigned line)
+{
+    static int whole;              /* the first line has it too: then it is the picture's, not a window's */
+    const int tint = !g_ppu->cgwsel && (g_ppu->cgadsub & 0xE3) == 0x23 && (g_ppu->fixedColor & 0x7C00) && !(g_ppu->fixedColor & 0x3FF);
+    if (line == 1) whole = tint;
+    if (!tint || whole || Bof2StockCode() || line > 224 || !(s_pic.left || s_pic.right)) return;
+    uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)(line - 1) * g_ppu->renderPitch] + g_ppu->extraLeftRight, middle[256];
+    const uint8_t math = g_ppu->cgadsub;
+    memcpy(middle, row, sizeof middle);
+    g_ppu->cgadsub = 0;
+    ppu_renderRasterLine(g_ppu, (int)line);
+    g_ppu->cgadsub = math;
+    memcpy(row, middle, sizeof middle);
+}
 
 /* The driver calls this after it has drawn the line. Once the first line decides to widen, it is drawn again with
  * its sides, from the same registers. */
@@ -761,6 +886,7 @@ static void Observe(const Ppu *ppu, unsigned line, void *context)
 {
     Bof2PanelRecord(ppu, line, context);
     if (line >= 1 && line <= 224) s_ground[line - 1] = (uint8_t)GroundLine(ppu);
+    WindowTint(line);
     if (line != kObserveLine) return;
     FieldPolicy(ppu);
     BattlePolicy(ppu);
@@ -796,6 +922,7 @@ void Bof2WideDrawPpuFrame(void)
     memset(s_ground, 0, sizeof s_ground);
     Bof2PictureDraw(Observe, NULL);
     BattleSides();
+    BlackBelow();
     Bof2PanelsDraw();
     s_cull_side = s_pic.show == kShow_Field ? (int)budget : 0;
 }

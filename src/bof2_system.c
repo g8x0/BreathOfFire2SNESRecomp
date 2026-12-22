@@ -11,6 +11,7 @@
  * so it is not written until the game itself saves again or closes, as before.
  */
 #include "bof2_system.h"
+#include "bof2_jukebox.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,7 +34,7 @@ const char *Bof2RomPath(void) { return s_rom_path; }
 
 int Bof2SystemPrepareRom(uint8_t **rom, size_t *size, const char *path)
 {
-    (void)rom; (void)size;   /* played as read; only the path is wanted */
+    Bof2JukeboxOnRomLoaded(*rom, *size);   /* played as read; the jukebox keeps a copy */
     snprintf(s_rom_path, sizeof s_rom_path, "%s", path ? path : "");
     return 1;
 }
@@ -68,6 +69,14 @@ void Bof2SystemAfterFrame(void)
 }
 
 void Bof2SystemOnStateLoaded(int source) { (void)source; sram_baseline(); }
+
+/* The game keeps nothing but its saves there ($C0:3838 reads, $C0:3A08 writes), each with the tag the game checks. */
+bool Bof2SystemHasSave(const uint8_t *sram, size_t size)
+{
+    static const char tag[8] = { 'S', 'A', 'N', '!', 'B', 'O', 'F', '2' };
+    for (size_t i = 0; i + sizeof tag <= size; i++) if (!memcmp(sram + i, tag, sizeof tag)) return true;
+    return false;
+}
 
 /* ---- rows -------------------------------------------------------------------------------------------------------- */
 

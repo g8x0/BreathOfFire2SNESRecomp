@@ -72,11 +72,9 @@ public static class GbaFiles
 
 public sealed partial class GameAdapter
 {
-    public IReadOnlyList<LauncherTool> Tools => new[]
-    {
-        new LauncherTool("gba-check", "Check GBA files", "Says whether the two files above are the right ones.", CheckGbaAsync,
-            RequiresCleanDraft: false, Section: NativeConfig.GbaPage) { After = NativeConfig.PatchId },
-    };
+    private LauncherTool CheckGbaTool() =>
+        new("gba-check", "Check GBA files", "Says whether the two files above are the right ones.", CheckGbaAsync,
+            RequiresCleanDraft: false, Section: NativeConfig.GbaPage) { After = NativeConfig.PatchId };
 
     private static string Value(IReadOnlyDictionary<string, JsonElement> values, string id) =>
         values.TryGetValue(id, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim().Trim('"') : "";

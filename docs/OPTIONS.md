@@ -4,6 +4,8 @@ Each option has a row in the launcher (pages Gameplay and Comfort) and in the Es
 COMFORT). They are saved in `config.ini` under `[Gameplay]`, apply at once, and are off at first start, except "Fix
 crashes" (docs/FIXES.md). "Smooth battles" is in docs/LAG.md. With every option off the game runs as the original. Addresses are those of the USA ROM.
 
+The language (`[Language]` `Language`, first row under GAME) is in docs/LANGUAGES.md, with which options work in which.
+
 The table of options is `src/bof2_options.c`. Each game hook is declared in `recomp/bankXX.cfg` with the bytes it
 expects, and is armed only while its option is on. At start the log says `[options] menu rows N of N`; a full
 settings menu gives an `ERROR` line instead of losing rows silently.
@@ -12,14 +14,15 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 |---|---|---|
 | `TextSpeed` | 0 original, 1 fast, 2 instant | 0 |
 | `Run` | 0 off, 1 hold B, 2 always (B walks) | 0 |
-| `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x | 3 |
-| `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x | 0 |
+| `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x, 7 8x, 8 16x | 3 |
+| `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x, 8 for 16x | 0 |
 | `ConfirmButton` | 0 right button (Nintendo), 1 bottom button (Xbox) | 0 |
 | `ReduceFlashing` | 0, 1 | 0 |
 | `WaveEffects` | 0 hold still, 1 on | 1 |
 | `EnemyHp` | 0 off, 1 bars, 2 bars and numbers | 0 |
 | `ShopCompare`, `ShopOwned`, `ClearNotes`, `SortBag` | 0, 1 | 0 |
 | `Portraits` | 0 SNES, 1 GBA (docs/GBA.md) | 0 |
+| `BattleUi` | battle screen: 0 SNES, 1 GBA (docs/GBA.md) | 0 |
 | `GbaColors` | 0 as on the GBA, 1 corrected | 1 |
 | `GbaRom`, `PortraitPatch` | full path of the player's own file, or empty | empty |
 
@@ -55,7 +58,7 @@ R change the leader, Select shows the map on the world map. B and Start do nothi
 
 The game asks at `$C3:2701`, once at the end of each step, whether a battle starts. The chance grows with the steps
 since the last one: none for four steps, certain at 64. Off answers no at once. At 1/2 and 1/4 only that share of the
-steps is counted (`$C3:274A`). At 2x to 4x the count and the roll run again after a no (`$C3:279E`). Battles started by
+steps is counted (`$C3:274A`). At 2x to 16x the count and the roll run again after a no (`$C3:279E`). Battles started by
 the story never come here, so they still happen when random battles are off.
 
 Average steps to a battle in the test cave: 65 at 1/4, 30 at 1/2, 14.5 normal, 7.8 at 2x, 5.7 at 3x, 4.7 at 4x.
@@ -83,6 +86,11 @@ It lowers the risk. It does not make the game certified safe for photosensitive 
 The game bends pictures by changing a layer's scroll on every line (HDMA; the scroll of a whole layer is kept in
 `$C9` to `$D4`). Off finds the parts of a layer that swing back and forth and draws them straight. Splits, slides and
 windows are left alone. Seen in the heat haze of map `2A` and in some spells.
+
+## Sound and reading
+
+Music packs and fast-forward sound: [MUSIC.md](MUSIC.md). Jukebox: [JUKEBOX.md](JUKEBOX.md). Text read aloud and
+captions: [READ_ALOUD.md](READ_ALOUD.md). Their keys are in `[Sound]`.
 
 ## Checks
 

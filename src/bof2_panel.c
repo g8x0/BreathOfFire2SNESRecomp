@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bof2_lang.h"
 #include "bof2_options.h"
 #include "bof2_picture.h"
 #include "common_rtl.h"
@@ -19,7 +20,8 @@ Bof2Line g_bof2_line[224];
 static uint8 s_gain[224];   /* line brightness times "Reduce flashing", 0-255 */
 static int s_left, s_width;
 
-int Bof2PanelsWanted(void) { return Bof2EnemyHpWanted() || Bof2MenuInfoWanted() || Bof2GbaUiWanted(); }
+/* They read the original's memory and tables: never in a translation with its own code. */
+int Bof2PanelsWanted(void) { return Bof2StockCode() && (Bof2EnemyHpWanted() || Bof2MenuInfoWanted() || Bof2GbaUiWanted()); }
 
 void Bof2PanelRecord(const Ppu *ppu, unsigned line, void *context)
 {
@@ -171,7 +173,7 @@ void Bof2Window(int x, int y, int w, int h)
 
 void Bof2PanelsDraw(void)
 {
-    if (!g_ppu || !g_ppu->renderBuffer || !PpuPixelsRequested()) return;
+    if (!Bof2PanelsWanted() || !g_ppu || !g_ppu->renderBuffer || !PpuPixelsRequested()) return;
     s_left = g_ppu->extraLeftRight;
     s_width = 256 + 2 * s_left;
     const int dim = Bof2FlashDim();

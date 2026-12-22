@@ -47,6 +47,7 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_fixes.c
     src/bof2_signin.c
     src/bof2_options.c
+    src/bof2_lang.c
     src/bof2_romedit.c
     src/bof2_text.c
     src/bof2_confirm.c
@@ -62,8 +63,17 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_gbaui.c
     src/bof2_bag.c
     src/bof2_wave.c
+    src/bof2_battle_sides.c
     src/bof2_widescreen.c
+    src/bof2_jukebox.c
+    src/bof2_sound.c
+    src/bof2_music.c
+    src/bof2_ffaudio.c
+    src/bof2_tts.c
 )
+
+# The IPS and BPS reader for translations from the player's own patch (src/bof2_lang.c).
+snesrecomp_target_content_packs(BreathOfFire2SNESRecomp)
 
 # Developer test tools (src/bof2_testtools.c, tools/playtest/README.md): off in every player build.
 option(BOF2_TEST_TOOLS "Developer test tools: force a battle, mark a spot. Never in a release" OFF)
@@ -151,6 +161,10 @@ target_include_directories(BreathOfFire2SNESRecomp PRIVATE
     ${CMAKE_SOURCE_DIR}/recomp
 )
 target_link_libraries(BreathOfFire2SNESRecomp PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES})
+# Text read aloud (src/bof2_tts.c) speaks through SAPI 5.
+if(WIN32)
+    target_link_libraries(BreathOfFire2SNESRecomp PRIVATE sapi ole32 advapi32)
+endif()
 target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE
     SNES_GAME_VERSION="${SNESRECOMP_BUILD_VERSION}"
     SNES_GAME_TITLE="Breath of Fire II"

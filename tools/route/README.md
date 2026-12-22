@@ -43,12 +43,20 @@ in the environment sets options for a run, such as the whole route.
 |---|---|
 | `check_text`, `check_text_town` | text speed: pages and choices; selling, the inn, using an item |
 | `check_run` | run; put a script with `FOUR = true` before it for four members |
+| `0_own_intro` | before `1_newgame` or `8_load` in a translation with its own code; `check_lang.py` is beside this file |
+| `text_pages` | a picture of each text page at one speed; `text_pages.py` beside this file compares the speeds |
 | `check_battles` | random battles |
 | `check_rewards` | experience and zenny |
 | `check_enemyhp` | a gauge under every enemy: all 256 random formations and the scripted battles |
 | `check_gba` | GBA portraits; needs `GBA_ROM` and `PORTRAIT_PATCH` set to the tester's own files |
+| `check_gbaui` | the GBA battle screen: every window, a whole fight, the random battles; needs `GBA_ROM` |
 | `check_menuinfo` | shop numbers against the game's own stats, descriptions, sorted bag; needs a late save |
+| `check_sound_off` | reading and captions change nothing in the game |
 | `check_magic` | casts the spells for the two picture options |
+| `check_keep_saves` | loading an old save-state slot keeps the newer statue save; run `check_keep_saves.py` beside this file |
+
+Sound is checked by measuring recordings, never by playing: `tools/sound/check_music.py`, `check_jukebox.py`,
+`check_fastforward.py` and `check_read.py`. They need numpy and run the Lua scripts `check_music` and `check_read`.
 
 The picture options are judged from logs. For flashing, run once with `BOF2_OPTIONS=ReduceFlashing=0` and once with
 `=1`, with `BOF2_FLASH_LOG=<file>`, then `python tools/route/flash_meter.py <file>...`: "over" must be 0. For waves,

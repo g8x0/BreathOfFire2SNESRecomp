@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Companion.Launcher.Core;
 using Companion.Launcher.Input;
+using Companion.Launcher.Music;
 using Companion.Launcher.RetroAchievements;
 using Companion.Launcher.Updates;
 
@@ -11,7 +13,8 @@ using Companion.Launcher.Updates;
 /// settings.json; everything else is the game's own files in the game folder, read fresh each time: config.ini and
 /// keybinds.ini (NativeConfig), retroachievements.token and saves\.
 /// </summary>
-public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics, IGameTools
+public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics,
+    IMusicPackGame, IJukeboxGame, IGameTools
 {
     public const string GameId = "breath-of-fire-2";
     public const string FolderId = "game.folder", RomId = "rom.path";
@@ -75,7 +78,8 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
                 "The folder holding the game. Normally already set."),
         };
         options.AddRange(NativeConfig.Options(folder, ConnectedControllers(folder)));
-        return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options, Branding: KeyArt.Theme(root));
+        options.Add(PatchZip);
+        return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options, Branding: KeyArt.Theme(root) with { Sounds = UiSoundsArt.Ensure(root, folder, DefaultRom(folder)) });
     }
 
     /// <summary>The controllers connected now, as the game names them. Only asked when the game's own SDL3.dll is there.</summary>
@@ -146,6 +150,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         if (!values.TryGetValue(RomId, out var rom) || !Path.IsPathFullyQualified(rom.GetString() ?? ""))
             errors.Add("Your ROM: enter the full path of your Breath of Fire II (USA) ROM.");
         errors.AddRange(NativeConfig.Problems(values));
+        if (ZipProblem(values) is { } zipProblem) errors.Add(zipProblem);
         return errors;
     }
 
@@ -176,6 +181,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
             WriteJson();
             return;
         }
+        AddFromZip(folder, values);
         var edits = NativeConfig.Plan(folder, current.Values, values);
         if (edits.Count > 0)
         {
@@ -220,6 +226,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         var rom = RomCheck.Check(values.TryGetValue(RomId, out var r) ? r.GetString() ?? "" : "");
         if (rom.Kind != RomCheck.Kind.Usa) return new(false, rom.Message) { Choose = new[] { RomId } };
         var summary = new StringBuilder(rom.Message);
+        summary.Append(LanguageNote(folder, values, values[RomId].GetString()!));
         if (readProblem is not null) summary.Append(' ').Append(readProblem);
         return new(true, summary.ToString());
     }
@@ -250,6 +257,44 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return string.IsNullOrEmpty(a) && string.IsNullOrEmpty(b);
         try { return string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase); }
         catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException) { return false; }
+    }
+
+    // ---------------------------------------------------------------- music (src/bof2_music.c, docs/MUSIC.md)
+
+    public IReadOnlyList<MusicTrack> Tracks => MusicTracks.All;
+    public string MusicDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), "music");
+    public string TrackFileName(int number) => $"bof2_msu-{number}.pcm";
+    public IReadOnlyList<KnownMusicPack> KnownPacks => MusicTracks.Packs;
+    public IReadOnlyList<LauncherTool> Tools => new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() };
+
+    // ---------------------------------------------------------------- jukebox (src/bof2_jukebox.c, docs/JUKEBOX.md)
+    // The game's own --jukebox stdin mode: `rate`, `play`, PCM on stdout, loop/ended JSON on stderr, exit 2 = refusal.
+
+    public IReadOnlyList<MusicTrack> JukeboxTracks => MusicTracks.Jukebox;
+
+    /// <summary>The ROM in the saved launcher settings, else the one the game folder suggests.</summary>
+    private string CurrentRom(ProfileDescriptor profile)
+    {
+        try { return ReadSettings(profile).Values[RomId].GetString() ?? ""; }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) { return DefaultRom(CurrentFolder(profile)); }
+    }
+
+    public ProcessStartInfo? JukeboxProcess(ProfileDescriptor profile)
+    {
+        if (JukeboxUnavailableReason(profile) is not null) return null;
+        var folder = CurrentFolder(profile);
+        var start = new ProcessStartInfo(Path.Combine(folder, GameProcess.ExeName)) { WorkingDirectory = folder, CreateNoWindow = true };
+        foreach (var arg in new[] { "--jukebox", "--rom", CurrentRom(profile) }) start.ArgumentList.Add(arg);
+        start.Environment["SDL_VIDEODRIVER"] = "dummy";
+        start.Environment["SDL_AUDIODRIVER"] = "dummy";
+        return start;
+    }
+
+    public string? JukeboxUnavailableReason(ProfileDescriptor profile)
+    {
+        if (!HoldsGame(CurrentFolder(profile))) return "Choose the game folder on the Play page first.";
+        var check = RomCheck.Check(CurrentRom(profile));
+        return check.Kind == RomCheck.Kind.Usa ? null : check.Message;
     }
 
     // ---------------------------------------------------------------- RetroAchievements

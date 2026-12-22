@@ -68,7 +68,7 @@ PY
 
 echo "== docs and licences"
 cp README.md CHANGELOG.md LICENSE THIRD-PARTY.md "$STAGE/"
-cp docs/CONTROLS.md docs/RETROACHIEVEMENTS.md docs/FIXES.md docs/OPTIONS.md docs/WIDESCREEN.md docs/LAG.md "$STAGE/docs/"
+cp docs/CONTROLS.md docs/RETROACHIEVEMENTS.md docs/FIXES.md docs/OPTIONS.md docs/LANGUAGES.md docs/WIDESCREEN.md docs/LAG.md docs/MUSIC.md docs/JUKEBOX.md docs/READ_ALOUD.md "$STAGE/docs/"
 cp docs/images/*.png "$STAGE/docs/images/"
 cp launcher/README.md "$STAGE/docs/COMPANION.md"
 L="$STAGE/licenses"; SR=snesrecomp; SC=$SR/external/shared-cores

@@ -22,6 +22,7 @@
 #include <commdlg.h>
 #endif
 
+#include "bof2_lang.h"
 #include "bof2_options.h"
 #include "bof2_romedit.h"
 #include "host_main.h"
@@ -265,7 +266,7 @@ static int Stock(const uint8 *rom)
 
 static void Fill(uint8 *rom, uint32 size)
 {
-    if (!g_bof2_opt[OPT_PORTRAITS]) return;
+    if (!g_bof2_opt[OPT_PORTRAITS] || !Bof2StockCode()) return;
     if (s_rom_state != GOOD && s_patch_state != GOOD) {
         fprintf(stderr, "[gba] portraits: no GBA ROM or patch, the SNES ones stay\n");
         return;

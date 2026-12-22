@@ -30,7 +30,7 @@ def middle(log, run):
     places = []
     for m in re.finditer(r"(?:shot (\w+)-|skip (\w+))", run):
         if not places or places[-1] != (m[1] or m[2]): places.append(m[1] or m[2])
-    loads, out = -2, {}
+    loads, out = len(places) - log.count("snapshot is") - 1, {}
     for line in log.splitlines():
         if "snapshot is" in line: loads += 1
         m = re.match(r"\[ws_center\] frame \d+: (\w+)", line)

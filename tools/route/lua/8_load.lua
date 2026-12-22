@@ -5,5 +5,5 @@ check("file menu", rd8(0x1D69) ~= 0)
 for _ = 1, 30 do if map() ~= 0x26C then break end press("A", 4, 60) end
 wait_until(free, 900, "loaded game")
 check("back in HomeTown", map() == 0x02)
-check("same hero", rd8(0x51E0) == 0x52 and rd8(0x51E1) == 0x79 and rd8(0x51E2) == 0x75)
+check("same hero", hero_is_ryu())
 check("same purse and bag", zenny() % 5 == 1 and rd8(0x5060) == 0x1F and rd8(0x5061) == 1)

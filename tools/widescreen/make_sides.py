@@ -1,0 +1,183 @@
+"""Make src/bof2_battle_sides.c: how each battle ground goes on past its left and right edge.
+
+    python make_sides.py --exe build-lua/BreathOfFire2SNESRecomp.exe --rom <your ROM> --state <a save state in the field>
+                         --work <folder for scratch files> [--port 4714] [--only 2D8,2DC]
+
+Runs the game to every ground, solves the sides with make_sides.c (clang must be on the PATH), writes the table and
+<work>/sheet-*.png to look at. The table holds positions only: "this side cell copies picture cell n".
+No tile, colour or map of the game is in it. --only draws those grounds and leaves the table alone.
+"""
+import argparse, ctypes, os, struct, subprocess, sys
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[2]
+SIDE, ROWS, COLS = 28, 20, 32
+P = ctypes.c_void_p
+# 2C4 is one boss as large as the picture. The others are the title logo, which no battle uses.
+SKIP = {0x2C4, 0x2E3, 0x2E5, 0x2ED, 0x2EF, 0x2F1, 0x2FA, 0x2FD}
+# Settings tried on every side; which one a side uses was picked by eye. T is the toolkit's own solver.
+SET = {
+    "A": dict(want=360, pw=.08, edge=9., hold=3.), "B": dict(want=100, pw=.05, edge=9., hold=3.),
+    "C": dict(want=160, pw=.02, edge=9., hold=1.), "D": dict(want=390, pw=.05, edge=9., hold=0.),
+    "E": dict(want=390, pw=.15, edge=9., hold=12.),
+}
+GROUNDS = [k for k in range(0x2C0, 0x300) if k not in SKIP]
+LEFT = dict(zip(GROUNDS, "TBCTBAADEBAABAAAABDBEAAAEADAABCAACCCAAACAAAAAAABAAAACABE"))
+RIGHT = dict(zip(GROUNDS, "AAAAEBAEAATAADEAAADAETCCABDDATCAAABADADDCDAADADCDADAETBE"))
+# (first column, last column, first row, last row) a side never copies: things there should be only one of.
+KEEP = {
+    (0x2C5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2C5, 1): [(1, 18, 0, 14)],
+    (0x2F5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2F5, 1): [(1, 18, 0, 14)],
+    (0x2D8, 0): [(3, 31, 9, 19), (0, 31, 12, 19)],
+}
+
+
+# These move: their map holds three pictures, 21 rows apart, shown in turn. The sides are the same for all three.
+FRAMES = {0x2F7: (0, 21, 42), 0x2FB: (0, 21, 42)}
+
+
+def ground(state, at=None):
+    """The ground's 32x20 tilemap entries and its picture, from the picture memory in a save state."""
+    b = state.read_bytes()
+    i = b.index(b"PPU0") + 8
+    regs, cg, v = b[i:i + 64], np.frombuffer(b[i + 64:i + 576], "<u2"), np.frombuffer(b[i + 64 + 0x420:i + 64 + 0x10420], "<u2")
+    base, tiles = (regs[6] & 0xFC) << 8, (regs[10] & 15) << 12
+    high = 64 if regs[6] & 2 else 32
+    first = ((regs[22] | regs[23] << 8) + 4 >> 3) % high       # a few grounds start further down in their map
+    if at is not None: first = at
+    ent = np.array([v[base + (first + r) % high * COLS:][:COLS] for r in range(ROWS)])
+    pic = np.zeros((ROWS * 8, COLS * 8, 3), np.uint8)
+    for r in range(ROWS):
+        for c in range(COLS):
+            e = int(ent[r, c])
+            w = v[[(tiles + (e & 1023) * 16 + k) & 0x7FFF for k in range(16)]]
+            bits = np.unpackbits(w.view(np.uint8).reshape(16, 2), axis=1, bitorder="big").reshape(16, 2, 8)
+            t = bits[:8, 0] | bits[:8, 1] << 1 | bits[8:, 0] << 2 | bits[8:, 1] << 3
+            if e & 0x4000: t = t[:, ::-1]
+            if e & 0x8000: t = t[::-1]
+            col = cg[np.where(t, (e >> 10 & 7) * 16 + t, 0)]
+            pic[r * 8:r * 8 + 8, c * 8:c * 8 + 8] = np.stack([(col >> s & 31) * 255 // 31 for s in (0, 5, 10)], -1)
+    return ent, pic, first
+
+
+def cells(pic):
+    lift = (pic.astype(np.float32) / 255) ** .6 * 255      # dark cuts show more than their numbers say
+    f = lambda q: q.reshape(ROWS, 8, COLS, 8, 3).transpose(0, 2, 1, 3, 4).reshape(ROWS * COLS, 192)
+    return np.ascontiguousarray(f(lift))
+
+
+def solve(lib, pic, left, how, keep):
+    o, ban = SET[how], np.zeros(ROWS * COLS, np.uint8)
+    for x0, x1, y0, y1 in keep:
+        for r in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1): ban[r * COLS + (COLS - 1 - x if left else x)] = 1
+    out, seam, F = np.zeros((ROWS, SIDE), np.int16), np.zeros((ROWS, SIDE), np.float32), ctypes.c_float
+    pix = cells(pic[:, ::-1] if left else pic)
+    lib.solve(pix.ctypes.data_as(P), ban.ctypes.data_as(P), SIDE, o["want"], F(o["pw"]), F(o["edge"]), F(o["hold"]),
+              out.ctypes.data_as(P), seam.ctypes.data_as(P))
+    return (out // COLS * COLS + COLS - 1 - out % COLS)[:, ::-1] if left else out
+
+
+def by_hand(k, left, right, done):
+    """What no setting gets right. Column 27 of the left side and column 0 of the right one touch the picture."""
+    at = lambda col, row: row * COLS + col
+    for y in range(ROWS):
+        for x in range(SIDE):
+            out = SIDE - x                              # how far left of the picture
+            if k in (0x2D8, 0x2F5):                     # the pit's rim: a row up for every two columns
+                n = (out + 1) // 2; row = y + n
+                if row >= 12: left[y, x] = at(2 * n - out, row) if row < ROWS else at(0, ROWS - 1)
+                elif k == 0x2F5: left[y, x] = at(0, 0)
+            if k == 0x2C5:                              # the same place as 2C0, in the dark and with a boss in it
+                col, row = done[0x2C0][0][y, x] % COLS, done[0x2C0][0][y, x] // COLS
+                left[y, x] = at(col, row) if y > 8 and not (col in range(1, 19) and row < 15) else at(0, 0)
+            if k == 0x2C9 and 2 <= x < 10 and 1 <= y < 7: left[y, x] = left[y, x + 8]      # half a statue: floor instead
+            if k == 0x2F7 and x < 8 and y > 11: left[y, x] = left[ROWS - 3, 0]             # crumbs in the pit
+            if k == 0x2CF:                              # two walks leave to the right, nothing between them
+                n = x // 4 + 1; col = 28 + x % 4
+                right[y, x] = at(col, y + n) if y + n <= 6 else at(col, y - n) if y - n >= 7 else at(0, 0)
+            if k == 0x2CE:                              # a statue every eight columns, two rows lower each time
+                n, o = divmod(out - 1, 8); row = y - 2 * n
+                a = at(31 - o, row) if o < 2 and row < 12 else at(7 - o, row - 2)
+                left[y, x] = a if a >= 0 else at(28, 0)
+                n, o = divmod(x, 8); row = y - 2 * n
+                a = at(o, row) if o < 2 and row < 12 else at(24 + o, row - 2)
+                right[y, x] = a if a >= 0 else at(28, 0)
+    return left, right
+
+
+def toolkit(lib, ent, pic, left):
+    class Ext(ctypes.Structure):
+        _fields_ = [("head", ctypes.c_int * 3), ("score", ctypes.c_float * 2), ("side", ctypes.c_uint16 * 1024 * 2)]
+    o, e, p = Ext(), np.ascontiguousarray(ent), np.ascontiguousarray(pic)
+    assert lib.toolkit(e.ctypes.data_as(P), p.ctypes.data_as(P), COLS, ROWS, SIDE, ctypes.byref(o))
+    first = {int(v): i for i, v in reversed(list(enumerate(ent.flat)))}
+    return np.array([first[v] for v in o.side[0 if left else 1][:ROWS * SIDE]]).reshape(ROWS, SIDE)
+
+
+def draw(pic, side):
+    tile = lambda c: pic[c // COLS * 8:][:8, c % COLS * 8:][:, :8]
+    return np.concatenate([np.concatenate([tile(int(c)) for c in r], 1) for r in side], 0)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for n in ("exe", "rom", "state", "work"): ap.add_argument("--" + n, required=True)
+    ap.add_argument("--port", type=int, default=4714); ap.add_argument("--only")
+    a = ap.parse_args()
+    work = Path(a.work).resolve(); states = work / "states"; states.mkdir(parents=True, exist_ok=True)
+    want = [k for k in range(0x2C0, 0x300) if k not in SKIP and (not a.only or f"{k:03X}" in a.only.split(","))]
+    if any(not (states / f"{k:03X}.sav").exists() for k in want):
+        runs = []
+        for half in (0, 1):
+            script = work / f"grounds{half}.lua"
+            script.write_text(f'OUT="{states.as_posix()}/" STATE="{Path(a.state).resolve().as_posix()}" FIRST={0x2C0 + 32 * half} '
+                              f'LAST={0x2DF + 32 * half}\n' + Path(__file__).with_suffix(".lua").read_text())
+            runs.append(subprocess.Popen([sys.executable, str(ROOT / "tools/route/lua/luaroute.py"), "--exe", a.exe, "--rom", a.rom,
+                                          "--data", str(work / f"data{half}"), "--state", a.state, "--port", str(a.port + half),
+                                          "--timeout", "150", str(script)]))
+        if any([r.wait() for r in runs]): sys.exit("the game run failed")
+    dll, run = work / "sides.dll", ROOT / "snesrecomp/runner/src"
+    glue = work / "glue.c"
+    glue.write_text(f'#include "{(ROOT / "tools/widescreen/make_sides.c").as_posix()}"\n#undef D\n#include "snes/ws_picture_extend.c"\n'
+                    '__declspec(dllexport) int toolkit(const uint16_t *e, const uint8_t *p, int c, int r, int s, WsPictureExtension *o)\n'
+                    '{ return WsPictureExtend(e, p, c, r, s, o); }\n')
+    subprocess.run(["clang", "-O3", "-march=native", "-ffast-math", "-w", "-shared", f"-I{run}", f"-I{run / 'snes'}", "-o", str(dll), str(glue)], check=True)
+    lib = ctypes.CDLL(str(dll))
+    table, shots, done = [], [], {}
+    for k in want:
+        ent, pic, first = ground(states / f"{k:03X}.sav", FRAMES.get(k, (None,))[0])
+        side = [toolkit(lib, ent, pic, not i) if how == "T" else solve(lib, pic, not i, how, KEEP.get((k, i), []))
+                for i, how in enumerate((LEFT[k], RIGHT[k]))]
+        side = done[k] = by_hand(k, *(np.array(q) for q in side), done)
+        assert max(q.max() for q in side) < ROWS * COLS
+        for at in FRAMES.get(k, (first,)):
+            h = 0xCBF29CE484222325
+            for e in ground(states / f"{k:03X}.sav", at)[0].flat: h = ((h ^ int(e)) * 0x100000001B3) & (1 << 64) - 1
+            table.append((k, h, at, side))
+        shots.append((f"{k:03X}", np.concatenate([draw(pic, side[0]), pic, draw(pic, side[1])], 1)[:152]))
+    for i in range(0, len(shots), 16):
+        some = shots[i:i + 16]; w, high = some[0][1].shape[1] + 8, 166
+        sheet = Image.new("RGB", (2 * w, high * ((len(some) + 1) // 2))); d = ImageDraw.Draw(sheet)
+        for j, (name, im) in enumerate(some):
+            sheet.paste(Image.fromarray(im), (j % 2 * w, j // 2 * high + 12)); d.text((j % 2 * w, j // 2 * high), name, fill=(255, 255, 0))
+        sheet.save(work / f"sheet-{i // 16}.png")
+    if a.only: return
+    text = ["/* Made by tools/widescreen/make_sides.py. For each battle ground: a hash of its tilemap, the map row it starts at and, row by row, which cell",
+            " * of the picture each of the 28 cells to the left and to the right copies. Two letters a cell, base 36:",
+            " * row * 32 + column. Nothing is mirrored. Positions only; nothing of the game is in here. */",
+            '#include "bof2_battle_sides.h"', "", "const Bof2BattleSides kBof2BattleSides[] = {"]
+    dig = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    word = lambda r: "".join(dig[int(c) // 36] + dig[int(c) % 36] for c in r)
+    for k, h, first, (l, r) in table:
+        text.append(f"    {{0x{h:016X}ull, {first}, /* {k:03X} */ {{")
+        text += [f'        {{"{word(l[y])}", "{word(r[y])}"}},' for y in range(ROWS)]
+        text.append("    }},")
+    text += ["};", f"const int kBof2BattleSidesCount = {len(table)};", ""]
+    (ROOT / "src/bof2_battle_sides.c").write_text("\n".join(text), encoding="utf-8", newline="\n")
+    print(f"{len(want)} grounds, {len(table)} pictures written")
+
+
+main()

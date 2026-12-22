@@ -3,6 +3,7 @@
  * Same order and same stacks as the game's routine ($C3:7EBD): by item number, empty places last, items that stack
  * (record +$0C bit 0 clear, and no mark in the count's upper half) put together nine to a place. It runs at the frame
  * the screen changes, before any list of the bag has been made. */
+#include "bof2_lang.h"
 #include "bof2_options.h"
 
 #include <string.h>
@@ -42,6 +43,6 @@ void Bof2BagAfterFrame(void)
 {
     const int mode = g_ram[MODE], shop = (g_ram[SCREEN] | g_ram[SCREEN + 1] << 8) == SHOP;
     const int now = mode == BATTLE ? 3 : shop ? 2 : mode == MENU ? 1 : 0;
-    if (now && s_was == 0 && g_bof2_opt[OPT_BAG]) Sort();
+    if (now && s_was == 0 && g_bof2_opt[OPT_BAG] && Bof2StockCode()) Sort();
     s_was = now;
 }

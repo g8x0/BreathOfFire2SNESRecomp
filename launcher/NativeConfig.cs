@@ -25,7 +25,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
-    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad";
+    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad", LanguageId = "language";
     public const string GbaPage = "GBA version", GbaRomId = "gba.rom", PatchId = "gba.patch", PortraitsId = "gba.portraits", BattleUiId = "gba.battle";
 
     /// <summary>One key of config.ini and its row.</summary>
@@ -50,7 +50,7 @@ public static partial class NativeConfig
     private static Field Hotkey(string id, string label, string key, string fallback, string help) =>
         new("KeyMap", key, OptionDefinition.KeyBinding(id, "Hotkeys", label, fallback, help + " Click, then press the key or key combination.", chords: true));
 
-    private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).ToArray();
+    private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).Append(("8", "16x")).ToArray();
 
     private static readonly Field[] Fields =
     {
@@ -75,7 +75,7 @@ public static partial class NativeConfig
             ("0", "Off"), ("1", "Hold B"), ("2", "Always")),
         Choice("play.battles", "Gameplay", "Random battles", "Gameplay", "RandomBattles", "3",
             "How often enemies attack while you walk. Story and boss battles always happen.",
-            ("0", "Off"), ("1", "1/4 as many"), ("2", "Half as many"), ("3", "Normal"), ("4", "2x"), ("5", "3x"), ("6", "4x")),
+            ("0", "Off"), ("1", "1/4 as many"), ("2", "Half as many"), ("3", "Normal"), ("4", "2x"), ("5", "3x"), ("6", "4x"), ("7", "8x"), ("8", "16x")),
         Choice("play.exp", "Gameplay", "Experience", "Gameplay", "ExpRate", "0",
             "Multiplies the experience each battle gives.", Times),
         Choice("play.zenny", "Gameplay", "Zenny", "Gameplay", "ZennyRate", "0",
@@ -128,6 +128,11 @@ public static partial class NativeConfig
         Choice("gba.colors", GbaPage, "GBA colours", "Gameplay", "GbaColors", "1",
             "The pictures were made for the dark GBA screen and look glaring on yours. Corrected softens them. The patch keeps its own colours.",
             ("1", "Corrected"), ("0", "As on the GBA")),
+
+        // ---- Language (src/bof2_lang.c, docs/LANGUAGES.md)
+        Choice(LanguageId, "Language", "Language", "Language", "Language", Translations.English,
+            "A translation needs your own copy of its patch, added below. Each language has its own saves. RetroAchievements work in the original English only. Takes effect the next time the game starts.",
+            Translations.All.Select(entry => (entry.Code, entry.Name)).Prepend((Translations.English, "English")).ToArray()),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
@@ -219,6 +224,31 @@ public static partial class NativeConfig
         Choice("audio.buffer", "Audio", "Sound buffer", "Sound", "AudioSamples", "512",
             "Smaller is quicker to react; larger stops crackling on a busy computer.",
             ("256", "256 samples (quickest)"), ("512", "512 samples"), ("1024", "1024 samples"), ("2048", "2048 samples (safest)")) with { Open = true },
+        Choice("music.after_battle", "Audio", "Music pack after a battle", "Sound", "AfterBattle", "0",
+            "What a music pack's song does when the battle is over.",
+            ("0", "Go on where it was"), ("1", "Start again")),
+        Choice("music.fast_forward", "Audio", "Music while fast-forwarding", "Sound", "FastForwardMusic", "0",
+            "Normal tempo keeps music and sounds at their own speed while the game runs faster. A music pack always plays at its own speed.",
+            ("0", "Normal tempo"), ("1", "Sped up"), ("2", "Mute")),
+
+        // ---- Music (kept short, so that Import is in view) and Reading (src/bof2_sound.c; docs/MUSIC.md, docs/READ_ALOUD.md)
+        Bool("music.original", "Music", "Use original music", "Sound", "OriginalMusic", false,
+            "Plays the game's own music and leaves your music pack where it is."),
+        Choice("music.volume", "Music", "Pack volume", "Sound", "PackVolume", "0",
+            "How loud the pack's music is beside the game's own sounds.",
+            Enumerable.Range(0, 10).Select(n => ($"{n}", $"{100 - 10 * n}%")).ToArray()),
+        Bool("read.aloud", "Reading", "Read text aloud", "Sound", "ReadAloud", false,
+            "A Windows voice reads each page of dialogue, battle messages and shop talk. The game never waits for it."),
+        new("Sound", "Voice", new("read.voice", "Reading", "Voice", OptionKind.Choice, OptionValue.From(""),
+            "The voices installed in Windows. More can be added in Windows Settings, under Speech.", Choices: Voices.Choices())) { Open = true },
+        Choice("read.speed", "Reading", "Voice speed", "Sound", "VoiceSpeed", "1",
+            "How fast the voice reads.",
+            ("0", "Slow"), ("1", "Normal"), ("2", "Fast"), ("3", "Fastest")),
+        Choice("read.volume", "Reading", "Voice volume", "Sound", "VoiceVolume", "0",
+            "How loud the voice is.",
+            Enumerable.Range(0, 10).Select(n => ($"{n}", $"{100 - 10 * n}%")).ToArray()),
+        Bool("read.captions", "Reading", "Captions", "Sound", "Captions", false,
+            "Shows each page again in large plain capitals at the top of the picture, with or without the voice."),
 
         // ---- Input
         Choice("input.confirm", "Input", "Confirm button", "Gameplay", "ConfirmButton", "0",
