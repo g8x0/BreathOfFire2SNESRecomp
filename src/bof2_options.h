@@ -3,7 +3,8 @@
 /* The game's own options (docs/OPTIONS.md): one table for config.ini [Gameplay], the Esc menu and the features. */
 #include "mod_hook.h"
 
-enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_SLOWDOWN, OPT_CRASHES, OPT_COUNT };
+enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_SLOWDOWN, OPT_CRASHES,
+       OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_COUNT };
 
 /* Current values: an index into the option's choices (bof2_options.c). */
 extern uint8 g_bof2_opt[OPT_COUNT];
@@ -31,5 +32,14 @@ uint32 Bof2BattlesCount(CpuState *cpu, uint32 pc24);
 uint32 Bof2BattlesAgain(CpuState *cpu, uint32 pc24);
 uint32 Bof2RewardsTotal(CpuState *cpu, uint32 pc24);
 uint32 Bof2FixTradeIn(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixAgilityUp(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixShamanLuck(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixKuwadora(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixBabarukuHp(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixBabarukuAp(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixMagicLevel(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixGuardian(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixLowAp(CpuState *cpu, uint32 pc24);
+uint32 Bof2FixOldMan(CpuState *cpu, uint32 pc24);
 
 #endif

@@ -56,6 +56,16 @@ static const Option kOptions[OPT_COUNT] = {
         "Removes the slowdown the original has in busy battles. New, and tested less than the rest." },
     [OPT_CRASHES] = { "FixCrashes", "FIX CRASHES", kOnOff, 2, 1, 2, Bof2FixesApply,
         "Stops crashes the original game has, like trading in a priceless item at a shop." },
+    [OPT_AGILITY_UP] = { "FixAgilityUp", "AG-UP SPELL WORKS", kOnOff, 2, 0, 2, Bof2FixesApply,
+        "The spell doubles agility. In the original it does nothing." },
+    [OPT_SHAMAN_LUCK] = { "FixShamanLuck", "SHAMANS CHANGE LUCK", kOnOff, 2, 0, 2, Bof2FixesApply,
+        "United shamans give their luck bonus. Shows when stats are next worked out." },
+    [OPT_KUWADORA] = { "FixKuwadora", "KUWADORA'S LAST PHASE", kOnOff, 2, 0, 2, Bof2FixesApply,
+        "He changes his attacks below a quarter of his HP, as he was meant to." },
+    [OPT_BABARUKU] = { "FixBabaruku", "BABARUKU'S SPELLS", kOnOff, 2, 0, 2, Bof2FixesApply,
+        "He chooses spells by his own HP, not your first fighter's, and Shield no longer weakens him." },
+    [OPT_ENEMY_MAGIC] = { "FixEnemyMagic", "ENEMIES MIND HP AND AP", kOnOff, 2, 0, 2, Bof2FixesApply,
+        "Guardian cures himself, and some enemies drain or stop casting when low on AP." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];
@@ -137,7 +147,7 @@ void Bof2OptionsOnMachineReady(void)
     static const char *const kPageHelp[] = {
         "Text speed, running, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still.",
-        "Slowdown and crashes of the original game." };
+        "Slowdown, crashes and bugs of the original game." };
     const int before = snes_settings_menu_count();
     int wanted = 1;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });
