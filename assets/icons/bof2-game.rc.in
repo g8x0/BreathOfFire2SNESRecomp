@@ -1,0 +1,26 @@
+// Explorer icon, SDL's window icon and the file properties. Filled in by CMakeLists.txt from VERSION.
+1 ICON "@BOF2_ICON@"
+
+1 VERSIONINFO
+FILEVERSION @BOF2_VERSION_COMMAS@
+PRODUCTVERSION @BOF2_VERSION_COMMAS@
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Breath of Fire II Recomp"
+      VALUE "ProductName", "Breath of Fire II Recomp"
+      VALUE "FileVersion", "@GAME_RELEASE_VERSION@"
+      VALUE "ProductVersion", "@GAME_RELEASE_VERSION@"
+      VALUE "OriginalFilename", "BreathOfFire2SNESRecomp.exe"
+      VALUE "InternalName", "BreathOfFire2SNESRecomp"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

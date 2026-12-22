@@ -20,6 +20,18 @@ if (args is ["draw", var folder])
     return 0;
 }
 
+if (args is ["update", var releaseZip, var installed, var installedVersion, var newVersion, var updateData])
+{
+    // scripts/test_release.py: the launcher's own updater, from a folder of an older version to a real release zip.
+    var asset = new UpdateAsset(Path.GetFileName(releaseZip), new Uri(Path.GetFullPath(releaseZip)), new FileInfo(releaseZip).Length, null);
+    var work = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(installed))!, ".companion-update-test");
+    Directory.CreateDirectory(work);
+    Console.WriteLine(UpdateInstaller.Install(new InstallAt(new GameAdapter(updateData, installed), installed, installedVersion, updateData),
+        new UpdateRelease(SemanticVersion.Parse(newVersion), "v" + newVersion, newVersion, "", asset, null, null, false),
+        releaseZip, work, new UpdateInstallOptions { ShortcutDirectories = Array.Empty<string>() }).NewDirectory);
+    return 0;
+}
+
 // Adapter checks on a temporary game folder with synthetic files only. The ROM and the built game are read from where
 // they are (BOF2_ROM, BOF2_EXE) when given; checks that need them say so when skipped.
 var checks = 0;
@@ -97,7 +109,7 @@ try
 
     // ---- refusals
     Check(Refusal(adapter, (NativeConfig.WindowSizeId, OptionValue.From("big"))).Contains("1280x960") && Refusal(adapter, (NativeConfig.WindowSizeId, OptionValue.From("10x10"))) != "", "a bad window size is refused");
-    Check(Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\a#b\x.glslp"))).Contains('#') && Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\x.slangp"))).Contains(".glslp"), "a shader the game cannot read is refused");
+    Check(Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\a#b\x.glslp"))).Contains('#') && Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\x.txt"))).Contains(".glslp"), "a shader the game cannot read is refused");
     var stale = adapter.ReadSettings(profile);
     File.AppendAllText(Path.Combine(game, "config.ini"), "# touched\n");
     var staleValues = Copy(stale);
@@ -143,6 +155,8 @@ try
     var padText = File.ReadAllText(Path.Combine(padGame, "config.ini"));
     Check(Regex.IsMatch(padText, @"(?m)^GuidP1 =\s*$") && padText.Contains("Shader=assets/shaders/crt-soft.glslp"), "any controller again; a shipped shader is chosen from a list");
     Check(!padAdapter.Definition.Options.First(o => o.Id == NativeConfig.ShaderId).Choices!.Any(c => c.Value.EndsWith(".slangp")), "shaders this build cannot run are not listed");
+    File.WriteAllText(Path.Combine(padGame, "librashader.dll"), "");
+    Check(NativeConfig.Options(padGame).First(o => o.Id == NativeConfig.ShaderId).Choices!.Any(c => c.Value == "assets/shaders/other.slangp"), "with librashader.dll they are");
 
     // ---- controller buttons
     var pad = adapter.ImportExisting(profile)!;
@@ -173,7 +187,7 @@ try
         var identity = RomCheck.Check(rom!).Identity!;
         Check(identity.Md5 == RomCheck.Md5 && identity.Sha256 == RomCheck.Sha256, "MD5 and SHA-256");
         Check(adapter.CheckReady(profile, values).Ready, "ready to play");
-        Check(adapter.GameFor(profile, values) is { GameId: 2430 } reference && reference.Hash == RomCheck.Md5, "achievements: game 2430 with the USA hash");
+        Check(adapter.GameFor(profile, values) is { GameId: 450 } reference && reference.Hash == RomCheck.Md5, "achievements: game 450 with the USA hash");
         var plan = adapter.BuildLaunchPlan(profile, values, false);
         Check(plan.Arguments.SequenceEqual(new[] { "--no-launcher", "--rom", rom! }) && plan.WorkingDirectory == game, "launch: the game with --rom, in its folder");
         File.WriteAllText(Path.Combine(shipped, "rom.cfg"), rom + "\n");

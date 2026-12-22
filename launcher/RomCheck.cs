@@ -12,8 +12,8 @@ public static class RomCheck
     public const string Md5 = "e1ff1ed4ad5dbdbe86774920dfb5e9d4";
     public const string Crc32 = "67cdacc5";
     public const long Size = 3145728;
-    /// <summary>RetroAchievements game 2430.</summary>
-    public const int RetroAchievementsGameId = 2430;
+    /// <summary>RetroAchievements game 450, the SNES set. (2430 is the Game Boy Advance version.)</summary>
+    public const int RetroAchievementsGameId = 450;
 
     public enum Kind { Missing, Usa, Other, Unreadable }
     public sealed record Result(Kind Kind, string Message, RomIdentityResult? Identity);

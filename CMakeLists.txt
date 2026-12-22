@@ -43,11 +43,30 @@ add_executable(BreathOfFire2SNESRecomp
     src/game_rtl.c
     src/gen_stubs.c
     src/bof2_testtools.c
+    src/bof2_system.c
+    src/bof2_signin.c
 )
 
 # Developer test tools (src/bof2_testtools.c, tools/playtest/README.md): off in every player build.
 option(BOF2_TEST_TOOLS "Developer test tools: force a battle, mark a spot. Never in a release" OFF)
 target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE BOF2_TEST_TOOLS=$<BOOL:${BOF2_TEST_TOOLS}>)
+if(BOF2_TEST_TOOLS)
+    # Sign-in tests talk to a server on this PC, never to the real site (src/bof2_signin.c).
+    target_link_options(BreathOfFire2SNESRecomp PRIVATE -Wl,--wrap=rc_client_create)
+endif()
+
+# Exe icon (Explorer, taskbar and the SDL window; our own art, assets/icons/README.md) and the version number in the
+# file properties.
+if(WIN32)
+    enable_language(RC)
+    set(BOF2_ICON "${CMAKE_SOURCE_DIR}/assets/icons/bof2-game.ico")
+    string(REGEX MATCHALL "[0-9]+" _ver_parts "${GAME_RELEASE_VERSION}.0.0.0")
+    list(SUBLIST _ver_parts 0 4 _ver_parts)
+    list(JOIN _ver_parts "," BOF2_VERSION_COMMAS)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/VERSION")
+    configure_file(assets/icons/bof2-game.rc.in "${CMAKE_BINARY_DIR}/bof2-game.rc" @ONLY)
+    target_sources(BreathOfFire2SNESRecomp PRIVATE "${CMAKE_BINARY_DIR}/bof2-game.rc")
+endif()
 
 # ROM identity. rom_identity.txt is the one place the digests live: the build
 # turns it into snesrecomp_rom_identity.h (SNESRECOMP_ROM_EXPECTED_SHA256 and
@@ -79,6 +98,29 @@ snesrecomp_target_generated_code(BreathOfFire2SNESRecomp ${CMAKE_SOURCE_DIR}/src
 # it is now also enforced: a project with packages that never calls this fails
 # to configure.
 snesrecomp_target_mod_catalog(BreathOfFire2SNESRecomp ${CMAKE_SOURCE_DIR}/mods/preloaded)
+# The toolkit's GLSL presets (CRT, LCD, sharp pixels, xBRZ, HQx) beside the exe in assets/shaders, with their
+# licences. Picked in the launcher (Filters) and in the Esc menu.
+snesrecomp_target_shader_presets(BreathOfFire2SNESRecomp)
+# RetroArch slang presets (CRT-Royale, crt-guest-advanced, crt-geom, crt-easymode, ScaleFX, Blargg NTSC) through
+# librashader: only with -DSNESRECOMP_LIBRASHADER=ON and after tools/shaders/fetch_slang.sh has filled third_party/
+# (third-party files, not committed).
+set(BOF2_SLANG_DIR ${CMAKE_SOURCE_DIR}/third_party/slang-shaders)
+set(BOF2_LIBRASHADER_DIR ${CMAKE_SOURCE_DIR}/third_party/librashader)
+if(SNESRECOMP_LIBRASHADER AND EXISTS ${BOF2_SLANG_DIR}/crt AND EXISTS ${BOF2_LIBRASHADER_DIR}/librashader.dll)
+    file(GLOB BOF2_SLANG_WRAPPERS ${CMAKE_SOURCE_DIR}/assets/shaders-slang/*.slangp)
+    set(_shaders $<TARGET_FILE_DIR:BreathOfFire2SNESRecomp>/assets/shaders)
+    add_custom_command(TARGET BreathOfFire2SNESRecomp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOF2_SLANG_DIR}/crt ${_shaders}/slang-shaders/crt
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOF2_SLANG_DIR}/blurs ${_shaders}/slang-shaders/blurs
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOF2_SLANG_DIR}/edge-smoothing ${_shaders}/slang-shaders/edge-smoothing
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOF2_SLANG_DIR}/ntsc ${_shaders}/slang-shaders/ntsc
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${BOF2_SLANG_DIR}/include ${_shaders}/slang-shaders/include
+        COMMAND ${CMAKE_COMMAND} -E copy ${BOF2_SLANG_DIR}/stock.slang ${BOF2_SLANG_DIR}/README.md ${_shaders}/slang-shaders/
+        COMMAND ${CMAKE_COMMAND} -E copy ${BOF2_SLANG_WRAPPERS} ${_shaders}/
+        COMMAND ${CMAKE_COMMAND} -E copy ${BOF2_LIBRASHADER_DIR}/librashader.dll $<TARGET_FILE_DIR:BreathOfFire2SNESRecomp>/
+        COMMAND ${CMAKE_COMMAND} -E copy ${BOF2_LIBRASHADER_DIR}/LICENSE.md ${_shaders}/_licenses/librashader-MPL-2.0.md
+        VERBATIM)
+endif()
 # Any other directory the game reads exe-relative (a translations/ table, ...)
 # is staged with snesrecomp_target_stage_dir, never with a separate ALL target.
 
@@ -97,6 +139,21 @@ target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE
 )
 snesrecomp_target_sdl(BreathOfFire2SNESRecomp)
 
+# SDL3.dll for the launcher. The game links SDL3 statically, so the Companion's controller pages, which load SDL3.dll
+# from the game folder, would find none and list no controller. This re-links the same static SDL3 into SDL3.dll beside
+# the exe, so the launcher sees exactly the controllers, gamepad database and HIDAPI drivers the game does.
+if(WIN32 AND TARGET SDL3::SDL3-static AND NOT TARGET SDL3::SDL3-shared)
+    add_library(bof2_sdl3_dll SHARED ${CMAKE_SOURCE_DIR}/cmake/sdl3_dll.c)
+    # Spelled out: CMake's WHOLE_ARCHIVE feature emits --push-state, which this toolchain's lld does not take.
+    target_link_options(bof2_sdl3_dll PRIVATE -Wl,--whole-archive $<TARGET_FILE:SDL3::SDL3-static> -Wl,--no-whole-archive
+        -Wl,--export-all-symbols -s)
+    target_link_libraries(bof2_sdl3_dll PRIVATE SDL3::SDL3-static)
+    set_target_properties(bof2_sdl3_dll PROPERTIES OUTPUT_NAME SDL3 PREFIX ""
+        RUNTIME_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:BreathOfFire2SNESRecomp>
+        ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/sdl3_dll)
+    add_dependencies(BreathOfFire2SNESRecomp bof2_sdl3_dll)
+endif()
+
 # The desktop host: launcher flow, ROM resolution, config.ini + [KeyMap],
 # window + SDL/OpenGL presenters, audio, gamepads, the save-state browser and
 # rewind filmstrip, the pacing clock, crash handlers and the post-mortem
@@ -112,4 +169,4 @@ snesrecomp_target_rom_cache(BreathOfFire2SNESRecomp)
 # The launcher is the Companion project (launcher/), a separate program.
 
 # Netplay is not built into this target.
-# No multitap: two seats, one controller per port.
+# One player.

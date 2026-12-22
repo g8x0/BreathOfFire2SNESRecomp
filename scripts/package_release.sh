@@ -1,71 +1,100 @@
 #!/usr/bin/env bash
-# Package a Breath of Fire 2 release: a SETUP PACK.
+# Package a ready-built Breath of Fire II release for Windows:
+#   dist/breathoffire2-<VERSION>-windows-x64.zip (+ .sha256)
+# The zip holds the player build of the game, the Breath of Fire II Companion (the launcher), the shaders, docs and
+# licences. It never holds a ROM, a patch, saves, a sign-in token or anyone's settings: only files named below are
+# copied, and scripts/check_release.py refuses the finished folder if anything is missing or does not belong.
 #
-# The zip does not contain the game. It contains a setup program (the host
-# built with -DSNESRECOMP_SETUP_HOST=ON, i.e. without recompiled code), the
-# recompiler and this source tree. On first run the player picks their own
-# ROM and the launcher recompiles and rebuilds locally. No ROM, no src/gen,
-# no recomp/funcs.h ever leaves this tree in a zip -- the framework's packager
-# enforces that mechanically.
-#
-# Usage:
-#   scripts/package_release.sh [<build-dir>] [<platform-tag>] [--embed-toolchain]
-#
-# Both positionals are optional; BUILD_DIR and PLATFORM still work as env vars.
-# Defaults: build, and the host's own <os>-<arch>. --embed-toolchain copies
-# the cmake-clang-v1 pack named by RETCOMM_TOOLCHAIN_DIR into the zip so the
-# player downloads nothing.
-#
-# Writes: dist/breathoffire2-<VERSION>-<platform-tag>.zip
+# Usage: BOF2_ROM=<your USA ROM> scripts/package_release.sh
+#   BOF2_ROM is read, never copied: the built game writes its own first-run config.ini, shipped as config.default.ini
+#   and used for recomplauncher.json.
+#   BUILD_DIR (default build-release) is configured and built here, without Lua and without the test tools.
+# Needs: cmake, ninja and clang on PATH; src/gen (tools/regen.sh); tools/shaders/fetch_slang.sh run once; the .NET 8
+#   SDK; python; the Companion Launcher checkout the launcher builds from (COMPANION_LAUNCHER_DIR, default
+#   ../CompanionLauncher). Test the result with scripts/test_release.py.
 set -euo pipefail
+trap 'echo "package_release.sh failed at line ${LINENO}: ${BASH_COMMAND}" >&2' ERR
 
-# A silent exit is the worst outcome a packaging step can have: the first
-# Windows CI run died here with exit 1 and not one line of output. Name the
-# command and line instead of leaving the reader to bisect a shell script.
-trap 'echo "::error::$(basename "${BASH_SOURCE[0]}") failed at line ${LINENO}: ${BASH_COMMAND}" >&2' ERR
-
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+VERSION="$(tr -d ' \r\n' < VERSION)"
+NAME="breathoffire2-${VERSION}-windows-x64"
+BUILD="${BUILD_DIR:-build-release}"
+EXE="$BUILD/BreathOfFire2SNESRecomp.exe"
+JOBS="${JOBS:-4}"
+: "${BOF2_ROM:?set BOF2_ROM to your Breath of Fire II (USA) ROM; it is read, never copied}"
+[ -f third_party/librashader/librashader.dll ] && [ -d third_party/slang-shaders/crt ] || { echo "no slang shaders: run tools/shaders/fetch_slang.sh" >&2; exit 1; }
 
-EXTRA=()
-POS=()
-for a in "$@"; do
-  case "$a" in
-    --embed-toolchain|--no-embed-toolchain) EXTRA+=("$a") ;;
-    *) POS+=("$a") ;;
-  esac
+echo "== build (player build: no Lua, no test tools)"
+cmake -S . -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSNESRECOMP_BUILD_PROFILE=release \
+  -DSNESRECOMP_LIBRASHADER=ON -DSNESRECOMP_ENABLE_LUA=OFF -DBOF2_TEST_TOOLS=OFF > /dev/null
+cmake --build "$BUILD" -j "$JOBS" | tail -1
+reported="$("$EXE" --version | tr -d '\r')"
+[ "$reported" = "Breath of Fire II Recomp $VERSION" ] || { echo "the exe says '$reported', VERSION is $VERSION" >&2; exit 1; }
+
+STAGE="$ROOT/dist/$NAME"
+rm -rf "$STAGE" "dist/$NAME.zip" "dist/$NAME.zip.sha256"
+mkdir -p "$STAGE/mods/preloaded/packages" "$STAGE/docs/images" "$STAGE/licenses"
+
+echo "== game"
+# SDL3.dll is for the launcher's Controller page (CMakeLists.txt, "SDL3.dll for the launcher").
+cp "$EXE" "$BUILD/SDL3.dll" "$BUILD/librashader.dll" "$STAGE/"
+cp -r "$BUILD/assets" "$STAGE/assets"
+[ ! -f "$BUILD/mods/preloaded/state.toml" ] || cp "$BUILD/mods/preloaded/state.toml" "$STAGE/mods/preloaded/"
+
+echo "== default config (the game's own first run, in an empty folder)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+cp "$EXE" "$TMP/"
+printf 'quit\n' > "$TMP/q.txt"
+( cd "$TMP" && SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy ./BreathOfFire2SNESRecomp.exe --no-launcher --rom "$BOF2_ROM" --unpaced --script q.txt > log 2>&1 )
+[ -f "$TMP/config.ini" ] || { echo "the game wrote no config.ini" >&2; exit 1; }
+cp "$TMP/config.ini" "$STAGE/config.default.ini"
+
+echo "== Breath of Fire II Companion"
+dotnet publish launcher/Game.Companion.csproj -c Release -o "$STAGE" --nologo -v quiet -p:DebugType=none -p:PathMap="$(cygpath -w "$ROOT" 2>/dev/null || echo "$ROOT")=/src"
+rm -f "$STAGE"/*.pdb
+# The Companion Launcher packages name their builder's .pdb files by full path. Only debuggers read that name.
+python -I - "$STAGE" <<'PY'
+import re, sys
+from pathlib import Path
+for dll in Path(sys.argv[1]).glob("*.dll"):
+    if not dll.name.startswith("Companion."): continue
+    data = dll.read_bytes()
+    clean = re.sub(rb"[A-Za-z]:[\\/][^\0]{1,400}?[\\/]([^\\/\0]+\.pdb)\0", lambda m: m[1].ljust(len(m[0]), b"\0"), data)
+    assert len(clean) == len(data)
+    dll.write_bytes(clean)
+PY
+
+echo "== docs and licences"
+cp README.md CHANGELOG.md LICENSE THIRD-PARTY.md "$STAGE/"
+cp docs/CONTROLS.md docs/RETROACHIEVEMENTS.md "$STAGE/docs/"
+cp docs/images/*.png "$STAGE/docs/images/"
+cp launcher/README.md "$STAGE/docs/COMPANION.md"
+L="$STAGE/licenses"; SR=snesrecomp; SC=$SR/external/shared-cores
+cp $SR/LICENSE "$L/snesrecomp-LICENSE.md"
+cp $SR/THIRD_PARTY_ATTRIBUTION.md "$L/snesrecomp-THIRD_PARTY_ATTRIBUTION.md"
+cp $SR/third_party/rcheevos/LICENSE "$L/rcheevos-LICENSE.txt"
+for f in APACHE-2.0 MIT POLYFORM-NONCOMMERCIAL-1.0.0; do cp $SR/third_party/psxrecomp_color_lut/LICENSE-$f.txt "$L/screen-colours-$f.txt"; done
+for core in audio diagnostics input mod persistence presentation; do
+  for f in $SC/recomp-$core-core/LICENSE $SC/recomp-$core-core/LICENSE-SCOPE.md $SC/recomp-$core-core/LICENSES/*; do
+    base="$(basename "$f")"; case "$base" in *.txt|*.md) ;; *) base="$base.txt" ;; esac
+    cp "$f" "$L/recomp-$core-core-$base"
+  done
 done
-BUILD_DIR="${POS[0]:-${BUILD_DIR:-build}}"
-PLATFORM="${POS[1]:-${PLATFORM:-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)}}"
+cp $SC/recomp-persistence-core/third_party/zlib/LICENSE "$L/zlib-LICENSE.txt"
+TOOLCHAIN="$(cd "$(dirname "$(command -v clang)")/.." && pwd)"
+cp "$TOOLCHAIN/deps/share/licenses/SDL3/LICENSE.txt" "$L/SDL3-LICENSE.txt"
+cp "$TOOLCHAIN/LICENSE.TXT" "$L/llvm-mingw-LICENSE.txt"
+cp "${COMPANION_LAUNCHER_DIR:-../CompanionLauncher}/LICENSE" "$L/CompanionLauncher-LICENSE.txt"
 
-IMPL="snesrecomp/tools/ci/stage_setup_host.sh"
-if [ ! -f "$IMPL" ]; then
-  echo "package_release.sh: $IMPL missing — the snesrecomp pin predates setup packs." >&2
-  echo "  Update the submodule: git submodule update --init --recursive" >&2
-  exit 1
-fi
+echo "== recomplauncher.json"
+python -I scripts/make_recomplauncher.py "$STAGE/config.default.ini" "$STAGE/recomplauncher.json"
+cp "$STAGE/recomplauncher.json" recomplauncher.json
 
-# The ROM hint and digests come from rom_identity.txt -- the same file the
-# build compiles in and tools/regen.sh verifies against -- so a revision bump
-# is one edit. stage_setup_host.sh already needs python3, so this does too.
-IDENTITY_TOOL="snesrecomp/tools/rom_identity.py"
-ROM_FILE="$(python3 "$IDENTITY_TOOL" rom_identity.txt --get rom_file)"
-ROM_SHA256="$(python3 "$IDENTITY_TOOL" rom_identity.txt --get expected_sha256)"
-ROM_CRC32="$(python3 "$IDENTITY_TOOL" rom_identity.txt --get expected_crc32)"
+echo "== check"
+python -I scripts/check_release.py "$STAGE"
 
-# mods/ is the catalog the build stages beside the executable, and the package
-# a netplay host transfers to a guest. Add --runtime-dir <name> for any other
-# directory the game loads exe-relative (translations, ...).
-exec bash "$IMPL" \
-  --runtime-dir mods \
-  --build-dir "$BUILD_DIR" \
-  --artifact "$PLATFORM" \
-  --exe-name BreathOfFire2SNESRecomp \
-  --zip-prefix breathoffire2 \
-  --display-name "Breath of Fire 2" \
-  --rom-hint "$ROM_FILE" \
-  --rom-sha256 "$ROM_SHA256" \
-  --rom-crc32 "$ROM_CRC32" \
-  "${EXTRA[@]+"${EXTRA[@]}"}"
+echo "== zip"
+( cd dist && python -I -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', '.', sys.argv[1])" "$NAME" && sha256sum "$NAME.zip" > "$NAME.zip.sha256" )
+ls -la "dist/$NAME.zip"; cat "dist/$NAME.zip.sha256"

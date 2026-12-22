@@ -1,0 +1,78 @@
+"""check_release.py FOLDER: refuse a release folder that misses a file or holds one that must not ship.
+
+Used by package_release.sh on the staged folder and by test_release.py on the unzipped one. Exit 1 with every problem
+listed. Checks: the files every release needs (SDL3.dll among them), forbidden kinds of file, personal paths and the
+builder's user name in any file, programs included, test tools in the exe, and the version the exe reports.
+"""
+import getpass
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GAME = "BreathOfFire2SNESRecomp.exe"
+COMPANION = "Breath of Fire II Companion"
+NEEDED = [
+    GAME, "SDL3.dll", "librashader.dll", "config.default.ini", "recomplauncher.json",
+    COMPANION + ".exe", COMPANION + ".dll", COMPANION + ".runtimeconfig.json", COMPANION + ".deps.json",
+    "README.md", "CHANGELOG.md", "LICENSE", "THIRD-PARTY.md", "docs/CONTROLS.md", "docs/RETROACHIEVEMENTS.md", "docs/COMPANION.md",
+    "licenses/snesrecomp-LICENSE.md", "licenses/snesrecomp-THIRD_PARTY_ATTRIBUTION.md", "licenses/rcheevos-LICENSE.txt",
+    "licenses/SDL3-LICENSE.txt", "licenses/zlib-LICENSE.txt", "licenses/llvm-mingw-LICENSE.txt",
+    "licenses/CompanionLauncher-LICENSE.txt", "assets/shaders/_licenses/librashader-MPL-2.0.md",
+    "assets/shaders/slang-shaders/README.md", "assets/shaders/crt-soft.glslp", "assets/shaders/crt-royale.slangp",
+]
+FORBIDDEN_NAMES = re.compile(
+    r"\.(sfc|smc|swc|fig|ips|bps|ups|srm|sav|state|spc|gba|pcm|msu|token|pdb|log|lua|7z|c|obj|o|a|lib|pdf)$"
+    r"|^(config\.ini|keybinds\.ini|input\.ini|rom\.cfg|last_run_report\.json)$|testtools|tcrf|recomp.ui\.(dll|exe)", re.I)
+FORBIDDEN_DIRS = {"saves", "logs", "music", "diagnostics", "gen", "playtest", "research", "i18n", "recomp-ui", ".git"}
+FORBIDDEN_TOP = {"src", "tools", "recomp", "scripts", "third_party"}      # crt-royale has a src folder of its own
+# Of a player build: neither the Lua bridge nor the test tools may be in it.
+TEST_ONLY = [b"SNESRECOMP_LUA_PORT", b"BOF2_HASH_LOG", b"BOF2_SIGNIN_TYPE", b"BOF2_RA_HOST"]
+ROM_SIZE = 3145728
+
+
+def personal(data, user):
+    """Paths of a person's folder, and the builder's user name, in 8-bit or UTF-16 text. GitHub's build machines are
+    nobody (librashader.dll has their path)."""
+    found = set()
+    for text in (data, data.replace(b"\0", b"")):
+        found.update(re.findall(rb"(?i)(?:[a-z]:[\\/]+|/[a-z]/)users[\\/]+[\w.-]+", text))
+        if user and re.search(rb"(?i)(?<![a-z])" + re.escape(user) + rb"(?![a-z])", text):
+            found.add(user)
+    return sorted(f.decode("latin-1") for f in found if not f.lower().endswith((b"runneradmin", b"runner")))
+
+
+def problems(folder):
+    user = getpass.getuser().encode()
+    user = user if len(user) > 3 and user.lower() not in (b"runner", b"root", b"user", b"admin") else b""
+    for name in NEEDED:
+        if not (folder / name).is_file() or not (folder / name).stat().st_size:
+            yield f"missing: {name}"
+    for path in sorted(folder.rglob("*")):
+        rel = path.relative_to(folder)
+        if path.is_dir():
+            if path.name.lower() in FORBIDDEN_DIRS or rel.as_posix().lower() in FORBIDDEN_TOP: yield f"must not ship: {rel.as_posix()}/"
+            continue
+        if FORBIDDEN_NAMES.search(path.name): yield f"must not ship: {rel.as_posix()}"
+        if path.stat().st_size in (ROM_SIZE, ROM_SIZE + 512): yield f"the size of the ROM: {rel.as_posix()}"
+        for text in personal(path.read_bytes(), user): yield f"personal path or name in {rel.as_posix()}: {text}"
+    exe = folder / GAME
+    if exe.is_file():
+        data = exe.read_bytes()
+        for word in TEST_ONLY:
+            if word in data: yield f"a test build: {GAME} contains {word.decode()}"
+        version = (ROOT / "VERSION").read_text().strip()
+        said = subprocess.run([str(exe), "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
+        if said != f"Breath of Fire II Recomp {version}": yield f"{GAME} reports '{said}', VERSION is {version}"
+
+
+def main():
+    found = list(problems(Path(sys.argv[1]).resolve()))
+    for line in found: print("REFUSED", line)
+    if found: raise SystemExit(1)
+    print("release folder ok: nothing missing, nothing private")
+
+
+if __name__ == "__main__":
+    main()

@@ -6,6 +6,7 @@
  *              The battle loader ($C0:DF20) picks a row by map or world zone and rolls one of eight; the hook
  *              at $C0:DF25 goes straight to $C0:DF90 with the number in A. That also skips the loader's own
  *              guard, an endless loop for random battles on maps that have none (towns).
+ *   Rewind     Lua's game.command("rewind", "20") goes 20 snapshots back, as the player's filmstrip does.
  *   Mark       The B key saves a save state, the picture and a line with map and position to
  *              <data dir>/diagnostics. Play is not paused. BOF2_MARK_AT=<frame> marks once, for headless tests.
  *   Cost       BOF2_COST_LOG=<file> writes "frame milliseconds" for the emulation of every frame (not drawing
@@ -44,6 +45,7 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24) { (void)cpu; (void)pc24; re
 #include "lua_bridge.h"
 #include "snes/ppu.h"
 #include "snes_osd.h"
+#include "snes_rewind.h"
 #include "snes_runahead.h"
 
 extern Ppu *g_ppu;
@@ -69,6 +71,12 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         long f = strtol(args, &end, 16);
         if (end == args || *end || f < 0 || f > 0xFF) { snprintf(result, cap, "formation wants 00-FF"); return 0; }
         s_formation = (int)f;
+        return 1;
+    }
+    if (!strcmp(name, "rewind")) {   /* what the filmstrip does: open, step back, take that moment */
+        if (!snes_rewind_open()) { snprintf(result, cap, "rewind did not open"); return 0; }
+        for (int i = atoi(args); i > 0; i--) snes_rewind_step(-1);
+        snes_rewind_commit();
         return 1;
     }
     snprintf(result, cap, "unknown command %s", name);
