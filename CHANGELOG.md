@@ -1,6 +1,6 @@
 # Changes
 
-## 0.1.0 (not released yet)
+## 0.1.0
 
 The first release: Breath of Fire II (USA) as a native Windows program, played from your own ROM.
 
