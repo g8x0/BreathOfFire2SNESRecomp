@@ -11,6 +11,7 @@
  * so it is not written until the game itself saves again or closes, as before.
  */
 #include "bof2_system.h"
+#include "bof2_jukebox.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,7 +34,7 @@ const char *Bof2RomPath(void) { return s_rom_path; }
 
 int Bof2SystemPrepareRom(uint8_t **rom, size_t *size, const char *path)
 {
-    (void)rom; (void)size;   /* played as read; only the path is wanted */
+    Bof2JukeboxOnRomLoaded(*rom, *size);   /* played as read; the jukebox keeps a copy */
     snprintf(s_rom_path, sizeof s_rom_path, "%s", path ? path : "");
     return 1;
 }

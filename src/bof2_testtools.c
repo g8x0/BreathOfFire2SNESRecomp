@@ -9,6 +9,7 @@
  *   Rewind     Lua's game.command("rewind", "20") goes 20 snapshots back, as the player's filmstrip does.
  *   Option     game.command("option", "Run=1") sets one of our options (docs/OPTIONS.md) for the session.
  *   Picture    game.command("shot", "<file.bmp>") writes the picture as drawn, side areas included;
+ *              game.command("hud", "<file.bmp>") the same at twice the size with captions and other HUD parts.
  *              game.command("dump", "<file>") writes what it was drawn from (tools/widescreen/check.py).
  *   Mark       The B key saves a save state, the picture and a line with map and position to
  *              <data dir>/diagnostics. Play is not paused. BOF2_MARK_AT=<frame> marks once, for headless tests.
@@ -52,6 +53,7 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24) { (void)cpu; (void)pc24; re
 #include "host_paths.h"
 #include "lua_bridge.h"
 #include "snes/ppu.h"
+#include "snes_hud.h"
 #include "snes_osd.h"
 #include "snes_rewind.h"
 #include "snes_runahead.h"
@@ -71,6 +73,7 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24)
 }
 
 static void WriteBmp(const char *path);
+static void WriteHud(const char *path);
 
 /* Everything a picture is made of, for offline checks: work RAM, VRAM, colours, sprites, then 32 bytes of
  * registers (mode, brightness, the four tilemap registers, tile bases, main and sub screen, the eight scrolls). */
@@ -132,6 +135,7 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
     if (!strcmp(name, "wide")) { Bof2WideReport(result, cap); return 1; }
     if (!strcmp(name, "dump")) return DumpPicture(args);
     if (!strcmp(name, "shot")) { WriteBmp(args); return 1; }
+    if (!strcmp(name, "hud")) { WriteHud(args); return 1; }
     snprintf(result, cap, "unknown command %s", name);
     return 0;
 }
@@ -148,10 +152,8 @@ static void MarkPath(char *out, size_t n, const char *ext)
     snprintf(out, n, "%s/mark-%lld-%u.%s", s_dir, s_session, s_marks, ext);
 }
 
-static void WriteBmp(const char *path)
+static void SaveBmp(const char *path, const uint8_t *px, size_t pitch, int w, int h)   /* BGRX, top row first */
 {
-    if (!g_ppu || !g_ppu->renderBuffer) return;
-    const int w = 256 + g_ppu->extraFrameLeft + g_ppu->extraFrameRight, h = 224;
     const uint32_t row = ((uint32_t)w * 3u + 3u) & ~3u, img = row * (uint32_t)h, size = 54 + img;
     FILE *f = fopen(path, "wb");
     if (!f) return;
@@ -165,12 +167,35 @@ static void WriteBmp(const char *path)
     fwrite(head, 1, sizeof head, f);
     uint8_t *line = calloc(1, row);
     for (int y = h - 1; line && y >= 0; y--) {
-        const uint8_t *src = g_ppu->renderBuffer + (size_t)y * g_ppu->renderPitch;
+        const uint8_t *src = px + (size_t)y * pitch;
         for (int x = 0; x < w; x++) memcpy(line + x * 3, src + x * 4, 3);   /* BGRX to BGR */
         fwrite(line, 1, row, f);
     }
     free(line);
     fclose(f);
+}
+
+static void WriteBmp(const char *path)
+{
+    if (!g_ppu || !g_ppu->renderBuffer) return;
+    SaveBmp(path, g_ppu->renderBuffer, g_ppu->renderPitch, 256 + g_ppu->extraFrameLeft + g_ppu->extraFrameRight, 224);
+}
+
+static void WriteHud(const char *path)
+{
+    if (!g_ppu || !g_ppu->renderBuffer) return;
+    const int w = 2 * (256 + g_ppu->extraFrameLeft + g_ppu->extraFrameRight), h = 448;
+    uint32_t *hud = calloc((size_t)w * h, 4), *out = malloc((size_t)w * h * 4);
+    if (hud && out) {
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                memcpy(out + (size_t)y * w + x, g_ppu->renderBuffer + (size_t)(y / 2) * g_ppu->renderPitch + (size_t)(x / 2) * 4, 4);
+        SnesHudRect dirty = { 0, 0, 0, 0 };
+        if (snes_hud_compose(hud, w, h, &dirty)) snes_hud_blit((uint8_t *)out, w * 4, w, h, hud, w, h, &dirty);
+        SaveBmp(path, (const uint8_t *)out, (size_t)w * 4, w, h);
+    }
+    free(hud);
+    free(out);
 }
 
 static void Mark(void)

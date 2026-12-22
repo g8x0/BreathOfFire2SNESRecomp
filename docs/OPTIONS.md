@@ -77,6 +77,11 @@ The game bends pictures by changing a layer's scroll on every line (HDMA; the sc
 `$C9` to `$D4`). Off finds the parts of a layer that swing back and forth and draws them straight. Splits, slides and
 windows are left alone. Seen in the heat haze of map `2A` and in some spells.
 
+## Sound and reading
+
+Music packs and fast-forward sound: [MUSIC.md](MUSIC.md). Jukebox: [JUKEBOX.md](JUKEBOX.md). Text read aloud and
+captions: [READ_ALOUD.md](READ_ALOUD.md). Their keys are in `[Sound]`.
+
 ## Checks
 
 `tools/route/README.md` lists the check scripts.

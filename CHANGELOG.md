@@ -1,5 +1,15 @@
 # Changes
 
+## Next version
+
+- Widescreen battles: the ground now joins up at the sides in all battle grounds. Walls, rims
+  and rivers go on at their own angle, with the ground's own tiles.
+- Random battles, experience and zenny up to 16 times.
+- Music packs (MSU-1): choose a downloaded pack in the Companion and play.
+- Jukebox with all 47 songs, in the Companion and in the Esc menu.
+- Dialogue, shop talk and battle messages read aloud by a Windows voice, and large captions.
+- Fast-forward keeps the music at its normal speed. You can also have it sped up or muted.
+
 ## 0.1.1
 
 - The logo, in the launcher and on the project page. The launcher's colours now match it.

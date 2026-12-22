@@ -35,6 +35,11 @@
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
 #include "bof2_stats.h"
+#include "bof2_jukebox.h"
+#include "bof2_sound.h"
+#include "bof2_music.h"
+#include "bof2_ffaudio.h"
+#include "bof2_tts.h"
 #include "bof2_system.h"
 #include "bof2_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
@@ -58,6 +63,7 @@ static void Bof2OnMachineReady(void)
     Bof2RomEditStart();           /* the data edits of the options above */
     Bof2WideOnMachineReady();
     Bof2TestToolsOnMachineReady();
+    Bof2SoundOnMachineReady();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
 }
 
@@ -66,6 +72,9 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
     (void)stats;
     Bof2OptionsAfterFrame();
     Bof2SystemAfterFrame();
+    Bof2MusicAfterFrame();
+    Bof2FfAudioAfterFrame();
+    Bof2TtsAfterFrame();
 }
 
 static void Bof2BeforeRunFrame(void)
@@ -73,6 +82,7 @@ static void Bof2BeforeRunFrame(void)
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
     Bof2DefinitiveBeforeFrame();
     Bof2StatsBeforeFrame();
+    Bof2MusicBeforeFrame();
 }
 
 /* Title actions: buttons of the port, never fed to the game. 1 is free, 2 changes the party. */
@@ -90,6 +100,18 @@ static void Bof2AfterConfig(void)
     Bof2PartyAfterConfig();
 }
 
+static void Bof2OnStateLoaded(int source)
+{
+    Bof2SystemOnStateLoaded(source);
+    Bof2MusicOnStateLoaded();
+}
+
+static void Bof2OnShutdown(void)
+{
+    Bof2TtsOnShutdown();
+    Bof2FfAudioOnShutdown();
+}
+
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Breath of Fire II",
     .window_title        = "Breath of Fire II",
@@ -104,11 +126,14 @@ static const SnesDesktopHostGame kGameHost = {
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
+    .settings_menu_audio = Bof2JukeboxMenuAudio,
     .prepare_rom         = Bof2SystemPrepareRom,
     .on_machine_ready    = Bof2OnMachineReady,
     .before_run_frame    = Bof2BeforeRunFrame,
     .after_run_frame     = Bof2AfterRunFrame,
-    .on_state_loaded     = Bof2SystemOnStateLoaded,
+    .on_state_loaded     = Bof2OnStateLoaded,
+    .on_shutdown         = Bof2OnShutdown,
+    .turbo_changed       = Bof2FfAudioTurboChanged,
     /* [Rewind] in config.ini counts only with this; its rows are in src/bof2_system.c and the launcher. */
     .rewind_settings     = 1,
     /* The in-game settings (Esc, or Select+L on a pad) and the host's own rows in it. */
@@ -139,6 +164,9 @@ int main(int argc, char **argv)
         puts("Breath of Fire II Recomp " SNES_GAME_VERSION);
         return 0;
     }
+    /* --jukebox and --render-ui-sounds: the launcher's; no window, no game. */
+    const int jukebox = Bof2JukeboxMain(argc, argv);
+    if (jukebox >= 0) return jukebox;
     Bof2OptionsBeforeConfig();
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }
