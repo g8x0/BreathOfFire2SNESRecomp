@@ -9,6 +9,7 @@ A_MODE    = 0x0C80   -- 2 field, 4 text box, 6 menu, 8 battle, 0 loading
 A_SUB     = 0x0C81
 A_REQ     = 0x0C86   -- pending change of state; 4 = battle, 2 = text, 3/5 = menu
 A_FACE    = 0x12E0   -- 0 up, 1 right, 2 down, 3 left
+A_STEPS   = 0x12DC   -- steps since the last battle
 A_TASK    = 0x0046   -- program of task 0: 10 = the field program
 A_ZENNY   = 0x504A
 A_OCC_POS, A_OCC = 0x1D78, 0x1DAC   -- tiles taken by people and things: 26 x,y pairs; flag bit 7 = in use
@@ -108,6 +109,7 @@ end
 -- One step. True when the tile changed or the game took over.
 function step(d)
   local x, y, m = rd8(A_X), rd8(A_Y), map()
+  if no_encounters then mainmemory.write_u8(A_STEPS, 0) end   -- testtools.lua, encounters(false)
   for _ = 1, 24 do
     joypad.set(btn(d), 1) emu.frameadvance()
     if rd8(A_X) ~= x or rd8(A_Y) ~= y or map() ~= m or not free() then

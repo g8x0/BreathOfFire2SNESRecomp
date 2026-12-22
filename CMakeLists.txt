@@ -42,7 +42,12 @@ add_executable(BreathOfFire2SNESRecomp
     src/host_contract.c
     src/game_rtl.c
     src/gen_stubs.c
+    src/bof2_testtools.c
 )
+
+# Developer test tools (src/bof2_testtools.c, tools/playtest/README.md): off in every player build.
+option(BOF2_TEST_TOOLS "Developer test tools: force a battle, mark a spot. Never in a release" OFF)
+target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE BOF2_TEST_TOOLS=$<BOOL:${BOF2_TEST_TOOLS}>)
 
 # ROM identity. rom_identity.txt is the one place the digests live: the build
 # turns it into snesrecomp_rom_identity.h (SNESRECOMP_ROM_EXPECTED_SHA256 and

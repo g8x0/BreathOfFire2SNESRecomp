@@ -53,7 +53,8 @@ def main():
     t0, ok = time.monotonic(), True
     try:
         with connect(a.port, proc) as c:
-            c.eval((HERE / "bof2.lua").read_text(encoding="utf-8"))
+            for lib in ("bof2.lua", "testtools.lua"):
+                c.eval((HERE / lib).read_text(encoding="utf-8"))
             for seg in a.segments:
                 name = Path(seg).stem
                 start = c.command("status")["frame"]
