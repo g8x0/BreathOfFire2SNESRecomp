@@ -1,0 +1,13 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Breath of Fire 2",
+  "system": "SNES",
+  "type": "recomp",
+  "toolchain": "snesrecomp",
+  "status": "exploring",
+  "project": "BreathOfFire2SNESRecomp",
+  "original": {
+    "region": "USA",
+    "sha1": "1f7707e606b7e9fa8fb3908bbddfcb5dea93d776"
+  }
+}
