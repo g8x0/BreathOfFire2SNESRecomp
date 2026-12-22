@@ -22,9 +22,9 @@ local function mean(v, n)
 end
 local N = 12
 local m = {}
-for v = 1, 6 do m[v] = mean(v, N) end
-print(string.format("steps to a battle: 1/4 %.1f, 1/2 %.1f, normal %.1f, 2x %.1f, 3x %.1f, 4x %.1f", table.unpack(m)))
-check("each setting meets more than the one before", m[1] > m[2] and m[2] > m[3] and m[3] > m[4] and m[4] > m[5] and m[5] >= m[6])
+for v = 1, 8 do m[v] = mean(v, N) end
+print(string.format("steps to a battle: 1/4 %.1f, 1/2 %.1f, normal %.1f, 2x %.1f, 3x %.1f, 4x %.1f, 8x %.1f, 16x %.1f", table.unpack(m)))
+check("each setting meets more than the one before", m[1] > m[2] and m[2] > m[3] and m[3] > m[4] and m[4] > m[5] and m[5] >= m[6] and m[6] > m[8] and m[7] >= m[8])
 check("a quarter and four times are about that", m[1] > 2.5 * m[3] and m[6] < m[3] / 2.5)
 opt("RandomBattles=0")
 savestate.loadslot(9) emu.frameadvance()
