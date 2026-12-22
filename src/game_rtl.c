@@ -63,6 +63,10 @@ static void GameInitialize(void)
      * time instead of being interpreted, with the same result (docs/IDLE_POLL.md).
      * SNESRECOMP_IDLE_FF=0 turns it off for a comparison. */
     interp_bridge_set_idle_ff(true);
+    /* The main loop walks its four task slots until the NMI sets $90 (LDA $90 at $C0:0DF6). It rewrites its slot
+     * counter $39 on every pass, so the driver cannot tell by itself that it is waiting. Only Native Pace and
+     * SNESRECOMP_LAGSTAT use this. */
+    snes_beam_frame_driver_set_native_pace_wait_pc(0xC00DF0u, 0xC00E0Cu);
 }
 
 void GameSessionReset(void)

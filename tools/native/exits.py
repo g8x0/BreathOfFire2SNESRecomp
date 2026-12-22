@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Prove the register widths of routines the analyzer gave up on, and declare them.
 
-    python tools/native/exits.py ROM src/gen/program_manifest.json [SIZES.json]
+    python tools/native/exits.py ROM src/gen/program_manifest.json [--sizes SIZES.json] [--captures CAPTURE.json ...]
 
 A caller can only be compiled when it is known which widths (M, X) its callee returns with. The analyzer stops
 where a routine pushes a varying number of bytes, or returns through a long table. This walks every path of such a
 routine: branches, jumps, the declared pointer tables, and its own callees, with a stack of the flags it saved.
-Only when every return agrees is it written to recomp/bankNN.cfg as `exit_mx_variant`, between the marks. Anything
-else (a PLP of flags it did not push, a stack switch, an undeclared jump, two different exits) is left alone.
+When every return agrees it is written to recomp/bankNN.cfg as `exit_mx_variant`, between the marks; two different
+returns become an `exit_mx_set`. Anything else (a PLP of flags it did not push, a stack switch, an undeclared jump)
+is left alone.
+
+--captures settles some of those with evidence. The code after a call was written for one width only: at another
+width its operands would have another length. So when the instruction after a call was only ever executed at one
+width, that is how the callee returns there. All executed call sites of a routine must agree.
 """
 import json
 import re
@@ -168,7 +173,17 @@ class Prover:
 def main():
     rom = Path(sys.argv[1]).read_bytes()
     nodes = json.loads(Path(sys.argv[2]).read_text())["nodes"]
-    sizes = {int(k, 16): v for k, v in json.loads(Path(sys.argv[3]).read_text()).items()} if len(sys.argv) > 3 else {}
+    args = sys.argv[3:]
+    ran, sizes = {}, {}
+    if "--captures" in args:
+        i = args.index("--captures")
+        for path in args[i + 1:]:
+            for c in json.loads(Path(path).read_text())["costs"]:
+                if not c["emulation"]:
+                    ran.setdefault(int(c["target_pc24"], 16), set()).add((int(c["entry_mx"][1]), int(c["entry_mx"][3])))
+        del args[i:]
+    if "--sizes" in args:
+        sizes = {int(k, 16): v for k, v in json.loads(Path(args[args.index("--sizes") + 1]).read_text()).items()}
     tables, known, stay = {}, {}, set()
     for path in RECOMP.glob("bank*.cfg"):
         bank, text = int(path.stem[4:], 16), path.read_text(encoding="utf-8")
@@ -180,12 +195,14 @@ def main():
             w = tuple(map(int, w))
             known[(int(pc, 16), w[0], w[1])] = w[2:]
         stay |= {int(pc, 16) for pc in re.findall(r"^force_lle (\w{6})", text, re.M)}
-    wanted = set()
+    wanted, sites = set(), {}
     for node in nodes.values():
         for why in node["reasons"]:
-            m = re.match(r"unproven_call_at_\w{6}_to_(\w{6})_m(\d)x(\d)", why)
+            m = re.match(r"unproven_call_at_(\w{6})_to_(\w{6})_m(\d)x(\d)", why)
             if m:
-                wanted.add((int(m[1], 16), int(m[2]), int(m[3])))
+                key = (int(m[2], 16), int(m[3]), int(m[4]))
+                wanted.add(key)
+                sites.setdefault(key, set()).add(int(m[1], 16))
     prover, new, no = Prover(rom, tables, known, stay, sizes), {}, {}
     for key in sorted(wanted - known.keys()):
         if key[0] in stay:                  # it edits its caller's stack: that caller stays interpreted too
@@ -199,6 +216,20 @@ def main():
                 no[key] = f"exits {sorted(got)}"
         except Unknown as why:
             no[key] = str(why)
+        if key in no:
+            seen = set()
+            for site in sites[key]:
+                if key[1:] in ran.get(site, ()):
+                    op = rom[(site >> 16 & 0x3F) << 16 | site & 0xFFFF]
+                    seen |= ran.get(site + (4 if op == 0x22 else 3), set())
+            if len(seen) == 1:
+                new[key] = seen.pop()
+                print(f"  {key[0]:06X} M{key[1]}X{key[2]}: returns M{new[key][0]}X{new[key][1]} in every run ({no.pop(key)})")
+    sets = {}
+    for key in list(no):
+        if no[key].startswith("exits ["):
+            sets[key] = sorted(prover.exits(*key))
+            del no[key]
     lines = {}
     for path in RECOMP.glob("bank*.cfg"):                    # keep what earlier rounds proved
         text = path.read_text(encoding="utf-8")
@@ -207,12 +238,15 @@ def main():
             lines[int(path.stem[4:], 16)] = m[1].splitlines()
     for (pc, m, x), (em, ex) in new.items():
         lines.setdefault(pc >> 16, []).append(f"exit_mx_variant {pc:06x} {m} {x} {em} {ex}")
+    for (pc, m, x), got in sets.items():
+        rows = lines.setdefault(pc >> 16, [])
+        rows.append(f"exit_mx_set {pc:06x} M{m}X{x} " + ",".join(f"M{a}X{b}" for a, b in got))
     for bank, rows in lines.items():
         path = RECOMP / f"bank{bank:02x}.cfg"
         text = path.read_text(encoding="utf-8")
         text = re.sub("\n*" + re.escape(BEGIN) + ".*?" + re.escape(END) + "\n", "\n", text, flags=re.S).rstrip("\n")
         path.write_text(text + "\n\n" + "\n".join([BEGIN, *sorted(set(rows)), END]) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(new)} exits proven, {len(no)} not")
+    print(f"{len(new)} exits proven, {len(sets)} with two possible widths, {len(no)} not")
     for (pc, m, x), why in no.items():
         print(f"  {pc:06X} M{m}X{x}: {why}")
 

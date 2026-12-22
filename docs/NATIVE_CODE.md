@@ -11,6 +11,7 @@ level 45 party, half of all maps, and random battles on the world map.
 | 2026-12-22 | Routines that played runs entered (`tools/native/seed.py`) | 81.95% | 49.90% | 57.04% |
 | 2026-12-22 | 245 pointer tables and the "sleep" routine declared | 91.97% | 61.32% | 70.11% |
 | 2026-12-22 | All 545 pointer tables the analyzer meets (`tools/native/tables.py`) | 97.46% | 66.00% | 75.45% |
+| 2026-12-22 | Return widths proven or observed for the last blocked calls (`tools/native/exits.py --captures`) | 99.32% | 69.11% | 79.01% |
 
 "Known code" is what the analyzer or a run has shown to be code, so its share is an upper bound.
 
