@@ -1,20 +1,21 @@
-/* Side art for battle grounds, made ahead of time (make_sides.py runs this). One side at a time; the caller mirrors the
- * picture for the left one. Every side cell takes a picture cell a constant step away, from the picture or from its
- * mirror image; exact passes down the columns and along the rows pick the steps whose joins show least.
- * After the idea of snesrecomp runner/src/snes/ws_picture_extend.c. What is different: mirrored sources, slopes that
- * leave the picture hold its edge row, pixels that touch count as well as whole tiles, dark colours count for more,
- * and a hard cut costs more than many soft ones. */
+/* Side art for battle grounds, made ahead of time (make_sides.py runs this). One side at a time; for the left one the
+ * caller hands the picture over back to front and turns the answer round again. Every side cell copies the picture cell
+ * a constant step nearer the middle, so a wall keeps its angle. Nothing is ever mirrored. Exact passes down the columns
+ * and along the rows pick the steps whose joins show least.
+ * After the idea of snesrecomp runner/src/snes/ws_picture_extend.c. What is different: slopes that leave the picture
+ * hold its edge row, pixels that touch count as well as whole tiles, dark colours count for more, and a hard cut costs
+ * more than many soft ones. */
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <float.h>
-enum { C = 32, R = 20, N = C * R, T = 2 * N, MAXL = 400 };
-static float *Dm; static int uniq; static int tof[T]; static float *Ea, *Ed; /* edge differences */
+enum { C = 32, R = 20, N = C * R, MAXL = 400 };
+static float *Dm; static int uniq; static int tof[N]; static float *Ea, *Ed; /* edge differences */
 static float g_pow, g_edge;
 #define D(a,b) Dm[(size_t)tof[a]*uniq+tof[b]]
 static float cost(float v) { return v + v * v * g_pow; }
-/* what the eye sees of b beside / below a: how far from a join the picture (or its mirror) has, or how badly the
+/* what the eye sees of b beside / below a: how far from a join the picture has, or how badly the
  * touching pixels differ */
 static float across(int a, int b) {
     float v = g_edge + Ea[(size_t)tof[a] * uniq + tof[b]];
@@ -24,16 +25,16 @@ static float across(int a, int b) {
 }
 static float below(int a, int b) {
     float v = g_edge + Ed[(size_t)tof[a] * uniq + tof[b]];
-    if (a % N < N - C) v = fminf(v, D(a + C, b));
-    if (b % N >= C) v = fminf(v, D(a, b - C));
+    if (a < N - C) v = fminf(v, D(a + C, b));
+    if (b >= C) v = fminf(v, D(a, b - C));
     return v;
 }
-/* pix: T cells * 192 floats (picture then its mirror image); ban: T bytes, cells never used; */
-__declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, int want, int flips, float pw, float edge,
-                                float hold, float flipcost, int16_t *out, float *seam) {
+/* pix: N cells * 192 floats. ban: N bytes, 1 = never used, 2 = only by a step with a slope */
+__declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, int want, float pw, float edge,
+                                float hold, int16_t *out, float *seam) {
     g_pow = pw; g_edge = edge;
-    uniq = 0; int *rep = malloc(sizeof(int) * T);
-    for (int c = 0; c < T; c++) {
+    uniq = 0; int *rep = malloc(sizeof(int) * N);
+    for (int c = 0; c < N; c++) {
         int u = 0; while (u < uniq && memcmp(pix + (size_t)rep[u] * 192, pix + (size_t)c * 192, 768)) u++;
         if (u == uniq) rep[uniq++] = c;
         tof[c] = u;
@@ -48,15 +49,15 @@ __declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, 
             d = p[(56 + i) * 3 + k] - q[i * 3 + k]; v += d * d; }
         Ea[a * (size_t)uniq + b] = sqrtf(h / 24); Ed[a * (size_t)uniq + b] = sqrtf(v / 24);
     }
-    /* labels: a step (dx,dy) into the picture or into its mirror image */
-    int cnt = 0, cap = 2 * C * (2 * 16 + 1); int8_t *lx = malloc(cap), *ly = malloc(cap), *lf = malloc(cap);
+    /* labels: steps (dx,dy) into the picture */
+    int cnt = 0, cap = C * (2 * 16 + 1); int8_t *lx = malloc(cap), *ly = malloc(cap);
     float *fit = malloc(sizeof(float) * cap * R), *whole = malloc(sizeof(float) * cap), *band = malloc(sizeof(float) * cap);
-    for (int f = 0; f <= flips; f++) for (int dx = 1; dx <= C - !f; dx++) for (int dy = -16; dy <= 16; dy++) {
-        lx[cnt] = dx; ly[cnt] = dy; lf[cnt] = f; float sum = 0; int dep = f ? 1 : C - dx < 3 ? C - dx : 3;
+    for (int dx = 1; dx < C; dx++) for (int dy = -16; dy <= 16; dy++) {
+        lx[cnt] = dx; ly[cnt] = dy; float sum = 0; int dep = C - dx < 3 ? C - dx : 3;
         for (int y = 0; y < R; y++) {
             int fy = y - dy; float m = 0; if (fy < 0 || fy >= R) { fit[cnt * R + y] = -1; sum += 40; continue; }
-            if (f) m = across(y * C + C - 1, N + fy * C + C - dx) ;
-            else { for (int j = 0; j < dep; j++) m += D(y * C + C - 1 - j, fy * C + C - 1 - j - dx); m /= dep; }
+            for (int j = 0; j < dep; j++) m += D(y * C + C - 1 - j, fy * C + C - 1 - j - dx);
+            m /= dep;
             fit[cnt * R + y] = m; sum += m;
         }
         whole[cnt++] = sum;
@@ -65,7 +66,6 @@ __declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, 
 #define TAKE(keep, arr) do { memset(used, 0, cnt); for (int k = 0; k < (keep) && n < want; k++) { int b = -1; float bv = FLT_MAX; \
     for (int i = 0; i < cnt; i++) if (!used[i] && arr[i] < bv) { bv = arr[i]; b = i; } if (b < 0) break; used[b] = 1; if (!pick[b]) { pick[b] = 1; n++; } } } while (0)
     TAKE(want / 4, whole);
-    for (int f = 1; f <= flips; f++) { for (int i = 0; i < cnt; i++) band[i] = lf[i] ? whole[i] : FLT_MAX; TAKE(8, band); }
     static const int H[4] = {6, 4, 2, 1}, K[4] = {5, 5, 3, 3};
     for (int b = 0; b < 4; b++) for (int y0 = 0; y0 + H[b] <= R; y0 += (H[b] + 1) / 2) {
         for (int i = 0; i < cnt; i++) { band[i] = 0; for (int y = y0; y < y0 + H[b]; y++) { float v = fit[i * R + y]; if (v < 0) { band[i] = FLT_MAX; break; } band[i] += v; } }
@@ -76,10 +76,10 @@ __declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, 
 #define SRC(x,y,l) src[((x)*R+(y))*L+(l)]
 #define OWN(x,y,l) own[((x)*R+(y))*L+(l)]
     for (int x = 0; x < side; x++) for (int y = 0; y < R; y++) for (int l = 0; l < L; l++) {
-        int dx = lx[sel[l]], dy = ly[sel[l]], k = x / dx + 1, fy = y - dy * k, fx = C + x - dx * k; float o = lf[sel[l]] ? flipcost : 0;
+        int dx = lx[sel[l]], dy = ly[sel[l]], k = x / dx + 1, fy = y - dy * k, fx = C + x - dx * k; float o = 0;
         /* a slope that leaves the picture holds its last row: right for what is flat there, dear for anything else */
         if (fy < 0) { o += hold * (fy < -4 ? 2 : 1); fy = 0; } if (fy >= R) { o += hold * (fy > R + 4 ? 2 : 1); fy = R - 1; }
-        int c = fy * C + fx + (lf[sel[l]] ? N : 0); SRC(x, y, l) = c; if (ban[c]) o += 400; OWN(x, y, l) = o;
+        int c = fy * C + fx; SRC(x, y, l) = c; if (ban[c] == 1 || (ban[c] == 2 && !dy)) o += 400; OWN(x, y, l) = o;
     }
     int16_t *lab = malloc(sizeof(int16_t) * side * R);
 #define LAB(x,y) lab[(x)*R+(y)]
@@ -121,7 +121,7 @@ __declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, 
     }
     for (int x = 0; x < side; x++) for (int y = 0; y < R; y++) { int c = CELL(x, y); out[y * side + x] = c;
         seam[y * side + x] = fmaxf(across(CELL(x - 1, y), c), y ? below(CELL(x, y - 1), c) : 0); }
-    free(rep); free(Dm); free(Ea); free(Ed); free(lx); free(ly); free(lf); free(fit); free(whole); free(band); free(pick); free(used); free(sel);
+    free(rep); free(Dm); free(Ea); free(Ed); free(lx); free(ly); free(fit); free(whole); free(band); free(pick); free(used); free(sel);
     free(src); free(own); free(lab); free(best); free(next); free(back); free(dn);
     return L;
 }

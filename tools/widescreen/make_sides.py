@@ -4,7 +4,7 @@
                          --work <folder for scratch files> [--port 4714] [--only 2D8,2DC]
 
 Runs the game to every ground, solves the sides with make_sides.c (clang must be on the PATH), writes the table and
-<work>/sheet-*.png to look at. The table holds positions only: "this side cell copies picture cell n, mirrored or not".
+<work>/sheet-*.png to look at. The table holds positions only: "this side cell copies picture cell n".
 No tile, colour or map of the game is in it. --only draws those grounds and leaves the table alone.
 """
 import argparse, ctypes, os, struct, subprocess, sys
@@ -17,20 +17,20 @@ SIDE, ROWS, COLS = 28, 20, 32
 P = ctypes.c_void_p
 # 2C4 is one boss as large as the picture. The others are the title logo, which no battle uses.
 SKIP = {0x2C4, 0x2E3, 0x2E5, 0x2ED, 0x2EF, 0x2F1, 0x2FA, 0x2FD}
-BASE = dict(want=360, flips=1, pw=.08, edge=9., hold=3., flip=2., ban=[])
-PLAIN = dict(flips=0)                       # no mirrored tiles
-NARROW = dict(want=160, pw=.05)
-SOFT = dict(pw=.02, hold=1.)
-CLOSE = dict(edge=5., hold=0.)
-DEAR = dict(flip=6.)
-BOSS = dict(ban=[(1, 18, 0, 14)])           # a boss drawn into the ground: columns 1-18, rows 0-14 are never copied
-# Picked by eye, left and right.
-PICK = {
-    0x2C3: (CLOSE, {}), 0x2C5: ({**SOFT, **BOSS}, {**PLAIN, **BOSS}), 0x2C6: (PLAIN, PLAIN), 0x2CC: (DEAR, PLAIN),
-    0x2CE: (NARROW, NARROW), 0x2D3: (PLAIN, PLAIN), 0x2D5: (PLAIN, NARROW), 0x2D9: (PLAIN, PLAIN), 0x2DC: ({}, "toolkit"),
-    0x2E1: (PLAIN, PLAIN), 0x2E2: (PLAIN, {}), 0x2E4: (PLAIN, NARROW), 0x2EA: (DEAR, PLAIN), 0x2F2: (PLAIN, PLAIN),
-    0x2F3: (PLAIN, PLAIN), 0x2F5: ({**NARROW, **BOSS}, {**PLAIN, **BOSS}), 0x2F6: ({}, PLAIN),
-    0x2FE: (dict(want=100, flips=0, pw=.05), CLOSE), 0x2FF: ({}, PLAIN),
+# Settings tried on every side; which one a side uses was picked by eye. T is the toolkit's own solver.
+SET = {
+    "A": dict(want=360, pw=.08, edge=9., hold=3.), "B": dict(want=100, pw=.05, edge=9., hold=3.),
+    "C": dict(want=160, pw=.02, edge=9., hold=1.), "D": dict(want=390, pw=.05, edge=9., hold=0.),
+    "E": dict(want=390, pw=.15, edge=9., hold=12.),
+}
+GROUNDS = [k for k in range(0x2C0, 0x300) if k not in SKIP]
+LEFT = dict(zip(GROUNDS, "TBCTBAADEBAABAAAABDBEAAAEADAABCAACCCAAACAAAAAAABAAAACABE"))
+RIGHT = dict(zip(GROUNDS, "AAAAEBAEAATAADEAAADAETCCABDDATCAAABADADDCDAADADCDCDAETBE"))
+# (first column, last column, first row, last row) a side never copies: things there should be only one of.
+KEEP = {
+    (0x2C5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2C5, 1): [(1, 18, 0, 14)],
+    (0x2F5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2F5, 1): [(1, 18, 0, 14)],
+    (0x2D8, 0): [(3, 31, 9, 19), (0, 31, 12, 19)],
 }
 
 
@@ -60,25 +60,29 @@ def ground(state):
 def cells(pic):
     lift = (pic.astype(np.float32) / 255) ** .6 * 255      # dark cuts show more than their numbers say
     f = lambda q: q.reshape(ROWS, 8, COLS, 8, 3).transpose(0, 2, 1, 3, 4).reshape(ROWS * COLS, 192)
-    return np.ascontiguousarray(np.concatenate([f(lift), f(lift[:, ::-1])]))
+    return np.ascontiguousarray(f(lift))
 
 
-def solve(lib, pic, left, how):
-    o = {**BASE, **how}
-    ban = np.zeros(1280, np.uint8)
-    for x0, x1, y0, y1 in o["ban"]:
+def solve(lib, pic, left, how, keep):
+    o, ban = SET[how], np.zeros(ROWS * COLS, np.uint8)
+    for x0, x1, y0, y1 in keep:
         for r in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                c = 31 - x if left else x
-                ban[r * 32 + c] = ban[640 + r * 32 + 31 - c] = 1
+            for x in range(x0, x1 + 1): ban[r * COLS + (COLS - 1 - x if left else x)] = 1
     out, seam, F = np.zeros((ROWS, SIDE), np.int16), np.zeros((ROWS, SIDE), np.float32), ctypes.c_float
     pix = cells(pic[:, ::-1] if left else pic)
-    lib.solve(pix.ctypes.data_as(P), ban.ctypes.data_as(P), SIDE, o["want"], o["flips"], F(o["pw"]), F(o["edge"]),
-              F(o["hold"]), F(o["flip"]), out.ctypes.data_as(P), seam.ctypes.data_as(P))
-    flip, row, col = out >= 640, out % 640 // 32, out % 32
-    col = np.where(flip != left, 31 - col, col)
-    out = row * 32 + col + 640 * flip
-    return out[:, ::-1] if left else out
+    lib.solve(pix.ctypes.data_as(P), ban.ctypes.data_as(P), SIDE, o["want"], F(o["pw"]), F(o["edge"]), F(o["hold"]),
+              out.ctypes.data_as(P), seam.ctypes.data_as(P))
+    return (out // COLS * COLS + COLS - 1 - out % COLS)[:, ::-1] if left else out
+
+
+def by_hand(k, left, right):
+    """What no setting gets right. Column 27 of the left side and column 0 of the right one touch the picture."""
+    if k == 0x2D8:              # the pit's rim goes on along its own slope, a row up for every two columns
+        for y in range(ROWS):
+            for x in range(SIDE):
+                n = (SIDE - x + 1) // 2; row = y + n
+                if row >= 12: left[y, x] = min(row, ROWS - 1) * COLS + (2 * n - (SIDE - x) if row < ROWS else 0)
+    return left, right
 
 
 def toolkit(lib, ent, pic, left):
@@ -91,7 +95,7 @@ def toolkit(lib, ent, pic, left):
 
 
 def draw(pic, side):
-    tile = lambda c: pic[c % 640 // 32 * 8:][:8, c % 32 * 8:][:, :8][:, ::-1 if c >= 640 else 1]
+    tile = lambda c: pic[c // COLS * 8:][:8, c % COLS * 8:][:, :8]
     return np.concatenate([np.concatenate([tile(int(c)) for c in r], 1) for r in side], 0)
 
 
@@ -122,8 +126,10 @@ def main():
     table, shots = [], []
     for k in want:
         ent, pic, first = ground(states / f"{k:03X}.sav")
-        pick = PICK.get(k, ({}, {}))
-        side = [toolkit(lib, ent, pic, not i) if pick[i] == "toolkit" else solve(lib, pic, not i, pick[i]) for i in (0, 1)]
+        side = [toolkit(lib, ent, pic, not i) if how == "T" else solve(lib, pic, not i, how, KEEP.get((k, i), []))
+                for i, how in enumerate((LEFT[k], RIGHT[k]))]
+        side = by_hand(k, *(np.array(q) for q in side))
+        assert max(q.max() for q in side) < ROWS * COLS
         h = 0xCBF29CE484222325
         for e in ent.flat: h = ((h ^ int(e)) * 0x100000001B3) & (1 << 64) - 1
         table.append((k, h, first, side))
@@ -137,7 +143,7 @@ def main():
     if a.only: return
     text = ["/* Made by tools/widescreen/make_sides.py. For each battle ground: a hash of its tilemap, the map row it starts at and, row by row, which cell",
             " * of the picture each of the 28 cells to the left and to the right copies. Two letters a cell, base 36:",
-            " * row * 32 + column, plus 640 when the copy is mirrored. Positions only; nothing of the game is in here. */",
+            " * row * 32 + column. Nothing is mirrored. Positions only; nothing of the game is in here. */",
             '#include "bof2_battle_sides.h"', "", "const Bof2BattleSides kBof2BattleSides[] = {"]
     dig = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     word = lambda r: "".join(dig[int(c) // 36] + dig[int(c) % 36] for c in r)

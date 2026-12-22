@@ -730,8 +730,8 @@ static void ReadSides(const Ppu *ppu, const Bof2BattleSides *from)
         for (int side = 0; side < 2; side++)
             for (int x = 0; x < kBattleSideCols; x++) {
                 const char *p = from->row[y][side] + 2 * (side ? x : kBattleSideCols - 1 - x);
-                const int cell = Digit(p[0]) * 36 + Digit(p[1]), at = cell % 640;
-                s_side[side][y][x] = GroundEntry(ppu, at & 31, from->first + (at >> 5)) ^ (cell >= 640 ? 0x4000 : 0);
+                const int cell = Digit(p[0]) * 36 + Digit(p[1]);
+                s_side[side][y][x] = GroundEntry(ppu, cell & 31, from->first + (cell >> 5));
             }
 }
 

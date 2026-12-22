@@ -2,8 +2,8 @@
 
 ## Next version
 
-- Widescreen battles: the ground now joins up at the sides in all battle grounds. Walls and rivers no longer end in
-  straight cuts, and doors, pillars and statues at the edge are whole.
+- Widescreen battles: the ground now joins up at the sides in all battle grounds. Walls, rims
+  and rivers go on at their own angle, with the ground's own tiles.
 - Random battles, experience and zenny up to 16 times.
 
 ## 0.1.1

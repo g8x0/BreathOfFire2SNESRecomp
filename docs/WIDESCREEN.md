@@ -32,7 +32,7 @@ This reading was compared cell by cell with VRAM on 315 maps.
   window keeps gives way when a list is nearly full. Two more hooks (`$C0:5A47`, `$C0:5B91`) note each sprite's full X.
 - **Battles.** All 64 battle grounds are finished pictures exactly 256 pixels wide with nothing past their edges and
   nothing that repeats. ART goes on with the ground's own
-  tiles: walls keep their slope and a door or pillar cut in half by the edge is completed. How each ground goes on was
+  tiles: walls, rims and rivers keep their slope, and nothing is ever mirrored. How each ground goes on was
   worked out ahead of time and looked at (`src/bof2_battle_sides.c`, made by `tools/widescreen/make_sides.py`); the
   toolkit's `ws_picture_extend.h` does it on the spot for a ground that a hack has changed. BLUR shows a blurred
   copy, BLACK shows nothing. Ground 2C4 is one large boss and is always blurred. The box with names and commands, the
