@@ -24,8 +24,8 @@ for on = 0, 1 do
     local x, y = pos() for _, d in ipairs{ "Down", "Right", "Up", "Left" } do step(d) end
     wait_until(free, 600, "standing") while select(2, pos()) < 103 do step("Down") end
     walk(function(u, v) return u == 166 and v == 103 end, "the town's door") press("Up", 24, 60) wait_until(free, 900, "the town")
-    check("into HomeTown", map() == 2, string.format("%X", map())) shot("town") leave() wait_until(free, 900, "the world again") frames(120)
-    check("and out again", map() == 0) check("no event", rd16(0x0C91) == 0)
+    check("into HomeTown", map() == 2, string.format("%X", map())) frames(120) shot("town") leave() wait_until(free, 900, "the world again") frames(120)
+    check("and out again", map() == 0) check("the ground is drawn", rd8(0x0E63) == 0) check("no event", rd16(0x0C91) == 0)
     press("X", 3, 120) shot("menu") press("B", 3, 120) wait_until(free, 600, "the menu closed")
     battle(0x20) frames(300) shot("battle") check("a battle starts", in_battle())
   end

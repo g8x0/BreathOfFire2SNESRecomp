@@ -100,12 +100,13 @@ print("Ryu fell: off " .. a .. ", on " .. b) check("DmndBR stops death", b == 0)
 savestate.loadslot(2) frames(3)
 a, b = both("DeFusion", function() turn(0x13, 0x13, function() w16(0x1048, 100) w8(0x1050, 1) end) return rd8(0x1050) end)
 print("union at 100 of 900 HP: off " .. a .. ", on " .. b)
--- ---- Boombada's teacher: who stands on his map, with 19 and with 20 lessons
+-- ---- Boombada's teacher: who stands on his map, with 19 and with 20 lessons.
+-- Flag 46 is the original's luck, 43 says he has taught it; both off here.
 local function people()
   local t = {} for k = 0, 11 do local e = 0x1400 + 0x40 * k if rd8(e) ~= 0 then t[#t + 1] = string.format("%02X.%02X%02X", rd8(e + 0x0D), rd8(e + 0x3E), rd8(e + 0x3F)) end end
   return table.concat(t, " ")
 end
-local function teacher(n) return function() savestate.loadslot(1) frames(3) w8(0x502F, n) tp(TEACHER or 0x12) return people() end end
+local function teacher(n) return function() savestate.loadslot(1) frames(3) w8(0x502F, n) w8(0x55E8, 0) tp(TEACHER or 0x12) return people() end end
 local a19, b19 = both("DeBoombada", teacher(19)) local a20, b20 = both("DeBoombada", teacher(20))
 print("teacher's map: " .. a20 .. " | " .. b20) check("19 lessons are not enough", a19 == b19 or b19 ~= b20) check("20 are", b20 ~= a20 or b20 ~= b19)
 -- ---- Warp

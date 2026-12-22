@@ -177,7 +177,7 @@ void Bof2DefinitiveApply(void)
 void Bof2DefinitiveBeforeFrame(void)
 {
     enum { MODE = 0x0C80, CHAPTER = 0x0C8C, SCENE = 0x0C8D, STEP = 0x0C8E, EVENT = 0x0C91, HERE = 0x0C99, BEFORE = 0x0C9B,
-           NO_WALKERS = 0x0CB9, NO_MENU = 0x12DD, SCRIPT = 0x12DE, PRESSED = 0x00DC, ENDING = 10, CREDITS = 6, THE_END = 0x18,
+           LAYERS_OFF = 0x0E63, NO_WALKERS = 0x0CB9, NO_MENU = 0x12DD, SCRIPT = 0x12DE, PRESSED = 0x00DC, ENDING = 10, CREDITS = 6, THE_END = 0x18,
            TO = 0x5030, UNION = 0x5540, MAP = 0, X = 0x0A68, Y = 0x067C, DOWN = 2 };
     static const uint16 kInfinity[4] = { 300, 250, 150, 100 };   /* attack, defence, agility, wisdom */
     uint8 *ram = g_ram;
@@ -192,6 +192,7 @@ void Bof2DefinitiveBeforeFrame(void)
         for (int i = 0; i < 4; i++) { ram[UNION + 2 * i] = (uint8)kInfinity[i]; ram[UNION + 2 * i + 1] = (uint8)(kInfinity[i] >> 8); }
     for (int i = 0; i < 4; i++) ram[0x1091 + 0xA0 * i] &= (uint8)~8;   /* walkers are seen again */
     ram[NO_WALKERS] = 0;
+    ram[LAYERS_OFF] = 0;                                                /* the credits hide the ground */
     ram[NO_MENU] &= (uint8)~0x20;
     ram[SCRIPT] &= (uint8)~0x80;
 

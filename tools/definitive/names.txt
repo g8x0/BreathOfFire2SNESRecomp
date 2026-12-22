@@ -8,11 +8,11 @@
 05 Ammnia
 06 MoonDrop
 07 Antdte
-08 W.Seed
+08 W-Seed
 09 Charm
 0A TearDr
 0B Panace
-0C W.Frut
+0C W-Frut
 0D Protein
 0E LuckCndy
 0F PwrFood
@@ -31,10 +31,10 @@
 1C BambooRd
 1D DeluxRod
 1E AnglrRod
-1F E.Worm
+1F E-Worm
 20 Shrimp
 21 Urchin
-22 D.Frog
+22 D-Frog
 23 Sardin
 24 Mackrl
 25 Crappi
@@ -44,7 +44,7 @@
 29 Snappr
 2A Codfsh
 2B Chickn
-2C G.Beef
+2C G-Beef
 2D Tendrl
 2E Beef
 2F Liver

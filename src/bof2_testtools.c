@@ -57,6 +57,7 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24) { (void)cpu; (void)pc24; re
 #include "snes_osd.h"
 #include "snes_rewind.h"
 #include "snes_runahead.h"
+#include "snes_settings_menu.h"
 
 extern Ppu *g_ppu;
 
@@ -74,6 +75,7 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24)
 
 static void WriteBmp(const char *path);
 static void WriteHud(const char *path);
+static void SaveBmp(const char *path, const uint8_t *px, size_t pitch, int w, int h);
 
 /* Everything a picture is made of, for offline checks: work RAM, VRAM, colours, sprites, then 32 bytes of
  * registers (mode, brightness, the four tilemap registers, tile bases, main and sub screen, the eight scrolls). */
@@ -98,6 +100,27 @@ static int DumpPicture(const char *path)
 }
 
 #if SNESRECOMP_ENABLE_LUA
+/* "DDE file.bmp": opens the Esc menu, presses Down, Up, Left, Right, Enter or Back, saves it as a picture and closes it. */
+static void SaveBmp(const char *path, const uint8_t *px, size_t pitch, int w, int h);
+static int MenuPicture(const char *args, char *result, size_t cap)
+{
+    static const struct { char c; int key; } kKeys[] = { { 'D', SDLK_DOWN }, { 'U', SDLK_UP }, { 'L', SDLK_LEFT },
+                                                         { 'R', SDLK_RIGHT }, { 'E', SDLK_RETURN }, { 'B', SDLK_BACKSPACE } };
+    const char *file = strchr(args, ' ');
+    if (!file) { snprintf(result, cap, "menu wants keys and a file"); return 0; }
+    snes_settings_menu_open();
+    for (const char *k = args; k < file; k++)
+        for (size_t i = 0; i < sizeof kKeys / sizeof kKeys[0]; i++)
+            if (kKeys[i].c == *k) snes_settings_menu_handle_key(kKeys[i].key, 0);
+    const uint32_t *px;
+    int w, h;
+    const int got = snes_settings_menu_overlay_image(&px, &w, &h);
+    if (got) SaveBmp(file + 1, (const uint8_t *)px, (size_t)w * 4, w, h);
+    snprintf(result, cap, "row %d of page %d", snes_settings_menu_selected(), snes_settings_menu_page());
+    snes_settings_menu_close();
+    return got;
+}
+
 static int GameCommand(const char *name, const char *args, char *result, size_t cap)
 {
     if (!strcmp(name, "__reset")) { s_formation = -1; return 1; }
@@ -136,6 +159,7 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
     if (!strcmp(name, "dump")) return DumpPicture(args);
     if (!strcmp(name, "shot")) { WriteBmp(args); return 1; }
     if (!strcmp(name, "hud")) { WriteHud(args); return 1; }
+    if (!strcmp(name, "menu")) return MenuPicture(args, result, cap);
     snprintf(result, cap, "unknown command %s", name);
     return 0;
 }
