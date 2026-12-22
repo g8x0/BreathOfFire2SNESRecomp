@@ -15,14 +15,15 @@ Off by default. Settings: `config.ini` `[Widescreen]` `Enabled`, `Shape` (fit, 1
   agrees with it in the lowest three bits, because the tilemap is a ring that starts where the map was entered.
 - `$0D20`: bit 1 BG2 is a map too, bit 2 BG2 is one small repeating tilemap, bit 3 a finished one-screen picture.
 
-This reading was compared cell by cell with VRAM on 315 maps. `docs/` of the toolkit call this the "world provider".
+This reading was compared cell by cell with VRAM on 315 maps.
 
 ## What is widened
 
 - **Towns, houses, dungeons, the world map.** Every drawn frame, every visible cell is first compared with VRAM. Only
   a picture that is the map gets sides, and the sides come from the map data above.
 - **Rooms.** Most indoor maps hold several rooms with dark empty cells between. The sides show what is connected to the
-  picture on screen; other rooms are drawn as empty floor, and people in them are where the game puts them.
+  picture on screen; other rooms are drawn as empty floor and the people
+  in them are not drawn.
 - **Edges.** On ten maps the ground (grass, water, sky, forest) stops in a straight line where the console's camera
   never comes. There the last four columns go on. The list is `RunsOn()`. Far backgrounds that scroll at another speed
   go on with their last block.

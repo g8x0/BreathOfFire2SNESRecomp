@@ -153,13 +153,16 @@ void Bof2WideOnMachineReady(void)
 {
     SnesSettingItem it;
     memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Header;
+    it.label = "BATTLES";
+    snes_settings_menu_add(&it);
     it.kind = kSnesSetting_Choice;
     it.label = "BATTLE SIDES";
     it.choices = kSideChoices;
     it.count = kSidesCount;
     it.get = SidesGet;
     it.set = SidesSet;
-    it.help = "Battle grounds are drawn only as wide as the original screen. In widescreen, Art carries the ground on with its own tiles, Blur fills the sides with a soft blur, and Black leaves them empty.";
+    it.help = "For widescreen. Art carries the ground on with its own tiles, Blur is a soft copy, Black is empty.";
     snes_settings_menu_add(&it);
 }
 
@@ -542,13 +545,22 @@ static const Build *BuildShown(void)
     return NULL;
 }
 
-static void SpriteSides(int right)
+/* Screen point over a room the sides leave out: its people must not stand on the empty floor drawn there. */
+static int HiddenRoom(int x, int y)
+{
+    if (!s_rooms.have || !s_rooms.region || y > 224) return 0;
+    const int mx = ((s_cam[0][0] + x) & kMapMask) >> 4, my = ((s_cam[0][1] + y) & kMapMask) >> 4;
+    return Filled(NULL, mx, my) && !WsRegionHas(s_rooms.region, mx, my);
+}
+
+static void SpriteSides(int right, int field)
 {
     uint8_t rh[16] = {0}, lh[16] = {0};
     const Build *b = BuildShown();
     for (unsigned s = 0; s < 128; s++) {
         const int x = (g_ppu->oam[2 * s] & 0xFF) | (g_ppu->highOam[s >> 2] >> ((s & 3) * 2) & 1) << 8;
-        const int t = b && s < b->n ? b->x[s] : x < 256 + right ? x : x - 512;
+        int t = b && s < b->n ? b->x[s] : x < 256 + right ? x : x - 512;
+        if (b && field && (t < -32 || t > 255) && HiddenRoom(t + 8, (g_ppu->oam[2 * s] >> 8) + 8)) t = -1024;
         PpuWsSetOamFullX(g_ppu, s, (int16_t)t);
         if (t >= 256) rh[s >> 3] |= (uint8_t)(1u << (s & 7));
         else if (t < 0 && t > -512) lh[s >> 3] |= (uint8_t)(1u << (s & 7));
@@ -658,7 +670,7 @@ static void FieldPolicy(const Ppu *ppu)
     PpuSetExtraSideSpace(g_ppu, side, side, 0);
     /* BG3 is the text and its windows. */
     PpuSetWidescreenLayerClamp(g_ppu, (uint8_t)(0x0C | (s_pic.second == kBg2_Clamped ? 2 : 0)));
-    SpriteSides(side);
+    SpriteSides(side, 1);
     s_pic.show = kShow_Field;
     s_pic.left = s_pic.right = side;
     s_pic.why = "";
@@ -711,7 +723,7 @@ static void BattlePolicy(const Ppu *ppu)
     WsShadowFrame(g_ppu);
     PpuSetExtraSideSpace(g_ppu, s_pic.left, s_pic.right, 0);
     PpuSetWidescreenLayerClamp(g_ppu, 0x0E);
-    SpriteSides(s_pic.right);
+    SpriteSides(s_pic.right, 0);
 }
 
 /* After the picture is drawn: the sides that have no art, beside the ground only. The box below stays on black. */
