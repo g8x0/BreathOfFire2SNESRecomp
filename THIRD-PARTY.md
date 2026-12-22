@@ -1,0 +1,25 @@
+# Third-party software in the release
+
+Thank you to everyone below. The full texts are in the `licenses` folder of the download and in
+`assets/shaders/_licenses`.
+
+| Part | Used for | Licence |
+|---|---|---|
+| [snesrecomp](https://github.com/RetroPortingToolKit/snesrecomp) by mstan and contributors ([fork](https://github.com/rages4calm/snesrecomp)) | the framework the game is built on | PolyForm Noncommercial 1.0.0 |
+| snesrev's [zelda3](https://github.com/snesrev/zelda3) and [smw](https://github.com/snesrev/smw), and LakeSnes by elzo_d | SNES hardware in the framework | MIT |
+| [ares](https://github.com/ares-emulator/ares) | coprocessor code in the framework (this game has none) | ISC |
+| Recomp shared cores (audio, diagnostics, input, mods, persistence, presentation) | host parts of the framework | MIT; one file PolyForm Noncommercial 1.0.0 |
+| PSXRecomp screen colour models | colour filters | MIT or Apache 2.0; PolyForm Noncommercial 1.0.0 |
+| [SDL3](https://github.com/libsdl-org/SDL) | window, input and sound; also `SDL3.dll` for the launcher | zlib |
+| [rcheevos](https://github.com/RetroAchievements/rcheevos) | RetroAchievements | MIT |
+| [zlib](https://zlib.net) | compression | zlib |
+| [stb_image](https://github.com/nothings/stb) | reading pictures | public domain or MIT |
+| [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (mingw-w64, libc++, compiler-rt, winpthreads) | compiler runtime | Apache 2.0 with LLVM exception, MIT, Zope and others |
+| [librashader](https://github.com/SnowflakePowered/librashader) 0.12.0, `librashader.dll`, unchanged | runs the slang shaders | MPL 2.0; the source is at the link |
+| [slang-shaders](https://github.com/libretro/slang-shaders): CRT-Royale, crt-guest-advanced, crt-geom, crt-easymode, ScaleFX, Blargg NTSC | shaders, shipped as source | GPL 2 or later, MIT and others; stated in each file |
+| HQx and xBRZ shaders | shaders, shipped as source | LGPL 2.1; GPL 3 |
+| Companion Launcher | the launcher's shared code | MIT |
+
+The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the download.
+
+None of these cover the game. Breath of Fire II is © Capcom, and no part of it is in this repository or the download.

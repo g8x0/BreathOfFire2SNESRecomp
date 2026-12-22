@@ -20,6 +20,18 @@ if (args is ["draw", var folder])
     return 0;
 }
 
+if (args is ["update", var releaseZip, var installed, var installedVersion, var newVersion, var updateData])
+{
+    // scripts/test_release.py: the launcher's own updater, from a folder of an older version to a real release zip.
+    var asset = new UpdateAsset(Path.GetFileName(releaseZip), new Uri(Path.GetFullPath(releaseZip)), new FileInfo(releaseZip).Length, null);
+    var work = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(installed))!, ".companion-update-test");
+    Directory.CreateDirectory(work);
+    Console.WriteLine(UpdateInstaller.Install(new InstallAt(new GameAdapter(updateData, installed), installed, installedVersion, updateData),
+        new UpdateRelease(SemanticVersion.Parse(newVersion), "v" + newVersion, newVersion, "", asset, null, null, false),
+        releaseZip, work, new UpdateInstallOptions { ShortcutDirectories = Array.Empty<string>() }).NewDirectory);
+    return 0;
+}
+
 // Adapter checks on a temporary game folder with synthetic files only. The ROM and the built game are read from where
 // they are (BOF2_ROM, BOF2_EXE) when given; checks that need them say so when skipped.
 var checks = 0;

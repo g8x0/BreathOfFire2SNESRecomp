@@ -1,0 +1,208 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Breath of Fire II",
+  "repo": "rages4calm/BreathOfFire2SNESRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your own Breath of Fire II (USA) cartridge dump for the SNES, .sfc or .smc. It is only read. A dump with a 512-byte copier header works too. Other regions and patched ROMs do not.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "sfc",
+            "smc"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "USA",
+          "size": 3145728,
+          "crc32": "67cdacc5"
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "BreathOfFire2SNESRecomp.exe"
+    ],
+    "args": [
+      "--no-launcher",
+      "--data-dir",
+      "{data}",
+      "--rom",
+      "{input:game}"
+    ],
+    "env": {
+      "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS": "0"
+    }
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/config.ini"
+        }
+      ],
+      "new": {
+        "General/Autosave": "0",
+        "General/DisableFrameDelay": "0",
+        "Graphics/WindowSize": "Auto",
+        "Graphics/Fullscreen": "0",
+        "Graphics/WindowScale": "3",
+        "Graphics/NewRenderer": "1",
+        "Graphics/IgnoreAspectRatio": "0",
+        "Graphics/NoSpriteLimits": "1",
+        "Sound/EnableAudio": "1",
+        "Sound/Volume": "100",
+        "Sound/AudioFreq": "32000",
+        "Sound/AudioChannels": "2",
+        "Sound/AudioSamples": "512",
+        "KeyMap/Fullscreen": "Alt+Return",
+        "KeyMap/Reset": "Ctrl+r",
+        "KeyMap/Pause": "Shift+p",
+        "KeyMap/PauseDimmed": "p",
+        "KeyMap/Turbo": "Tab",
+        "KeyMap/WindowBigger": "Ctrl+Up",
+        "KeyMap/WindowSmaller": "Ctrl+Down",
+        "KeyMap/VolumeUp": "Keypad +",
+        "KeyMap/VolumeDown": "Keypad -",
+        "KeyMap/DisplayPerf": "f",
+        "KeyMap/ToggleRenderer": "r",
+        "KeyMap/SaveStateMenu": "F11",
+        "KeyMap/Rewind": "Backspace",
+        "KeyMap/Screenshot": "PrintScreen",
+        "KeyMap/Load": "F1, F2, F3, F4, F5, F6, F7, F8, F9, F10",
+        "KeyMap/Save": "Shift+F1,Shift+F2,Shift+F3,Shift+F4,Shift+F5,Shift+F6,Shift+F7,Shift+F8,Shift+F9,Shift+F10",
+        "GamepadMap/EnableGamepad1": "true",
+        "GamepadMap/EnableGamepad2": "true",
+        "GamepadMap/Controls": "DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb",
+        "GamepadMap/ControlsP2": "DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb"
+      }
+    }
+  ],
+  "saves": [
+    "{data}/saves"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ]
+  },
+  "exit_codes": {
+    "0": "ok"
+  },
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window or fullscreen",
+      "group": "Display",
+      "help": "How the game opens. Alt+Enter switches while you play. Press Esc in the game for all the other options.",
+      "choices": [
+        {
+          "label": "Window",
+          "set": {
+            "Graphics/Fullscreen": "0"
+          }
+        },
+        {
+          "label": "Fullscreen",
+          "set": {
+            "Graphics/Fullscreen": "1"
+          }
+        },
+        {
+          "label": "Fullscreen, changing the display mode",
+          "set": {
+            "Graphics/Fullscreen": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "Graphics/Fullscreen": "0"
+      }
+    },
+    {
+      "id": "pacing",
+      "label": "Frame pacing",
+      "group": "Display",
+      "help": "Automatic suits every screen. Pick variable refresh for a G-Sync or FreeSync monitor.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "Graphics/FramePacing": "auto"
+          }
+        },
+        {
+          "label": "Locked (60 Hz screens)",
+          "set": {
+            "Graphics/FramePacing": "lock"
+          }
+        },
+        {
+          "label": "Variable refresh",
+          "set": {
+            "Graphics/FramePacing": "vrr"
+          }
+        }
+      ],
+      "defaults": {
+        "Graphics/FramePacing": "auto"
+      }
+    },
+    {
+      "id": "resume",
+      "label": "Resume where you left off",
+      "group": "Game",
+      "help": "Quitting keeps the moment in save-state slot 1 and the next start goes on from it.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "General/Autosave": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "General/Autosave": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "General/Autosave": "0"
+      }
+    },
+    {
+      "id": "sound",
+      "label": "Sound",
+      "group": "Audio",
+      "help": "Off plays the game silently.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "Sound/EnableAudio": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Sound/EnableAudio": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Sound/EnableAudio": "1"
+      }
+    }
+  ]
+}

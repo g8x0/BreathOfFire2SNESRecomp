@@ -1,0 +1,64 @@
+# Controls
+
+Every key and button can be changed in the Breath of Fire II Companion. You never need to edit a file.
+
+## Keyboard
+
+| Key | SNES button | In the game |
+|---|---|---|
+| Arrow keys | D-pad | walk, move the cursor |
+| X | A | confirm, talk |
+| Z | B | cancel |
+| S | X | menu |
+| A | Y | |
+| C / V | L / R | |
+| Enter | Start | |
+| Right Shift | Select | |
+
+| Hotkey | What it does |
+|---|---|
+| Esc | In-game settings |
+| Tab (hold) | Fast-forward |
+| Backspace | Rewind |
+| Shift+F1 to Shift+F10 | Save state in slot 1 to 10 |
+| F1 to F10 | Load state from slot 1 to 10 |
+| F11 | Save-state list |
+| P / Shift+P | Pause with a dimmed picture / pause |
+| Alt+Enter | Window or fullscreen |
+| Ctrl+Up / Ctrl+Down | Bigger or smaller window |
+| Keypad + / Keypad - | Volume |
+| Print Screen | Screenshot |
+| F | Show the frame rate |
+| Ctrl+R | Reset |
+
+## Controller
+
+Buttons follow the places on a Super Nintendo pad: the right face button is A (confirm) and the bottom one is B
+(cancel). On an Xbox pad that means B confirms and A cancels. To swap them, change SNES A and SNES B on the
+Companion's **Controller** page.
+
+| Hold together | What it does |
+|---|---|
+| Select+L | In-game settings |
+| Select+R | Save-state list |
+| Select+R3 | Rewind (R3 is the right stick, pressed) |
+
+Xbox, PlayStation, Switch and most other PC pads work, and you can plug one in while the game is open.
+
+**Handhelds (ROG Ally, Legion Go):** the built-in buttons are a controller only in the handheld's gamepad mode. In
+desktop mode they act as a mouse and keyboard, and no game sees a controller.
+
+## Rewind
+
+Rewind opens a strip of pictures of the last seconds. Left and Right move through it, A goes back to that moment, B
+closes it and changes nothing. It holds 6 seconds unless you choose 12 or 24 (**Rewind length**). Loading a save state
+starts the strip again.
+
+## Save states and the game's own saves
+
+Saving at a Dragon God statue works as on the Super Nintendo, and the game writes it to disk within a second. The last
+save before it is kept beside it. A save state keeps any moment, in ten slots. A save state also holds the statue saves
+of its time: load an old one and quit, and those older saves are the ones kept. Your save before that is in
+`saves/save.srm.bak`, and the Companion's **Saves** page makes full backups.
+
+**Resume on start** saves the moment in slot 1 when you quit and goes on from it the next time. It is off at first.
