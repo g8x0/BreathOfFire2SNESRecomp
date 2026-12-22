@@ -185,6 +185,23 @@ static void ReadTestOptions(void)
 }
 #endif
 
+/* The first row of the Definitive page: all of its rows at once. */
+enum { DEFINITIVE = 3, MIXED = 2 };
+static int AllGet(void *ud)
+{
+    int on = 0, off = 0;
+    (void)ud;
+    for (int i = 0; i < OPT_COUNT; i++) if (kOptions[i].page == DEFINITIVE) g_bof2_opt[i] ? on++ : off++;
+    return !on ? 0 : off ? MIXED : 1;
+}
+static void AllSet(void *ud, int v)
+{
+    const int on = v == 1 || (v == MIXED && AllGet(ud) == 0);   /* MIXED is only shown; going back from OFF is ON */
+    for (int i = 0; i < OPT_COUNT; i++)
+        if (kOptions[i].page == DEFINITIVE && (g_bof2_opt[i] != 0) != on)
+            OnSet((void *)(intptr_t)i, on ? i == OPT_SHARE ? 2 : 1 : 0);
+}
+
 void Bof2OptionsOnMachineReady(void)
 {
 #if BOF2_TEST_TOOLS
@@ -208,6 +225,12 @@ void Bof2OptionsOnMachineReady(void)
         snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Page, .label = kPages[p], .target = page,
                                                    .help = kPageHelp[p] });
         wanted++;
+        if (p == DEFINITIVE) {
+            static const char *const kAll[] = { "OFF", "ON", "MIXED" };
+            snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = "ALL OF THIS PAGE", .choices = kAll,
+                .count = 3, .get = AllGet, .set = AllSet, .help = "Turns every option below on or off together.", .page = page });
+            wanted++;
+        }
         for (int i = 0; i < OPT_COUNT; i++) {
             if (kOptions[i].page != p) continue;
             snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = kOptions[i].label,

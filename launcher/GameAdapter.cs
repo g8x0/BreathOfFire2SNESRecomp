@@ -11,13 +11,22 @@ using Companion.Launcher.Updates;
 /// settings.json; everything else is the game's own files in the game folder, read fresh each time: config.ini and
 /// keybinds.ini (NativeConfig), retroachievements.token and saves\.
 /// </summary>
-public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics
+public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics, IGamePresets
 {
     public const string GameId = "breath-of-fire-2";
     public const string FolderId = "game.folder", RomId = "rom.path";
     public const string TokenFile = "retroachievements.token";
     public static readonly ProfileDescriptor Original = new("original", "USA", "original");
     private static readonly string[] LauncherKeys = { FolderId, RomId };
+
+    /// <summary>The whole Definitive page in one step. Every option of that page is in both sets.</summary>
+    public IReadOnlyList<OptionPreset> Presets { get; } = new[]
+    {
+        new OptionPreset("definitive-on", "Definitive: all on", "Turns on every option of the Definitive page. The story text stays the original's.",
+            NativeConfig.DefinitiveIds.ToDictionary(id => id, id => OptionValue.From(id == "de.share" ? "2" : "1"))),
+        new OptionPreset("definitive-off", "Definitive: all off", "Turns off every option of the Definitive page: the original rules and numbers.",
+            NativeConfig.DefinitiveIds.ToDictionary(id => id, _ => OptionValue.From("0"))),
+    };
 
     /// <summary>The game folder the launcher opened on.</summary>
     public string StartupFolder { get; }

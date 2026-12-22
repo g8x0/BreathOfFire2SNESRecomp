@@ -51,6 +51,9 @@ public static partial class NativeConfig
 
     private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).Append(("8", "16x")).ToArray();
 
+    /// <summary>Every row of the Definitive page.</summary>
+    public static IEnumerable<string> DefinitiveIds => Fields.Where(f => f.Option.Section == "Definitive").Select(f => f.Option.Id);
+
     private static readonly Field[] Fields =
     {
         // ---- Game
@@ -111,6 +114,40 @@ public static partial class NativeConfig
             "A hit can do up to 9999 instead of 999, and the number shows four digits.", ("0", "Off"), ("1", "On")),
         Choice("de.uncap_stats", "Definitive", "Uncapped stats", "Gameplay", "UncapStats", "0",
             "Attack, defence, agility and AP of your members go up to 999 instead of 511. Wisdom and luck stay at 255 at most, and enemies keep the old limit. Turning it off again cuts what is above 511.", ("0", "Off"), ("1", "On")),
+        Choice("de.enemies", "Definitive", "Enemies", "Gameplay", "DeEnemies", "0",
+            "Definitive numbers for HP, attack, defence, agility, wisdom, experience and zenny of enemies, their weaknesses, and how strong their own attacks are.", ("0", "Off"), ("1", "On")),
+        Choice("de.items", "Definitive", "Items and gear", "Gameplay", "DeItems", "0",
+            "Definitive strengths, prices, wearers and effects of weapons, armour and items. Three new items come with it: an apple, a sword of the Goo King and the weapon Ouroboros. Turning it off leaves items you own in your bag, with the original numbers.", ("0", "Off"), ("1", "On")),
+        Choice("de.spells", "Definitive", "Spells", "Gameplay", "DeSpells", "0",
+            "Definitive strength, AP cost and element of spells. Dragons cost a fixed amount of AP instead of all of it.", ("0", "Off"), ("1", "On")),
+        Choice("de.learn", "Definitive", "Spell learning", "Gameplay", "DeLearn", "0",
+            "Who learns which spell at which level, as in the Definitive Edition: Nina gets Warp and Jean gets Exit. Spells already learned stay.", ("0", "Off"), ("1", "On")),
+        Choice("de.start", "Definitive", "Starting members", "Gameplay", "DeStart", "0",
+            "Members who join from now on start with the Definitive stats and gear. Those who already joined do not change.", ("0", "Off"), ("1", "On")),
+        Choice("de.levels", "Definitive", "Experience and level gains", "Gameplay", "DeLevels", "0",
+            "Definitive experience for each level, and what each level gives. Levels already reached stay as they are, and progress to the next level is carried over both ways.", ("0", "Off"), ("1", "On")),
+        Choice("de.drops", "Definitive", "Item drops", "Gameplay", "DeDrops", "0",
+            "What enemies leave behind, and how often.", ("0", "Off"), ("1", "On")),
+        Choice("de.shops", "Definitive", "Shop goods", "Gameplay", "DeShops", "0",
+            "One shop sells another helmet.", ("0", "Off"), ("1", "On")),
+        Choice("de.wisdom", "Definitive", "Wisdom resists magic", "Gameplay", "DeWisdom", "0",
+            "Enemies resist spells by their wisdom as much as your members do.", ("0", "Off"), ("1", "On")),
+        Choice("de.status", "Definitive", "Status spells hit more", "Gameplay", "DeStatus", "0",
+            "Sleep, silence and the like work more often, for you and for enemies. Holy light never misses the undead.", ("0", "Off"), ("1", "On")),
+        Choice("de.elements", "Definitive", "Element guards add up", "Gameplay", "DeElements", "0",
+            "Each piece of gear against an element takes more off a hit: half with one, a quarter with two, nothing gets through three.", ("0", "Off"), ("1", "On")),
+        Choice("de.gear", "Definitive", "Stronger gear effects", "Gameplay", "DeGear", "0",
+            "DreamBR halves AP costs. DmndBR and KingHT stop instant death. LifeBR halves elemental spells, and with SacredSH and SilverHT halves the chance of status spells. LoveBR, LifeBR and life armour each give back 1 HP a step, and Spar regains 1 HP a step.", ("0", "Off"), ("1", "On")),
+        Choice("de.skills", "Definitive", "Better skills", "Gameplay", "DeSkills", "0",
+            "Wake, Nature and Will succeed more often.", ("0", "Off"), ("1", "On")),
+        Choice("de.fusion", "Definitive", "Fusion lasts", "Gameplay", "DeFusion", "0",
+            "A member united with shamans stays so at low HP. Only a knockout parts them.", ("0", "Off"), ("1", "On")),
+        Choice("de.smoke", "Definitive", "Smoke stops battles", "Gameplay", "DeSmoke", "0",
+            "The Smoke spell and item keep all random battles away for 128 steps. In the original they only make them rarer, for 64.", ("0", "Off"), ("1", "On")),
+        Choice("de.warp", "Definitive", "Warp to Dologany", "Gameplay", "DeWarp", "0",
+            "Dologany is on the Warp list once you have been there.", ("0", "Off"), ("1", "On")),
+        Choice("de.boombada", "Definitive", "Easier Boombada", "Gameplay", "DeBoombada", "0",
+            "Twenty lessons are enough to learn the spell. In the original it takes luck as well.", ("0", "Off"), ("1", "On")),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
