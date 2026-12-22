@@ -9,6 +9,9 @@ the Breath of Fire II Companion, the launcher, and in the in-game settings menu.
 **Discord:** `chrono.trigger` (project author) · [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP)
 
 <p align="center">
+  <img src="docs/images/ultrawide-world.png" alt="The world map in 32:9 ultrawide" width="98%">
+</p>
+<p align="center">
   <img src="docs/images/town.png" alt="Ryu in a town with canals and waterfalls" width="49%">
   <img src="docs/images/battle.png" alt="A battle in a cave" width="49%">
 </p>
@@ -47,46 +50,91 @@ can be changed in the Companion. More in [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## Screenshots
 
+**Ultrawide battles, 32:9.** The ground goes on at the sides with its own tiles.
+
 <p align="center">
-  <img src="docs/images/hometown.png" alt="HomeTown" width="49%">
-  <img src="docs/images/field-menu.png" alt="The game's own menu with four party members" width="49%">
+  <img src="docs/images/battle-32x9.png" alt="A battle in 32:9 with Ryu, Rand, Spar and Nina" width="98%">
 </p>
+
+**The original picture and 16:9,** at the same spot.
+
 <p align="center">
-  <img src="docs/images/settings-menu.png" alt="The in-game settings menu with the display rows" width="60%">
+  <img src="docs/images/widescreen-compare.png" alt="The same place at 4:3 on the left and at 16:9 on the right" width="98%">
 </p>
+
+**Settings while you play (Esc)** and **Breath of Fire II Companion,** the launcher.
+
+<p align="center">
+  <img src="docs/images/settings-gameplay.png" alt="The Gameplay page of the in-game settings" width="36%">
+  <img src="docs/images/companion.png" alt="The Play page of Breath of Fire II Companion" width="61%">
+</p>
+
+**Shaders:** none, CRT Soft and CRT-Royale.
+
 <p align="center">
   <img src="docs/images/shader-compare.png" alt="The same spot with no shader, with CRT Soft and with CRT-Royale" width="98%">
 </p>
 
-The shader strip shows no shader, **CRT Soft** and **CRT-Royale**.
+<p align="center">
+  <img src="docs/images/hometown.png" alt="HomeTown" width="49%">
+  <img src="docs/images/field-menu.png" alt="The game's own menu with four party members" width="49%">
+</p>
 
 ## Features
 
-You never have to edit a file. Only one option starts switched on: crashes of the original are fixed.
+You never have to edit a file. Every option is in the Companion, and nearly all of them are in the game too (Esc). The
+game plays as the original until you turn something on; only a crash of the original is fixed from the start.
 
+### Picture
 - **Widescreen** in 16:9, 21:9, 32:9 or fitted to your screen: more of the towns, dungeons, world map and battle
   grounds, drawn from the game's own maps. Menus and story pictures keep their width.
-- **Text speed:** original, fast or instant.
-- **Run:** hold B to walk twice as fast, or always run.
-- **Random battles** from 1/4 to 16 times as many, or none. **Experience and zenny** up to 16x.
-- **Fixes:** a crash at the weapon shop is fixed. Bugs that change battles, such as the Ag-Up spell doing nothing, each
-  have a switch ([docs/FIXES.md](docs/FIXES.md)), and slowdown in busy battles can be removed.
-- **Comfort:** less flashing, and wavy pictures held still.
-- **Languages:** Spanish, Brazilian Portuguese, German and a new English translation, each from the fan patch you
-  download yourself ([docs/LANGUAGES.md](docs/LANGUAGES.md)). Every language has its own saves.
-
-- **Save anywhere:** ten save-state slots with pictures, and **Resume on start** to go on where you quit.
-- **Rewind:** step back through the last 6, 12 or 24 seconds, also out of a battle.
-- **Safe saves:** a save at a Dragon God statue is on disk within a second, and the one before is kept.
-- **Fast-forward** at 2x to 16x or without a limit, and screenshots.
 - **Shaders:** CRT Soft, LCD grid, HQ2x to HQ4x, xBRZ, sharp and warm composite, and RetroArch's CRT-Royale,
   crt-guest-advanced, crt-geom, crt-easymode, ScaleFX and Blargg NTSC.
-- **Picture:** TV or square pixels, smoothing, blurred borders, colour-blind filters, frame pacing for 60 Hz and
-  variable refresh screens.
+- **HD Mode 7** for scenes that zoom and turn, and no sprite flicker.
+- **Fit:** TV or square pixels, smoothing, whole-number scaling, blurred borders.
+- **Frame pacing** for 60 Hz, other refresh rates and variable refresh screens (G-Sync, FreeSync).
+
+### Play
+- **Hold to sprint:** hold B to walk twice as fast, or always run. The original has no such button.
+- **Text speed:** original, fast or instant.
+- **Random battles:** none, 1/4, 1/2, normal, or up to 4 times as many. **Experience and zenny** up to 8x. The next
+  version goes up to 16x.
+- **Save anywhere:** ten save-state slots with pictures, and **Resume** to go on where you quit.
+- **Rewind** through the last 6, 12 or 24 seconds, also out of a battle.
+- **Fast-forward** at 2x to 16x or without a limit, and screenshots.
+- **Safe saves:** a save at a Dragon God statue is on disk within a second, and the one before is kept.
+
+### Fixes for the original game
+- A **crash at the weapon shop** is fixed.
+- **Slowdown in busy battles** can be removed.
+- **Bugs that change battles** each have a switch, off at first: the Ag-Up spell doing nothing, the shamans' luck bonus,
+  Kuwadora, Babaruku, and enemies that ignore their own HP and AP ([docs/FIXES.md](docs/FIXES.md)).
+
+### Comfort
+- **Less flashing,** wavy pictures held still, and colour-blind filters with adjustable strength.
+
+### Controls and services
+- **Controllers:** Xbox, PlayStation, Switch and most other pads, plugged in at any time. You choose which face button
+  confirms. Every key, button and hotkey can be changed.
 - **RetroAchievements** in Casual mode, with sign-in in the Companion and in the game
   ([docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md)).
-- **Controllers:** Xbox, PlayStation, Switch and most other pads, plugged in at any time. You choose which face button
-  confirms.
+- **Breath of Fire II Companion:** checks your ROM, changes every setting, backs up saves, and updates the game with one
+  button.
+
+## In the works
+
+Not in a release yet. Each of these is being built and will be added here, with pictures, when it works:
+
+- **Translations** from your own patch files: Spanish, Brazilian Portuguese, German and a new English one, each with its
+  own saves ([docs/LANGUAGES.md](docs/LANGUAGES.md))
+- **Definitive Edition** balance and rules as switches, without a rewritten story
+- **Party:** shared experience, changing the party in the field, higher damage and stat limits
+- **Battles and menus:** enemy HP bars, equipment comparison, bag sorting, mouse control
+- **From your own Game Boy Advance ROM:** portraits and the battle screen
+- **Sound:** music packs, a jukebox, clean music in fast-forward, dialogue read aloud
+- **Field Guide** with map and monsters, a shaman helper and a township guide
+- **Smooth motion** for 75 to 240 Hz screens, palette packs, lifetime stats and a speedrun timer
+- **Randomizer** and **Archipelago** multiworld
 
 ## FAQ
 
@@ -103,9 +151,6 @@ release page.
 
 **No controller is listed in the Companion.** `SDL3.dll` must be beside the game; unzip the whole download again. On a
 handheld, switch the controls to gamepad mode.
-
-**Can I play a translation?** Yes, the ones in [docs/LANGUAGES.md](docs/LANGUAGES.md). Do not patch your ROM: give the
-patch, also as a zip, to the Companion's Language page.
 
 ## ROM identity
 
