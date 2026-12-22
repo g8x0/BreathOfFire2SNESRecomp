@@ -31,6 +31,10 @@ savestate.loadslot(8) frames(10)
 at("commands") at("form", "L") at("defend", "R") at("commands", "Left") at("targets", "A") at("commands", "B")
 at("list", "Down", "Down", "A") at("commands", "B")
 
+-- The first enemy gone: the list starts at its second place.
+savestate.loadslot(8) frames(10)
+mainmemory.write_u8(0x1400, 0) at("targets", "A")
+
 -- A whole fight, frame by frame: from the first command to the end no frame falls back to the SNES box.
 savestate.loadslot(8) frames(10)
 for _ = 1, 4 do press("A", 3, 40) press("A", 3, 40) end

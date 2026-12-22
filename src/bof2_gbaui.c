@@ -421,15 +421,12 @@ static void Gauge(int x, int y, int value)
 }
 
 /* Where the GBA has it: half its length left of the enemy, just below its feet. */
-static void Under(int nth, int value)
+static void Under(int enemy, int value)
 {
-    for (int i = 0; i < ENEMIES; i++) {
-        const uint32 a = ENEMY + ENEMY_SIZE * i;
-        if (!g_ram[a] || nth--) continue;
-        const int x = W(a + 6) - 32, y = W(a + 9) + 2;
-        if (W(a + 6) < 256 && W(a + 9) < 224) Gauge(x < 0 ? 0 : x > 200 ? 200 : x, y > STRIP - 9 ? STRIP - 9 : y, value);
-        return;
-    }
+    const uint32 a = ENEMY + ENEMY_SIZE * enemy;
+    const int x = W(a + 6) - 32, y = W(a + 9) + 2;
+    if (g_ram[a] && W(a + 6) < 256 && W(a + 9) < 224)
+        Gauge(x < 0 ? 0 : x > 200 ? 200 : x, y > STRIP - 9 ? STRIP - 9 : y, value);
 }
 
 /* Two rows of letters in the empty band above the panels, where they hide nobody. */
@@ -444,15 +441,19 @@ static void Band(int r0, int step, int c0, int c1)
     }
 }
 
-/* The enemies to choose from: three names to a row, each over its gauge, in the order the game keeps them. */
+/* The enemies to choose from: three names to a row, each over its gauge. Every enemy has its own place, so there are gaps. */
+static int TargetAt(int k) { return GaugeAt(23 + k / 3 * 4, 3 + k % 3 * 9); }
+static int Choosing(void)
+{
+    for (int k = 0; k < ENEMIES; k++) if (TargetAt(k) != NO_GAUGE) return 1;
+    return 0;
+}
 static void Targets(void)
 {
     Band(21, 4, 3, 28);
     if (Bof2EnemyHpWanted()) return;   /* those bars are there already */
-    for (int k = 0; k < ENEMIES; k++) {
-        const int r = 21 + k / 3 * 4, c = 3 + k % 3 * 9, value = GaugeAt(r + 2, c);
-        if (value != NO_GAUGE && Lit(r, c)) Under(k, value);
-    }
+    for (int k = 0; k < ENEMIES; k++)
+        if (TargetAt(k) != NO_GAUGE && Lit(21 + k / 3 * 4, 3 + k % 3 * 9)) Under(k, TargetAt(k));
 }
 
 /* Who is being hit: a small window over the party's box, a name over its gauge. */
@@ -499,10 +500,10 @@ void Bof2GbaUiDraw(void)
     if (commands) {
         for (int m = 0; m < 4; m++) if (Lit(21 + 2 * m, 3)) { Header(m); break; }
         Commands();
-        if (T(22, 12) == 9) s_seen = "form", Side("FORM", 12, CMD_X - 32);
-        if (T(22, 22) == 9) s_seen = "defend", Side("DFND", 22, CMD_X + 64);
+        if (T(22, 12) == 9) s_seen = "form", Side("FORM", 13, CMD_X - 32);
+        if (T(22, 22) == 9) s_seen = "defend", Side("DFND", 23, CMD_X + 64);
     } else if (party) Hit();
-    else if (GaugeAt(23, 3) != NO_GAUGE) s_seen = "targets", Targets();
+    else if (Choosing()) s_seen = "targets", Targets();
     else {
         /* A message of one or two lines fits the band. Lists have a line down the middle or a choice lit. */
         int plain = Empty(25) && Empty(27);
