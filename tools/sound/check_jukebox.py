@@ -15,7 +15,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for o in ("exe", "rom", "data", "state"):
         ap.add_argument("--" + o, required=True)
-    ap.add_argument("--jukebox-row", type=int, default=15, help="presses of Down from the top of the menu to JUKEBOX")
+    ap.add_argument("--jukebox-row", type=int, default=16, help="presses of Down from the top of the menu to JUKEBOX")
     a = ap.parse_args()
     exe, data, bad = str(Path(a.exe).resolve()), Path(a.data).resolve(), False
     data.mkdir(parents=True, exist_ok=True)
