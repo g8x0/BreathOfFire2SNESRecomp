@@ -39,6 +39,8 @@ static uint8 s_bold[224][64], s_thin[448][64];
 static uint16 s_raw[4][16], s_raw_face[N_FACES][16];   /* as in the ROM: panels, windows, gauge, single colours */
 static uint16 s_col[4][16], s_col_face[N_FACES][16];   /* as shown */
 static int s_loaded, s_colors = -1;
+static const char *s_seen = "";   /* which of the windows was drawn, for the tests */
+const char *Bof2GbaUiSeen(void) { return s_seen; }
 
 /* ---- the art ---- */
 
@@ -170,7 +172,8 @@ static void ReadMap(void)
 }
 static int T(int r, int c) { return s_map[r][c] & 0x3FF; }
 static int P(int r, int c) { return s_map[r][c] >> 10 & 7; }
-static int Lit(int r, int c) { return P(r, c) == 1; }
+/* Under the cursor: palette 1, or 4 for a choice that cannot be taken now. */
+static int Lit(int r, int c) { return P(r, c) == 1 || P(r, c) == 4; }
 
 /* The bold letters of the battle windows. 0: not one of them. */
 static int Letter(int t)
@@ -186,6 +189,7 @@ static int Letter(int t)
 static unsigned Ink(int pal)
 {
     if (pal < 2) return LETTER;
+    if (pal == 4) return Bof2GbaColor(s_raw[3][0] >> 1 & 0x3DEF);   /* dark on the highlight */
     const unsigned c = g_ppu->cgram[4 * pal + 1] & 0x7FFF;
     const int r = c & 31, g = c >> 5 & 31, b = c >> 10 & 31;
     if (r < 20 && g < 20 && b < 20 && r - b < 5 && b - r < 5) return s_col[3][2];
@@ -370,8 +374,10 @@ static void List(int from, int to)
     for (int r = TOP; r <= LAST; y += kHigh[r++ - TOP])
         for (int c = from; c <= to; c++) {
             const uint16 e = s_map[r][c];
-            const int f = FrameOf(e), high = kHigh[r - TOP];
-            if (!(e & 0x3FF)) continue;
+            const int t = e & 0x3FF, high = kHigh[r - TOP];
+            /* "HP" stands on the frame: the GBA has it as two pieces of the frame, the SNES as three by two cells. */
+            const int f = t == 0x6B ? 0x4D : t == 0x6C ? 0x4A : t == 0x6D ? 0x4B : FrameOf(e);
+            if (!t) continue;
             Inside(8 * c, y, 8, high);
             if (Lit(r, c) && high == 8) Bof2Fill(8 * c, y, 8, 8, HILITE);
             if (f) Win(f, 8 * c, y, high); else if (high == 8) Sign(r, c, 8 * c, y);
@@ -434,6 +440,7 @@ static void Band(int r0, int step, int c0, int c1)
 static void Targets(void)
 {
     Band(21, 4, 3, 28);
+    if (Bof2EnemyHpWanted()) return;   /* those bars are there already */
     for (int k = 0; k < ENEMIES; k++) {
         const int r = 21 + k / 3 * 4, c = 3 + k % 3 * 9, value = GaugeAt(r + 2, c);
         if (value != NO_GAUGE && Lit(r, c)) Under(k, value);
@@ -445,6 +452,7 @@ static void Hit(void)
 {
     for (int r = 20; r < 24; r++) for (int c = 8; c < 24; c++) {
         if ((s_map[r][c] & (H | V | 0x3FF)) != 9 || GaugeAt(r + 4, c + 2) == NO_GAUGE) continue;
+        s_seen = "hit";
         Box(72, BAND_Y, 14, BAND_H);
         for (int k = 0; k < 9; k++) Sign(r + 2, c + 2 + k, 96 + 8 * k, BAND_Y + 8);
         Gauge(100, BAND_Y + 20, GaugeAt(r + 4, c + 2));
@@ -467,27 +475,30 @@ int Bof2GbaUiWanted(void)
 void Bof2GbaUiDraw(void)
 {
     const Bof2Line *l = &g_bof2_line[200];
+    s_seen = "none";
     if ((l->mode & 7) != 1 || !(l->on & 4) || !l->bright) return;
     ReadMap();
     Colors();
     Above();
     const int box = T(TOP, 1) == 9 && T(LAST, 1) == 9;
+    s_seen = "no box";
     if (!box) return;
     const int party = T(TOP, 8) == 0x6B, commands = party && T(26, 17) == 0x0D && T(26, 22) == 0x0D;
     Bof2Fill(0, STRIP, 256, 224 - STRIP, 0);
     for (int m = 0; m < 4; m++)
         if (There(m)) Panel(m, PANEL_X + PANEL_STEP * m, PANEL_Y - (party && !commands && Lit(21 + 2 * m, 3) ? 8 : 0));
+    s_seen = commands ? "commands" : party ? "party" : "list";
     if (commands) {
         for (int m = 0; m < 4; m++) if (Lit(21 + 2 * m, 3)) { Header(m); break; }
         Commands();
-        if (T(22, 12) == 9) Side("FORM", CMD_X - 32);
-        if (T(22, 22) == 9) Side("DFND", CMD_X + 64);
+        if (T(22, 12) == 9) s_seen = "form", Side("FORM", CMD_X - 32);
+        if (T(22, 22) == 9) s_seen = "defend", Side("DFND", CMD_X + 64);
     } else if (party) Hit();
-    else if (GaugeAt(23, 3) != NO_GAUGE) Targets();
+    else if (GaugeAt(23, 3) != NO_GAUGE) s_seen = "targets", Targets();
     else {
         /* A message of one or two lines fits the band. Lists have a line down the middle or a choice lit. */
         int plain = Empty(25) && Empty(27);
         for (int c = 2; c < 30; c++) if (T(TOP, c) != 0x0A || Lit(21, c) || Lit(23, c)) plain = 0;
-        if (plain) Band(21, 2, 3, 28); else List(1, 30);
+        if (plain) s_seen = "message", Band(21, 2, 3, 28); else List(1, 30);
     }
 }

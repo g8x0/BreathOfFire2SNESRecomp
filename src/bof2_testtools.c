@@ -131,6 +131,13 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
     }
     if (!strcmp(name, "gba")) return Bof2GbaTest(args, result, cap);   /* "rom PATH", "patch PATH" ("-" for none), "" */
     if (!strcmp(name, "gauges")) { snprintf(result, cap, "%d", Bof2EnemyHpDrawn()); return 1; }
+    if (!strcmp(name, "gbaui")) {   /* the battle window the GBA look last drew, and a sum of the whole picture */
+        uint32 h = 2166136261u;
+        const uint8 *b = g_ppu->renderBuffer;
+        for (uint32 y = 0; y < 224; y++) for (uint32 i = 0; i < 256 * 4; i++) h = (h ^ b[y * g_ppu->renderPitch + i]) * 16777619u;
+        snprintf(result, cap, "%s %08X", Bof2GbaUiSeen(), h);
+        return 1;
+    }
     if (!strcmp(name, "dump")) return DumpPicture(args);
     if (!strcmp(name, "shot")) { WriteBmp(args); return 1; }
     snprintf(result, cap, "unknown command %s", name);

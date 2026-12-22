@@ -47,6 +47,7 @@ int Bof2MenuInfoWanted(void);
 void Bof2MenuInfoDraw(void);
 void Bof2MenuInfoTest(int member, unsigned item, char *out, size_t cap);
 int Bof2GbaUiWanted(void);
+const char *Bof2GbaUiSeen(void);
 void Bof2GbaUiDraw(void);
 int Bof2EnemyHpWanted(void);
 void Bof2EnemyHpDraw(void);
