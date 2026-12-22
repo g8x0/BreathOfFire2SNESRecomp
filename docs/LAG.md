@@ -5,23 +5,25 @@
 A frame is late when the game has not finished its work before the next one starts. Measured with
 `SNESRECOMP_LAGSTAT=1` ("busy with NMI on") on the native build, 2026-12-22, level 45 party:
 
-| Scenes | Frames | Late | Late with Native Pace |
+| Scenes | Frames | Late | Late with "Remove slowdown" |
 |---|---:|---:|---:|
-| 30 kinds of battle | 8,617 | 98 (1.1%) | 23 of 9,267 |
-| 4 long battles with random commands | 7,473 | 117 (1.6%) | 24 of 10,098 |
-| Walking the world map, with battles | 14,012 | 83 (0.6%) | 9 of 14,012 |
-| Half of all maps, one after the other | 14,270 | 2 | 0 of 14,268 |
+| 30 kinds of battle | 8,617 | 98 (1.1%) | 25 |
+| 4 long battles with random commands | 7,473 | 117 (1.6%) | 34 |
+| Walking the world map, with battles | 14,012 | 83 (0.6%) | 9 |
+| Half of all maps, one after the other | 14,270 | 2 | 0 |
 
 The frame driver is told where the main loop waits (`$C0:0DF0`-`$C0:0E0C`, in `src/game_rtl.c`), because that loop
 writes its slot counter `$39` on every pass and would otherwise look busy.
 
-## Native Pace: off, do not turn on yet
+## "Remove slowdown" (Native Pace), on by default
 
-snesrecomp's Native Pace removes most late frames, but at the start of some battles it crashes this game: a task that
-goes to sleep (`$C0:0E83`) while the clock is held runs the main loop inside itself until a safety limit, then
-returns to the wrong place. The log shows `[interp_cap] entry=$C00E83` and `[brk] ... $C3:6B31`. Reported to the
-toolkit on 2026-12-22. The battle counts in the last column come from runs that include such a crash, so they only
-show the direction. It has no player setting, so nobody can turn it on by accident.
+When the game is not done at the end of a frame, snesrecomp's Native Pace lets it finish without counting the time, so
+the picture and the sound never see the delay. 12 scenarios, 121,239 frames, with it on: all pass, 0 dispatch misses,
+no crash, 6 holds that ran to the limit of one frame, all in the loading pauses after power-on. Off gives the
+original's timing exactly. Because late frames are gone, things the game counts in frames, such as its random numbers,
+run differently from the original in the scenes that used to lag.
+
+Needs snesrecomp `09a39c17` or later: before it, a task going to sleep during such a pause crashed this game.
 
 ## Stutter: how long a frame takes to produce
 
