@@ -91,6 +91,8 @@ static const Option kOptions[OPT_COUNT] = {
         "GBA shows the faces of the Game Boy Advance version, read from your own GBA ROM or portrait patch above." },
     [OPT_GBA_COLORS] = { "GbaColors", "GBA COLORS", kColors, 2, 1, 4, Bof2RomEditRequest,
         "CORRECTED softens the colors, which were made for the dark GBA screen. A patch keeps its own colors." },
+    [OPT_BATTLE_UI] = { "BattleUi", "BATTLE SCREEN", kLook, 2, 0, 4, NULL,
+        "GBA draws the panels, windows and letters of the Game Boy Advance version in battle. Needs your GBA ROM." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];

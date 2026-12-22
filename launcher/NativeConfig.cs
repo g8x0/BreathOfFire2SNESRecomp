@@ -26,7 +26,7 @@ public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
     public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad";
-    public const string GbaPage = "GBA version", GbaRomId = "gba.rom", PatchId = "gba.patch", PortraitsId = "gba.portraits";
+    public const string GbaPage = "GBA version", GbaRomId = "gba.rom", PatchId = "gba.patch", PortraitsId = "gba.portraits", BattleUiId = "gba.battle";
 
     /// <summary>One key of config.ini and its row.</summary>
     private sealed record Field(string Section, string Key, OptionDefinition Option)
@@ -121,6 +121,9 @@ public static partial class NativeConfig
             "Without the ROM: GBA Portraits 1.2 by GoodLuckTrying, .ips or zip.")),
         Choice(PortraitsId, GbaPage, "Portraits", "Gameplay", "Portraits", "0",
             "GBA shows the faces of the Game Boy Advance version in the menus and shops. Needs one of the two files above.",
+            ("0", "SNES"), ("1", "GBA")),
+        Choice(BattleUiId, GbaPage, "Battle screen", "Gameplay", "BattleUi", "0",
+            "GBA draws battles with the panels, windows and letters of the Game Boy Advance version. Only the picture changes. Needs your GBA ROM.",
             ("0", "SNES"), ("1", "GBA")),
         Choice("gba.colors", GbaPage, "GBA colours", "Gameplay", "GbaColors", "1",
             "The pictures were made for the dark GBA screen and look glaring on yours. Corrected softens them. The patch keeps its own colours.",

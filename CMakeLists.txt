@@ -59,6 +59,7 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_menuinfo.c
     src/bof2_notes.c
     src/bof2_gba.c
+    src/bof2_gbaui.c
     src/bof2_bag.c
     src/bof2_wave.c
     src/bof2_widescreen.c

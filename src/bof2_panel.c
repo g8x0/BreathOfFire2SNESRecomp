@@ -19,7 +19,7 @@ Bof2Line g_bof2_line[224];
 static uint8 s_gain[224];   /* line brightness times "Reduce flashing", 0-255 */
 static int s_left, s_width;
 
-int Bof2PanelsWanted(void) { return Bof2EnemyHpWanted() || Bof2MenuInfoWanted(); }
+int Bof2PanelsWanted(void) { return Bof2EnemyHpWanted() || Bof2MenuInfoWanted() || Bof2GbaUiWanted(); }
 
 void Bof2PanelRecord(const Ppu *ppu, unsigned line, void *context)
 {
@@ -178,4 +178,5 @@ void Bof2PanelsDraw(void)
     for (int y = 0; y < 224; y++) s_gain[y] = (uint8)(g_bof2_line[y].bright * dim * 255 / 225);
     if (Bof2EnemyHpWanted()) Bof2EnemyHpDraw();
     if (Bof2MenuInfoWanted()) Bof2MenuInfoDraw();
+    if (Bof2GbaUiWanted()) Bof2GbaUiDraw();
 }

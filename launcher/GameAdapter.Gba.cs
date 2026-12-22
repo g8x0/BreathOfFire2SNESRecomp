@@ -90,6 +90,8 @@ public sealed partial class GameAdapter
         if (patch.Length > 0 && patch != Value(before, NativeConfig.PatchId) && GbaFiles.CheckPatch(patch) is { Good: false } badPatch) return "Portrait patch: " + badPatch.Message;
         if (Value(after, NativeConfig.PortraitsId) == "1" && Value(before, NativeConfig.PortraitsId) != "1" && !GbaFiles.CheckRom(rom).Good && !GbaFiles.CheckPatch(patch).Good)
             return "Portraits: choose your GBA ROM or the portrait patch first.";
+        if (Value(after, NativeConfig.BattleUiId) == "1" && Value(before, NativeConfig.BattleUiId) != "1" && !GbaFiles.CheckRom(rom).Good)
+            return "Battle screen: choose your GBA ROM first.";
         return null;
     }
 

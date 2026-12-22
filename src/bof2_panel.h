@@ -46,6 +46,8 @@ void Bof2Window(int x, int y, int w, int h);
 int Bof2MenuInfoWanted(void);
 void Bof2MenuInfoDraw(void);
 void Bof2MenuInfoTest(int member, unsigned item, char *out, size_t cap);
+int Bof2GbaUiWanted(void);
+void Bof2GbaUiDraw(void);
 int Bof2EnemyHpWanted(void);
 void Bof2EnemyHpDraw(void);
 int Bof2EnemyHpDrawn(void);          /* tests: a bit for each of the five enemies whose gauge the last picture has */

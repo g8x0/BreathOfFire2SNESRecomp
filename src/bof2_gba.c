@@ -106,6 +106,7 @@ static State LoadRom(const char *path)
         0xD9, 0x14, 0x76, 0x4E, 0x5D, 0xE3, 0xA3, 0x25, 0x6A, 0x93, 0x36, 0x6A, 0x59, 0x70, 0xA8, 0x21 };
     uint8 sha[32];
     uint32 size;
+    Bof2GbaUiLoad(NULL);
     if (!*path) return NOT_SET;
     uint8 *rom = ReadFile8(path, GBA_SIZE, &size);
     if (!rom) return MISSING;
@@ -119,6 +120,7 @@ static State LoadRom(const char *path)
         for (int f = 0; f < FACES; f++)
             for (int c = 0; c < 16; c++) s_palette[f][c] = W(rom + GBA_PALETTES + 32 * f + 2 * c) & 0x7FFF;
     }
+    Bof2GbaUiLoad(st == GOOD ? rom : NULL);
     free(rom);
     return st;
 }
