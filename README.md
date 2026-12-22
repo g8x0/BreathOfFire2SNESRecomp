@@ -80,6 +80,12 @@ can be changed in the Companion. More in [docs/CONTROLS.md](docs/CONTROLS.md).
   <img src="docs/images/field-menu.png" alt="The game's own menu with four party members" width="49%">
 </p>
 
+**Enemy HP** (in the next version), here in 32:9.
+
+<p align="center">
+  <img src="docs/images/enemy-hp-32x9.png" alt="A 32:9 battle with an HP bar and numbers under each enemy" width="98%">
+</p>
+
 ## Features
 
 You never have to edit a file. Every option is in the Companion, and nearly all of them are in the game too (Esc). The
@@ -129,6 +135,18 @@ game plays as the original until you turn something on; only a crash of the orig
 - **Breath of Fire II Companion:** checks your ROM, changes every setting, backs up saves, and updates the game with one
   button.
 
+### Battles and menus (in the next version)
+- **Enemy HP** as a bar, with or without numbers.
+- **Shops** show how each member's stats would change and how many of the item you own.
+- **Clearer descriptions** with the numbers behind items and spells, and a **bag** that keeps itself in order
+  ([docs/BATTLES_AND_MENUS.md](docs/BATTLES_AND_MENUS.md)).
+- **From your own Game Boy Advance copy:** its portraits and its battle screen ([docs/GBA.md](docs/GBA.md)).
+
+### Definitive Edition and party (in the next version)
+- **The hack's rules, numbers and names** as separate switches on the original game. The story keeps its original text.
+- **Shared experience,** and **changing the party** while you walk.
+- **Damage up to 9999, stats up to 999,** and playing on after the ending ([docs/DEFINITIVE.md](docs/DEFINITIVE.md)).
+
 ### Languages (in the next version)
 
 - **Translations from your own patch files:** Spanish, Brazilian Portuguese, German and a new English one. Add the
@@ -139,11 +157,8 @@ game plays as the original until you turn something on; only a crash of the orig
 
 Not in a release yet. Each of these is being built and will be added here, with pictures, when it works:
 
-- **Definitive Edition** balance and rules as switches, without a rewritten story
-- **Party:** shared experience, changing the party in the field, higher damage and stat limits
-- **Battles and menus:** enemy HP bars, equipment comparison, bag sorting, mouse control
-- **From your own Game Boy Advance ROM:** portraits and the battle screen
 - **Field Guide** with map and monsters, a shaman helper and a township guide
+- **Mouse control**
 - **Smooth motion** for 75 to 240 Hz screens, palette packs, lifetime stats and a speedrun timer
 - **Randomizer** and **Archipelago** multiworld
 

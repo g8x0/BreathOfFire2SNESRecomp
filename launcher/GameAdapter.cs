@@ -14,13 +14,22 @@ using Companion.Launcher.Updates;
 /// keybinds.ini (NativeConfig), retroachievements.token and saves\.
 /// </summary>
 public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics,
-    IMusicPackGame, IJukeboxGame, IGameTools
+    IMusicPackGame, IJukeboxGame, IGameTools, IGamePresets
 {
     public const string GameId = "breath-of-fire-2";
     public const string FolderId = "game.folder", RomId = "rom.path";
     public const string TokenFile = "retroachievements.token";
     public static readonly ProfileDescriptor Original = new("original", "USA", "original");
     private static readonly string[] LauncherKeys = { FolderId, RomId };
+
+    /// <summary>The whole Definitive page in one step. Every option of that page is in both sets.</summary>
+    public IReadOnlyList<OptionPreset> Presets { get; } = new[]
+    {
+        new OptionPreset("definitive-on", "Definitive: all on", "Turns on every option of the Definitive page. The story text stays the original's.",
+            NativeConfig.DefinitiveIds.ToDictionary(id => id, id => OptionValue.From(id == "de.share" ? "2" : "1"))),
+        new OptionPreset("definitive-off", "Definitive: all off", "Turns off every option of the Definitive page: the original rules and numbers.",
+            NativeConfig.DefinitiveIds.ToDictionary(id => id, _ => OptionValue.From("0"))),
+    };
 
     /// <summary>The game folder the launcher opened on.</summary>
     public string StartupFolder { get; }
@@ -317,7 +326,23 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
 
     // ---------------------------------------------------------------- controllers
 
-    private static readonly IReadOnlyList<InputActionDefinition> Actions = SnesRecompGamepadMap.SnesActions().ToArray();
+    private static readonly IReadOnlyList<InputActionDefinition> Actions = SnesRecompGamepadMap.SnesActions().Append(
+        new(PartyAction, "Change party", "This port", new[] { new PadBinding(PhysicalControl.LeftStickPress) }, MaximumBindings: 1)).ToArray();
+    /// <summary>The port's own button (src/bof2_party.c, config.ini [Controller] Action2Pad); it is never fed to the game.</summary>
+    private const string PartyAction = "bof2.party";
+
+    /// <summary>The host's pad code for one control (snesrecomp host_pad_binding.h): SDL button + 1, or 100 + 2 x axis (+1 positive).</summary>
+    public static int PadCode(PhysicalControl control) => control switch
+    {
+        < PhysicalControl.LeftTrigger => (int)control + 1,
+        PhysicalControl.LeftTrigger => 109, PhysicalControl.RightTrigger => 111,
+        PhysicalControl.LeftStickLeft => 100, PhysicalControl.LeftStickRight => 101, PhysicalControl.LeftStickUp => 102, PhysicalControl.LeftStickDown => 103,
+        PhysicalControl.RightStickLeft => 104, PhysicalControl.RightStickRight => 105, PhysicalControl.RightStickUp => 106, PhysicalControl.RightStickDown => 107,
+        _ => 0,
+    };
+    private static PhysicalControl? ControlOf(int code) =>
+        code <= 0 ? null : PhysicalControls.All.Cast<PhysicalControl?>().FirstOrDefault(control => PadCode(control!.Value) == code);
+
     public IReadOnlyList<InputActionDefinition> InputActions => Actions;
     public string ControllerConfigurationPath(ProfileDescriptor profile) => Path.Combine(DataRoot, GameId, "controllers.json");
     public IEnumerable<string> Sdl3SearchDirectories => Usable(StartupFolder) ? new[] { StartupFolder } : Array.Empty<string>();
@@ -337,6 +362,8 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
             if (document.Get("GamepadMap", "Controls") is { Length: > 0 } controls)
                 foreach (var (id, bindings) in SnesRecompGamepadMap.Read(NativeConfig.StripComment(controls), SnesRecompGamepadMap.SnesActionIds()))
                     configuration.DefaultProfile.Bindings[id] = bindings;
+            if (document.Get("Controller", NativeConfig.PartyPadSetting) is { } text && int.TryParse(NativeConfig.StripComment(text), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var code))
+                configuration.DefaultProfile.Bindings[PartyAction] = ControlOf(code) is { } control ? new() { new PadBinding(control).ToString() } : new();
             var index = configuration.Profiles.IndexOf(configuration.DefaultProfile);
             configuration.Profiles[index] = configuration.DefaultProfile with { LeftStick = configuration.DefaultProfile.LeftStick with { InnerDeadzone = Deadzone(document) } };
             return configuration;
@@ -369,6 +396,8 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         var profileToWrite = configuration.DefaultProfile;
         document.Set("GamepadMap", "Controls", SnesRecompGamepadMap.Write(profileToWrite, SnesRecompGamepadMap.SnesActionIds(), shoulderAsLb));
         document.Set("GamepadMap", "GamepadDeadzone", SnesRecompGamepadMap.Deadzone(profileToWrite).ToString(CultureInfo.InvariantCulture));
+        // One control; -1 is the host's "cleared" (0 would give the game's default back).
+        document.Set("Controller", NativeConfig.PartyPadSetting, (profileToWrite.BindingsFor(PartyAction).FirstOrDefault() is { Modifier: null } binding && PadCode(binding.Control) is > 0 and var pad ? pad : -1).ToString(CultureInfo.InvariantCulture));
         // DeadzoneP1 overrides GamepadDeadzone, so it must say the same thing.
         document.Set("Controller", "DeadzoneP1", ((int)Math.Round(Math.Clamp(profileToWrite.LeftStick.InnerDeadzone, 0, 0.9) * 100)).ToString(CultureInfo.InvariantCulture));
         store.Write(document.ToBytes(), revision);

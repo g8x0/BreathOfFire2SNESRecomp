@@ -25,7 +25,8 @@ uint32 Bof2RewardsTotal(CpuState *cpu, uint32 pc24)
     if (exp > EXP_TOP) exp = EXP_TOP;
     for (int i = 0; i < 2; i++) ram[ZENNY + i] = (uint8)(zenny >> 8 * i);
     for (int i = 0; i < 3; i++) ram[EXP + i] = (uint8)(exp >> 8 * i);
+    Bof2ShareStart(ram);
     return 0;
 }
 
-void Bof2RewardsApply(void) { Bof2Arm(HOOK, g_bof2_opt[OPT_EXP] || g_bof2_opt[OPT_ZENNY]); }
+void Bof2RewardsApply(void) { Bof2Arm(HOOK, g_bof2_opt[OPT_EXP] || g_bof2_opt[OPT_ZENNY] || g_bof2_opt[OPT_SHARE]); }

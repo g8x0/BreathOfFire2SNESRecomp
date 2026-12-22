@@ -280,3 +280,19 @@ function travel(x, y)
   end
   fail("travel to " .. x .. "," .. y)
 end
+-- From map 4C (late45) onto the world map in front of the rain cave: the door's destination is changed while it loads.
+function to_world()
+  local wx, wy
+  for _, d in ipairs(doors(0)) do if d.to == 0x20 then wx, wy = d.x, d.y + 1 end end
+  walk(function(x, y) return x == 19 and y == 31 end, "door")
+  while map() == 0x4C do joypad.set({ Down = true }, 1) emu.frameadvance() end
+  mainmemory.write_u16_le(0x5030, 0) mainmemory.write_u16_le(A_MAP, 0)
+  wait_until(free, 600, "world map")
+  for k = 0, 4 do
+    local a = k < 4 and 0x1000 + 0xA0 * k or 0x12C0
+    mainmemory.write_u16_le(a + 6, wx * 16 + 8) mainmemory.write_u16_le(a + 9, wy * 16 + 12)
+    mainmemory.write_u8(a + 0xB, wx) mainmemory.write_u8(a + 0xC, wy)
+  end
+  frames(100) press("X", 4, 200) press("B", 4, 60) wait_until(free, 600, "field") frames(70)
+  check("on the world map", map() == 0 and rd8(A_X) == wx and rd8(A_Y) == wy)
+end

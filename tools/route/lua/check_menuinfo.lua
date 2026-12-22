@@ -22,18 +22,18 @@ for i = 0, 8 do
   local a = 0x51E0 + 64 * i
   local id = rd8(a + 6)
   if rd16(0x5540 + 16 * id) + rd16(0x5542 + 16 * id) > 0 then united = united + 1 end
-  if not same(game_stats(a), numbers(game.command("stats", i .. " 0"))) then wrong[#wrong + 1] = i end
+  if not same(game_stats(a), numbers(game.command("shopstats", i .. " 0"))) then wrong[#wrong + 1] = i end
 end
 check("stats of all nine members", #wrong == 0, table.concat(wrong, ","))
 check("some of them are united", united >= 1, united)
 
 -- 2. A sword and an armour, put on in the game's own menu.
 bag{ { 0x7D, 0x11 }, { 0xCC, 0x21 } }
-local sword = numbers(game.command("stats", "0 7D"))
+local sword = numbers(game.command("shopstats", "0 7D"))
 press("X", 3, 150) press("Down", 3, 60) press("Down", 3, 60) press("A", 3, 90) press("A", 3, 90)
 press("A", 3, 90) press("A", 3, 90)
 check("sword put on", rd8(0x51E0 + 0x16) == 0x7D and same(game_stats(0x51E0), sword, 6), table.concat(sword, " "))
-local armour = numbers(game.command("stats", "0 CC"))
+local armour = numbers(game.command("shopstats", "0 CC"))
 press("Down", 3, 60) press("A", 3, 90) press("A", 3, 90)
 check("armour put on", rd8(0x51E0 + 0x1A) == 0xCC and same(game_stats(0x51E0), armour, 6), table.concat(armour, " "))
 leave()

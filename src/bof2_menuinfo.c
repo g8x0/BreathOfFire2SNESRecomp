@@ -34,21 +34,22 @@ static int Cap(int v, int most) { return v > most ? most : v; }
 
 static void Work(const uint8 *m, const uint8 worn[6], int out[STATS])
 {
+    const int top = g_bof2_opt[OPT_UNCAP_STATS] ? 999 : 511;
     const uint8 *rom = g_snes->cart->rom, *united = g_ram + UNITED + (m[6] == 8 ? 0 : 16 * m[6]);
     const int plus[STATS] = { united[0] | united[1] << 8, united[2] | united[3] << 8, united[4] | united[5] << 8,
                               united[6] | united[7] << 8, united[8] | united[9] << 8 };
     int s[STATS] = { m[0x11], m[0x12], m[0x13] | m[0x14] << 8, m[0x2C], m[0x2D] }, weight = 0;
     for (int b = 0; b < BONUSES; b++) for (int k = 0; k < 6; k++)
         if (worn[k] && worn[k] == rom[BONUS_ID + b])
-            for (int i = 0; i < STATS; i++) s[i] = Cap(s[i] + rom[BONUS + 5 * b + i], i < WIS ? 511 : 255);
-    if (worn[0]) s[OFF] = Cap(s[OFF] + Item(worn[0])[14], 511);
-    s[OFF] = Cap(s[OFF] + plus[OFF], 511);
+            for (int i = 0; i < STATS; i++) s[i] = Cap(s[i] + rom[BONUS + 5 * b + i], i < WIS ? top : 255);
+    if (worn[0]) s[OFF] = Cap(s[OFF] + Item(worn[0])[14], top);
+    s[OFF] = Cap(s[OFF] + plus[OFF], top);
     for (int k = 1; k < 4; k++) if (worn[k]) {
-        s[DEF] = Cap(s[DEF] + Item(worn[k])[14], 511);
+        s[DEF] = Cap(s[DEF] + Item(worn[k])[14], top);
         weight = Cap(weight + (Item(worn[k])[15] & 0x3F), 255);
     }
-    s[DEF] = Cap(s[DEF] + plus[DEF], 511);
-    s[VIG] = Cap(s[VIG] + plus[VIG], 511) - weight;
+    s[DEF] = Cap(s[DEF] + plus[DEF], top);
+    s[VIG] = Cap(s[VIG] + plus[VIG], top) - weight;
     if (s[VIG] < 0) s[VIG] = 0;
     s[WIS] = Cap(s[WIS] + plus[WIS], 255);
     if (g_bof2_opt[OPT_SHAMAN_LUCK]) s[LUCK] = Cap(s[LUCK] + plus[LUCK], 255);

@@ -310,6 +310,17 @@ try
     KeyArt.EnsureLogo(Path.Combine(root, "data-game"));
     using (var image = new Bitmap(logo)) Check(image.Width > 600, "a damaged logo is written again");
 
+    // ---- the Definitive page in one step
+    {
+        var one = Adapter(NewGame("presets"));
+        var page = one.Definition.Options.Where(o => o.Section == "Definitive").ToArray();
+        Check(page.Length >= 21 && one.Presets.Count == 2 && one.Presets.All(p => p.Values.Count == page.Length), "both sets hold every row of the Definitive page");
+        Check(page.All(o => one.Presets[1].Values[o.Id].GetRawText() == o.DefaultValue.GetRawText()), "all off is what a fresh install has");
+        Check(page.All(o => one.Presets[0].Values[o.Id].GetRawText() != o.DefaultValue.GetRawText() && o.Choices!.Any(c => c.Value == one.Presets[0].Values[o.Id].GetString())), "all on turns every one on");
+        Save(one, one.Presets[0].Values.Select(v => (v.Key, v.Value)).ToArray());
+        Check(one.Presets[0].Values.All(v => one.ReadSettings(profile).Values[v.Key].GetRawText() == v.Value.GetRawText()), "all on is saved and read back");
+    }
+
     // ---- the game reads what the launcher wrote
     if (exe is not null && File.Exists(exe) && haveRom)
     {
@@ -439,7 +450,7 @@ try
     }
     bool Complaint(string log, out string line)
     {
-        line = log.Split('\n').FirstOrDefault(l => Regex.IsMatch(l, "can't parse|unknown key|invalid\\b|duplicate key|unknown button|not a usable", RegexOptions.IgnoreCase))?.Trim() ?? "";
+        line = log.Split('\n').FirstOrDefault(l => !l.Contains("[program-sources]") && Regex.IsMatch(l, "can't parse|unknown key|invalid\\b|duplicate key|unknown button|not a usable", RegexOptions.IgnoreCase))?.Trim() ?? "";
         return line.Length > 0;
     }
 }

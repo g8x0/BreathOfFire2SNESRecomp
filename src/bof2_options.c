@@ -35,6 +35,8 @@ static const char *const kOnOff[] = { "OFF", "ON" };
 static const char *const kEnemyHp[] = { "OFF", "BARS", "BARS + NUMBERS" };
 static const char *const kLook[] = { "SNES", "GBA" };
 static const char *const kColors[] = { "AS ON THE GBA", "CORRECTED" };
+static const char *const kShare[] = { "OFF", "HALF", "FULL", "EQUAL" };
+static const char *const kParty[] = { "OFF", "BUTTON", "BUTTON AND START" };
 static const char *const kConfirm[] = { "B (NINTENDO)", "A (XBOX)" };
 
 /* Native Pace: a late frame gets the time it needs, uncounted. Only in battle: a shop's Sell list counts on one late
@@ -95,6 +97,54 @@ static const Option kOptions[OPT_COUNT] = {
         "CORRECTED softens the colors, which were made for the dark GBA screen. A patch keeps its own colors." },
     [OPT_BATTLE_UI] = { "BattleUi", "BATTLE SCREEN", kLook, 2, 0, 4, NULL,
         "GBA draws the panels, windows and letters of the Game Boy Advance version in battle. Needs your GBA ROM." },
+    [OPT_SHARE] = { "SharedExp", "SHARED EXPERIENCE", kShare, 4, 0, 5, Bof2ShareApply,
+        "Members who stay out of the fight learn too. EQUAL also lifts everyone to the most experience anyone has." },
+    [OPT_PARTY] = { "PartyChange", "CHANGE PARTY", kParty, 3, 0, 5, Bof2PartyApply,
+        "Opens the party screen while you walk: L3 or E, or Start as well. Not where the story needs certain members." },
+    [OPT_UNCAP_DAMAGE] = { "UncapDamage", "UNCAPPED DAMAGE", kOnOff, 2, 0, 5, Bof2UncapApply,
+        "A hit can do up to 9999 instead of 999." },
+    [OPT_UNCAP_STATS] = { "UncapStats", "UNCAPPED STATS", kOnOff, 2, 0, 5, Bof2UncapApply,
+        "Attack, defence, agility and AP of your members go up to 999 instead of 511." },
+    /* The Definitive Edition's numbers (bof2_balance.c) */
+    [OPT_DE_ENEMIES] = { "DeEnemies", "ENEMIES", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Some enemies are weaker, others stronger, and several have a different weakness." },
+    [OPT_DE_ITEMS] = { "DeItems", "ITEMS AND GEAR", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "New prices, strengths and elements. Two swords hit twice. Three new items." },
+    [OPT_DE_SPELLS] = { "DeSpells", "SPELLS", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Attack spells hit harder. Dragons cost a fixed amount of AP instead of all of it." },
+    [OPT_DE_LEARN] = { "DeLearn", "SPELL LEARNING", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Members learn some spells at other levels. Nina gets Warp and Jean gets Exit." },
+    [OPT_DE_START] = { "DeStart", "STARTING STATS", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Members join with other stats and gear. Only for those who have not joined yet." },
+    [OPT_DE_LEVELS] = { "DeLevels", "LEVELS", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Levels need less experience and give steadier stats. Enemies leave twice as much." },
+    [OPT_DE_DROPS] = { "DeDrops", "TREASURE FROM ENEMIES", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Some enemies leave other items, or leave them more often." },
+    [OPT_DE_SHOPS] = { "DeShops", "SHOPS", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "One shop sells another helmet." },
+    /* and its rules (bof2_balance.c, bof2_definitive.c) */
+    [OPT_DE_WISDOM] = { "DeWisdom", "SPELLS HURT FOES MORE", kOnOff, 2, 0, 5, Bof2DefinitiveApply,
+        "Wisdom no longer shields enemies: spells do about a quarter more than their base to them." },
+    [OPT_DE_STATUS] = { "DeStatus", "STATUS SPELLS HIT MORE", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Sleep, silence and the like work more often. Holy light never misses the undead." },
+    [OPT_DE_ELEMENTS] = { "DeElements", "ELEMENT GUARDS ADD UP", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Each piece of gear against an element takes more off. Three stop it." },
+    [OPT_DE_GEAR] = { "DeGear", "STRONGER GEAR EFFECTS", kOnOff, 2, 0, 5, Bof2DefinitiveApply,
+        "DreamBR halves AP costs, some gear stops instant death, and healing gear and Spar regain HP on each step." },
+    [OPT_DE_SKILLS] = { "DeSkills", "BETTER SKILLS", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Wake, Nature and Will succeed more often." },
+    [OPT_DE_FUSION] = { "DeFusion", "FUSION LASTS", kOnOff, 2, 0, 5, Bof2DefinitiveApply,
+        "Shamans stay united at low HP. Only a knockout parts them." },
+    [OPT_DE_SMOKE] = { "DeSmoke", "SMOKE STOPS BATTLES", kOnOff, 2, 0, 5, Bof2DefinitiveApply,
+        "The Smoke spell and item keep all random battles away for 128 steps." },
+    [OPT_DE_WARP] = { "DeWarp", "WARP TO DOLOGANY", kOnOff, 2, 0, 5, Bof2DefinitiveApply,
+        "Dologany is on the Warp list once you have been there." },
+    [OPT_DE_BOOMBADA] = { "DeBoombada", "EASIER BOOMBADA", kOnOff, 2, 0, 5, Bof2DefinitiveApply,
+        "Twenty lessons are enough to learn the spell." },
+    [OPT_DE_NAMES] = { "DeNames", "DEFINITIVE NAMES", kOnOff, 2, 0, 5, Bof2BalanceApply,
+        "Items, gear and monsters. The story text keeps the old names." },
+    [OPT_DE_ENDING] = { "DeEnding", "PLAY ON AFTER THE END", kOnOff, 2, 0, 5, NULL,
+        "When the ending is over, a button takes you back to the world, with Infinity's strength for Ryu." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];         /* in effect */
@@ -184,6 +234,23 @@ static void ReadTestOptions(void)
 }
 #endif
 
+/* The first row of the Definitive page: all of its rows at once. */
+enum { DEFINITIVE = 5, MIXED = 2 };
+static int AllGet(void *ud)
+{
+    int on = 0, off = 0;
+    (void)ud;
+    for (int i = 0; i < OPT_COUNT; i++) if (kOptions[i].page == DEFINITIVE) g_bof2_opt[i] ? on++ : off++;
+    return !on ? 0 : off ? MIXED : 1;
+}
+static void AllSet(void *ud, int v)
+{
+    const int on = v == 1 || (v == MIXED && AllGet(ud) == 0);   /* MIXED is only shown; going back from OFF is ON */
+    for (int i = 0; i < OPT_COUNT; i++)
+        if (kOptions[i].page == DEFINITIVE && (g_bof2_opt[i] != 0) != on)
+            OnSet((void *)(intptr_t)i, on ? i == OPT_SHARE ? 2 : 1 : 0);
+}
+
 void Bof2OptionsOnMachineReady(void)
 {
     for (int i = 0; i < OPT_COUNT; i++) Use(i);
@@ -193,14 +260,15 @@ void Bof2OptionsOnMachineReady(void)
     for (int i = 0; i < OPT_COUNT; i++)
         if (kOptions[i].apply) kOptions[i].apply();
 
-    enum { PAGES = 5 };
-    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES", "BATTLES AND MENUS", "GBA VERSION" };
+    enum { PAGES = 6 };
+    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES", "BATTLES AND MENUS", "GBA VERSION", "DEFINITIVE" };
     static const char *const kPageHelp[PAGES] = {
         "Text speed, running, confirm button, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still.",
         "Slowdown, crashes and bugs of the original game.",
         "Enemy HP and extra notes in the menus.",
-        "Pictures from your own copy of the Game Boy Advance version." };
+        "Pictures from your own copy of the Game Boy Advance version.",
+        "Rules and balance from the Definitive Edition, and changing the party on the way." };
     const int before = snes_settings_menu_count();
     int wanted = 1;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });
@@ -212,6 +280,12 @@ void Bof2OptionsOnMachineReady(void)
                                                    .help = kPageHelp[p] });
         wanted++;
         if (p == 4) wanted += Bof2GbaRows(page);
+        if (p == DEFINITIVE) {
+            static const char *const kAll[] = { "OFF", "ON", "MIXED" };
+            snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = "ALL OF THIS PAGE", .choices = kAll,
+                .count = 3, .get = AllGet, .set = AllSet, .help = "Turns every option below on or off together.", .page = page });
+            wanted++;
+        }
         for (int i = 0; i < OPT_COUNT; i++) {
             if (kOptions[i].page != p) continue;
             snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = kOptions[i].label,

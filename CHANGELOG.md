@@ -9,6 +9,12 @@
 - Jukebox with all 47 songs, in the Companion and in the Esc menu.
 - Dialogue, shop talk and battle messages read aloud by a Windows voice, and large captions.
 - Fast-forward keeps the music at its normal speed. You can also have it sped up or muted.
+- A Definitive page: rules, numbers and names of the Definitive Edition hack as switches on the original game, shared
+  experience, changing the party while you walk, damage up to 9999, and playing on after the ending (docs/DEFINITIVE.md).
+- Enemy HP on the battle screen, as a bar or with numbers.
+- Shops show what a piece of gear changes and how many you own. Item and spell descriptions give numbers, and the bag
+  can keep itself in order.
+- From your own Game Boy Advance version: its portraits, and its battle windows and enemy names.
 - Translations from your own patch file: Spanish, Brazilian Portuguese, German and a new English one. Each keeps its own
   saves.
 - Loading an old save state no longer replaces newer saves made at a Dragon God statue.

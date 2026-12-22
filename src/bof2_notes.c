@@ -102,9 +102,11 @@ static void Items(uint8 *rom)
     }
     /* Sudden death: the chance in $C2:46DB is halved for $41 and half as much again for $42. $C2:58B1 never lets it
      * hit the wearer of $4B, and $C2:5C91 never turns that one into a zombie. */
-    ItemLine(rom, 0x41, "Halves sudden death");
+    const int de = g_bof2_opt[OPT_DE_GEAR];    /* these three do something else then (bof2_definitive.c) */
+    ItemLine(rom, 0x41, de ? "No sudden death" : "Halves sudden death");
     ItemLine(rom, 0x42, "Sudden death more likely");
-    ItemLine(rom, 0x4B, "No sudden death, no zombie");
+    ItemLine(rom, 0x4B, de ? "Halves spells of an element" : "No sudden death, no zombie");
+    if (de) ItemLine(rom, 0x50, "Halves AP costs");
 }
 
 static void Fill(uint8 *rom, uint32 size)

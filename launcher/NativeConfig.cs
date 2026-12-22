@@ -18,7 +18,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 /// validation, a fresh config.ini and the tests all go through the table.
 ///
 /// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen ([Widescreen] Enabled
-/// decides) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1-3, SaveStateMenuPad
+/// decides) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1 and Action3, SaveStateMenuPad
 /// and LauncherGesture, [KeyMap] OpenLauncher, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
@@ -51,6 +51,9 @@ public static partial class NativeConfig
         new("KeyMap", key, OptionDefinition.KeyBinding(id, "Hotkeys", label, fallback, help + " Click, then press the key or key combination.", chords: true));
 
     private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).Append(("8", "16x")).ToArray();
+
+    /// <summary>Every row of the Definitive page.</summary>
+    public static IEnumerable<string> DefinitiveIds => Fields.Where(f => f.Option.Section == "Definitive").Select(f => f.Option.Id);
 
     private static readonly Field[] Fields =
     {
@@ -128,6 +131,56 @@ public static partial class NativeConfig
         Choice("gba.colors", GbaPage, "GBA colours", "Gameplay", "GbaColors", "1",
             "The pictures were made for the dark GBA screen and look glaring on yours. Corrected softens them. The patch keeps its own colours.",
             ("1", "Corrected"), ("0", "As on the GBA")),
+
+        // ---- Definitive: rules and balance from the Definitive Edition, each its own switch (docs/DEFINITIVE.md)
+        Choice("de.party", "Definitive", "Change party", "Gameplay", "PartyChange", "0",
+            "Opens the game's own party screen while you walk, almost anywhere. The button is your own, not the game's: L3 (the left stick, pressed) on a controller and E on the keyboard. Change it under Controllers and Keyboard. Start does nothing while you walk in the original, so it can open the screen too. B leaves without a change. It stays closed until you have a home in Township and five members, and where the story needs certain members.",
+            ("0", "Off"), ("1", "Button"), ("2", "Button and Start")),
+        Choice("de.share", "Definitive", "Shared experience", "Gameplay", "SharedExp", "0",
+            "Members who stay out of the fight learn too. Half and Full give each of them that share of the battle's experience, and the fighters keep all of theirs. Equal gives everyone the full amount and first lifts everybody to the most experience anyone has. Members who are knocked out get nothing. Only fighters announce new levels.",
+            ("0", "Off"), ("1", "Half"), ("2", "Full"), ("3", "Equal")),
+        Choice("de.uncap_damage", "Definitive", "Uncapped damage", "Gameplay", "UncapDamage", "0",
+            "A hit can do up to 9999 instead of 999, and the number shows four digits.", ("0", "Off"), ("1", "On")),
+        Choice("de.uncap_stats", "Definitive", "Uncapped stats", "Gameplay", "UncapStats", "0",
+            "Attack, defence, agility and AP of your members go up to 999 instead of 511. Wisdom and luck stay at 255 at most, and enemies keep the old limit. Turning it off again cuts what is above 511.", ("0", "Off"), ("1", "On")),
+        Choice("de.enemies", "Definitive", "Enemies", "Gameplay", "DeEnemies", "0",
+            "Definitive numbers for HP, attack, defence, agility, wisdom, experience and zenny of enemies, their weaknesses, and how strong their own attacks are.", ("0", "Off"), ("1", "On")),
+        Choice("de.items", "Definitive", "Items and gear", "Gameplay", "DeItems", "0",
+            "Definitive strengths, prices, wearers and effects of weapons, armour and items. Three new items come with it: an apple, a sword of the Goo King and the weapon Ouroboros. Turning it off leaves items you own in your bag, with the original numbers.", ("0", "Off"), ("1", "On")),
+        Choice("de.spells", "Definitive", "Spells", "Gameplay", "DeSpells", "0",
+            "Definitive strength, AP cost and element of spells. Dragons cost a fixed amount of AP instead of all of it.", ("0", "Off"), ("1", "On")),
+        Choice("de.learn", "Definitive", "Spell learning", "Gameplay", "DeLearn", "0",
+            "Who learns which spell at which level, as in the Definitive Edition: Nina gets Warp and Jean gets Exit. Spells already learned stay.", ("0", "Off"), ("1", "On")),
+        Choice("de.start", "Definitive", "Starting members", "Gameplay", "DeStart", "0",
+            "Members who join from now on start with the Definitive stats and gear. Those who already joined do not change.", ("0", "Off"), ("1", "On")),
+        Choice("de.levels", "Definitive", "Experience and level gains", "Gameplay", "DeLevels", "0",
+            "Definitive experience for each level, and what each level gives. Levels already reached stay as they are, and progress to the next level is carried over both ways.", ("0", "Off"), ("1", "On")),
+        Choice("de.drops", "Definitive", "Item drops", "Gameplay", "DeDrops", "0",
+            "What enemies leave behind, and how often.", ("0", "Off"), ("1", "On")),
+        Choice("de.shops", "Definitive", "Shop goods", "Gameplay", "DeShops", "0",
+            "One shop sells another helmet.", ("0", "Off"), ("1", "On")),
+        Choice("de.wisdom", "Definitive", "Spells hurt enemies more", "Gameplay", "DeWisdom", "0",
+            "Wisdom no longer shields enemies: every spell does about 124% of its base damage to them, instead of 88 to 116%. Your members keep the protection of their own wisdom.", ("0", "Off"), ("1", "On")),
+        Choice("de.status", "Definitive", "Status spells hit more", "Gameplay", "DeStatus", "0",
+            "Sleep, silence and the like work more often, for you and for enemies. Holy light never misses the undead.", ("0", "Off"), ("1", "On")),
+        Choice("de.elements", "Definitive", "Element guards add up", "Gameplay", "DeElements", "0",
+            "Each piece of gear against an element takes more off a hit: half with one, a quarter with two, nothing gets through three.", ("0", "Off"), ("1", "On")),
+        Choice("de.gear", "Definitive", "Stronger gear effects", "Gameplay", "DeGear", "0",
+            "DreamBR halves AP costs. DmndBR and KingHT stop instant death. LifeBR halves elemental spells, and with SacredSH and SilverHT halves the chance of status spells. LoveBR, LifeBR and life armour each give back 1 HP a step, and Spar regains 1 HP a step.", ("0", "Off"), ("1", "On")),
+        Choice("de.skills", "Definitive", "Better skills", "Gameplay", "DeSkills", "0",
+            "Wake, Nature and Will succeed more often.", ("0", "Off"), ("1", "On")),
+        Choice("de.fusion", "Definitive", "Fusion lasts", "Gameplay", "DeFusion", "0",
+            "A member united with shamans stays so at low HP. Only a knockout parts them.", ("0", "Off"), ("1", "On")),
+        Choice("de.smoke", "Definitive", "Smoke stops battles", "Gameplay", "DeSmoke", "0",
+            "The Smoke spell and item keep all random battles away for 128 steps. In the original they only make them rarer, for 64.", ("0", "Off"), ("1", "On")),
+        Choice("de.warp", "Definitive", "Warp to Dologany", "Gameplay", "DeWarp", "0",
+            "Dologany is on the Warp list once you have been there.", ("0", "Off"), ("1", "On")),
+        Choice("de.boombada", "Definitive", "Easier Boombada", "Gameplay", "DeBoombada", "0",
+            "Twenty lessons are enough to learn the spell. In the original it takes luck as well.", ("0", "Off"), ("1", "On")),
+        Choice("de.names", "Definitive", "Definitive names", "Gameplay", "DeNames", "0",
+            "Items, gear and monsters have the names of the Definitive Edition, shortened to the eight letters that fit the original's windows. The story text keeps the old names, and so do people in it.", ("0", "Off"), ("1", "On")),
+        Choice("de.ending", "Definitive", "Play on after the ending", "Gameplay", "DeEnding", "0",
+            "When the last picture of the ending stands still, any button takes the party back to the world, before the last battle. Ryu keeps the strength of Infinity: 300 attack, 250 defence, 150 agility and 100 wisdom more. Save as usual. In the original the game stops at that picture.", ("0", "Off"), ("1", "On")),
 
         // ---- Language (src/bof2_lang.c, docs/LANGUAGES.md)
         Choice(LanguageId, "Language", "Language", "Language", "Language", Translations.English,
@@ -313,6 +366,36 @@ public static partial class NativeConfig
     private static readonly OptionDefinition[] PadKeyOptions = PadKeys.Select(k =>
         OptionDefinition.KeyBinding("pad." + k.Key, "Keyboard", k.Label, k.Fallback, "The key for the SNES " + k.Label + " button. Click, then press a key.")).ToArray();
 
+    /// <summary>config.ini [Controller] Action2Key: the port's own Change party button (src/bof2_party.c), an SDL scancode.
+    /// The game gives a missing key its default (E); 0 is no key.</summary>
+    public const string PartyKeyId = "party.key", PartyKeySetting = "Action2Key", PartyPadSetting = "Action2Pad";
+    private static readonly OptionDefinition PartyKey = OptionDefinition.KeyBinding(PartyKeyId, "Keyboard", "Change party", "E",
+        "Opens the party screen while you walk, when Change party is on (Definitive page). It is the port's own button, not one of the SNES pad's. Click, then press a key.");
+
+    /// <summary>SDL scancodes of the key names the launcher writes (SDL_scancode.h).</summary>
+    private static readonly Dictionary<string, int> Scancodes = BuildScancodes();
+    private static Dictionary<string, int> BuildScancodes()
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var c = 'A'; c <= 'Z'; c++) map[c.ToString()] = 4 + (c - 'A');
+        for (var c = '1'; c <= '9'; c++) map[c.ToString()] = 30 + (c - '1');
+        map["0"] = 39;
+        string[] run = { "Return", "Escape", "Backspace", "Tab", "Space", "-", "=", "[", "]", "\\", "#", ";", "'", "`", ",", ".", "/", "CapsLock" };
+        for (var i = 0; i < run.Length; i++) map[run[i]] = 40 + i;
+        for (var i = 1; i <= 12; i++) map["F" + i] = 57 + i;
+        string[] nav = { "PrintScreen", "ScrollLock", "Pause", "Insert", "Home", "PageUp", "Delete", "End", "PageDown", "Right", "Left", "Down", "Up", "Numlock",
+            "Keypad /", "Keypad *", "Keypad -", "Keypad +", "Keypad Enter", "Keypad 1", "Keypad 2", "Keypad 3", "Keypad 4", "Keypad 5", "Keypad 6",
+            "Keypad 7", "Keypad 8", "Keypad 9", "Keypad 0", "Keypad ." };
+        for (var i = 0; i < nav.Length; i++) map[nav[i]] = 70 + i;
+        map["Application"] = 101; map["Keypad ="] = 103; map["Menu"] = 118;
+        for (var i = 13; i <= 24; i++) map["F" + i] = 104 + (i - 13);
+        string[] mods = { "Left Ctrl", "Left Shift", "Left Alt", "Left GUI", "Right Ctrl", "Right Shift", "Right Alt", "Right GUI" };
+        for (var i = 0; i < mods.Length; i++) map[mods[i]] = 224 + i;
+        return map;
+    }
+    private static int ScancodeOf(string name) => Scancodes.TryGetValue(name, out var code) ? code : 0;
+    private static string? KeyNameOf(int scancode) => scancode <= 0 ? KeyNames.None : Scancodes.FirstOrDefault(pair => pair.Value == scancode).Key;
+
     // ---------------------------------------------------------------- the rows for one game folder
 
     /// <summary>Every row, in page order. The folder decides three things: the shaders beside the game, the controllers
@@ -338,7 +421,7 @@ public static partial class NativeConfig
             return option;
         }).ToList();
         // Keyboard before Hotkeys, save states after them.
-        rows.InsertRange(rows.FindIndex(o => o.Section == "Hotkeys"), PadKeyOptions);
+        rows.InsertRange(rows.FindIndex(o => o.Section == "Hotkeys"), PadKeyOptions.Append(PartyKey));
         rows.InsertRange(rows.FindLastIndex(o => o.Section == "Hotkeys") + 1, LoadSlots.Concat(SaveSlots));
         return rows;
     }
@@ -394,6 +477,8 @@ public static partial class NativeConfig
         }
         ReadSlots(document, "Load", LoadSlots, values);
         ReadSlots(document, "Save", SaveSlots, values);
+        values[PartyKeyId] = document?.Get("Controller", PartyKeySetting) is { } party && int.TryParse(StripComment(party), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var code)
+            && KeyNameOf(code) is { } keyName ? OptionValue.From(keyName) : PartyKey.DefaultValue.Clone();
         var (pad, padRevision) = new NativeFileStore(Path.Combine(gameFolder, KeybindsFile)).ReadIni();
         for (var i = 0; i < PadKeys.Length; i++)
             values[PadKeyOptions[i].Id] = pad?.Get("player1", PadKeys[i].Key) is { } raw && KeyNames.Normalize(StripComment(raw), false) is { } key
@@ -435,7 +520,8 @@ public static partial class NativeConfig
         var changed = Fields.Where(field => Changed(field.Option.Id)).ToList();
         var loadChanged = LoadSlots.Any(slot => Changed(slot.Id));
         var saveChanged = SaveSlots.Any(slot => Changed(slot.Id));
-        if (changed.Count > 0 || loadChanged || saveChanged)
+        var partyChanged = Changed(PartyKeyId);
+        if (changed.Count > 0 || loadChanged || saveChanged || partyChanged)
         {
             var store = new NativeFileStore(Path.Combine(gameFolder, ConfigFile));
             var (bytes, revision) = store.Read();
@@ -443,6 +529,7 @@ public static partial class NativeConfig
             foreach (var field in changed) Write(document, field, after[field.Option.Id]);
             if (loadChanged) WriteSlots(document, "Load", LoadSlots, after);
             if (saveChanged) WriteSlots(document, "Save", SaveSlots, after);
+            if (partyChanged) document.Set("Controller", PartyKeySetting, ScancodeOf(after[PartyKeyId].GetString()!).ToString(CultureInfo.InvariantCulture));
             edits.Add(new(store.FilePath, bytes, revision, document.ToBytes()));
         }
         if (PadKeyOptions.Any(option => Changed(option.Id)))
