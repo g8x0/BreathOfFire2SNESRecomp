@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Companion.Launcher.Core;
 using Companion.Launcher.Input;
+using Companion.Launcher.Music;
 using Companion.Launcher.RetroAchievements;
 using Companion.Launcher.Updates;
 
@@ -253,6 +254,81 @@ try
         Check(after.Contains("Autosave"), "config.ini is still there after the run");
     }
     else skipped.Add("settings read by the game (set BOF2_EXE to the built game and BOF2_ROM)");
+
+    // ---- music packs: made-up silent tracks under the names packs use (docs/MUSIC.md)
+    byte[] Silent() { var t = new byte[8 + 44100 * 4]; "MSU1"u8.CopyTo(t); return t; }
+    string Pack(string name, params string[] files)
+    {
+        var folder = Path.Combine(root, name);
+        foreach (var file in files)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(folder, file))!);
+            File.WriteAllBytes(Path.Combine(folder, file), file.EndsWith(".pcm") ? Silent() : new byte[] { 1 });
+        }
+        return folder;
+    }
+    var musicGame = NewGame("music-game");
+    var musicAdapter = Adapter(musicGame);
+    var musicFolder = musicAdapter.MusicDirectory(profile);
+    Check(musicAdapter.Tracks.Count == 47 && MusicPackImporter.Read(musicAdapter, profile).Summary(47).Contains("original music"), "47 tracks, no pack at first");
+    // The known pack's own layout: every track, extras the game never asks for, a subfolder with an alternate.
+    var full = Pack("Known pack", Enumerable.Range(1, 47).Select(n => $"bof2_msu-{n}.pcm").Concat(new[] { "bof2_msu-100.pcm", "bof2_msu-102.pcm", "Extra/bof2_msu-101.pcm", "bof2_msu.msu", "bof2_msu.ips" }).ToArray());
+    var zipped = Path.Combine(root, "pack.zip");
+    System.IO.Compression.ZipFile.CreateFromDirectory(full, zipped);
+    var got = await MusicPackImporter.ImportAsync(musicAdapter, profile, zipped);
+    Check(got.Missing.Count == 0 && got.Ignored.Count == 5 && got.Summary(47) == "All 47 tracks are here.", "the ZIP gives all 47; extras named as not used: " + string.Join("; ", got.Ignored));
+    // Any names with a number, some tracks only.
+    got = await MusicPackImporter.ImportAsync(musicAdapter, profile, Pack("Few", "03 - My Home Sweet Home.pcm", "track7.pcm", "BOF2-34.pcm", "readme.txt"));
+    Check(got.Found.SequenceEqual(new[] { 3, 7, 34 }) && got.Missing.Count == 44 && Directory.GetFiles(musicFolder, "*.pcm").Length == 3, "a smaller pack replaces the old one whole");
+    // Names only.
+    foreach (var track in MusicTracks.All) Check(MusicTracks.ByTitle($"201. {track.Title.ToUpperInvariant()} (loop).pcm") == track.Number, "a file named after the song is found: " + track.Title);
+    var named = Pack("Named", MusicTracks.All.Take(5).Select(t => string.Concat(t.Title.Split(Path.GetInvalidFileNameChars())) + ".pcm").Append("Bonus.pcm").ToArray());
+    got = await MusicTracks.ImportByTitleAsync(musicAdapter, profile, Directory.GetFiles(named)[0], null, CancellationToken.None);
+    Check(got.Found.SequenceEqual(new[] { 1, 2, 3, 4, 5 }) && got.Source == "Named", "song names alone: " + string.Join(",", got.Found));
+    var namedZip = Path.Combine(root, "Named pack.zip");
+    System.IO.Compression.ZipFile.CreateFromDirectory(named, namedZip);
+    got = await MusicTracks.ImportByTitleAsync(musicAdapter, profile, namedZip, null, CancellationToken.None);
+    Check(got.Found.Count == 5 && got.Source == "Named pack" && !Directory.GetDirectories(musicGame, ".music-names-*").Any(), "the same from a ZIP, nothing left behind");
+    try { await MusicTracks.ImportByTitleAsync(musicAdapter, profile, Path.Combine(Pack("Nothing", "Bonus.pcm"), "Bonus.pcm"), null, CancellationToken.None); Check(false, "no song names"); }
+    catch (InvalidDataException) { checks++; }
+    Check(MusicPackImporter.Read(musicAdapter, profile).Found.Count == 5, "a refused pack leaves the old one");
+    Check(musicAdapter.KnownPacks.All(p => p.Page.Scheme == "https" && p.Sha256 is null), "known packs open a page");
+    Check(UiSoundsArt.Ensure(Path.Combine(root, "no-sounds"), musicGame, rom ?? "") is null, "no menu sounds from a stand-in game");
+    Check(((IJukeboxGame)musicAdapter).JukeboxTracks.Select(t => t.Number).SequenceEqual(Enumerable.Range(17, 47)), "jukebox songs 17 to 63");
+    Save(musicAdapter, (GameAdapter.RomId, missingRom));
+    Check(musicAdapter.JukeboxProcess(profile) is null && musicAdapter.JukeboxUnavailableReason(profile) is { Length: > 0 }, "the jukebox says what it waits for");
+    if (exe is not null && File.Exists(exe) && haveRom)
+    {
+        var (log, _) = await RunGame(musicGame);
+        Check(log.Contains("[music] 5 of 47 tracks"), "the game finds the five imported tracks");
+        Save(musicAdapter, ("music.original", OptionValue.From(true)));
+        (log, _) = await RunGame(musicGame);
+        Check(log.Contains("[music] 5 of 47 tracks, original music chosen"), "and leaves them alone when asked to");
+        var sounds = UiSoundsArt.Ensure(Path.Combine(root, "sounds"), Path.GetDirectoryName(Path.GetFullPath(exe))!, rom!);
+        Check(sounds is not null && new[] { sounds.Move, sounds.Accept, sounds.Back }.All(f => new FileInfo(f!).Length is > 4000 and < 400_000), "three menu sounds from the ROM");
+        Save(musicAdapter, (GameAdapter.RomId, OptionValue.From(rom!)));
+        var info = musicAdapter.JukeboxProcess(profile)!;
+        info.FileName = exe;
+        foreach (var (input, end, seconds) in new[] { ("rate 48000\nplay 17\n", "{\"ended\":17}", 1), ("rate 32000\nplay 19\n", "{\"loop\":19,\"n\":1}", 20) })
+        {
+            info.UseShellExecute = false;
+            info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;
+            using var process = Process.Start(info)!;
+            var pcm = new MemoryStream();
+            var reading = process.StandardOutput.BaseStream.CopyToAsync(pcm);
+            process.StandardInput.Write(input);
+            process.StandardInput.Flush();
+            var reached = false;
+            while (!reached && await process.StandardError.ReadLineAsync() is { } line) reached = line.Trim() == end;
+            try { process.StandardInput.WriteLine("quit"); process.StandardInput.Close(); } catch (IOException) { }
+            _ = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(20_000)) { process.Kill(true); Check(false, "the jukebox ends"); }
+            await reading;
+            var bytes = pcm.ToArray();
+            Check(reached && process.ExitCode == 0 && bytes.Length > 4 * 32000 * seconds && Enumerable.Range(0, bytes.Length / 2).Any(i => Math.Abs((int)BitConverter.ToInt16(bytes, i * 2)) > 256), "jukebox: " + end);
+        }
+    }
+    else skipped.Add("music, jukebox and menu sounds with the game (BOF2_EXE and BOF2_ROM)");
 
     Console.WriteLine(JsonSerializer.Serialize(new { passed = true, checks, skipped }));
     return 0;

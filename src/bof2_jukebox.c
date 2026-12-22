@@ -534,7 +534,7 @@ static int jukebox_mode(int argc, char **argv)
         if (play.track) {
             const uint64_t pos = Bof2JbPosition(jb);
             const int l = Bof2JbLoops(jb);
-            if (l != play.last_loops) { play.last_loops = l; event_line("{\"loop\":%d,\"n\":%d,\"at\":%.2f}", play.track, l, pos / 32000.0); }
+            if (l != play.last_loops) { play.last_loops = l; event_line("{\"loop\":%d,\"n\":%d}", play.track, l); }
             /* A jingle ends when every voice has been silent for 0.25 s. */
             if (Bof2JbIsJingle(play.track)) {
                 play.silent_run = Bof2JbSilent(jb) ? play.silent_run + 512 : 0;
