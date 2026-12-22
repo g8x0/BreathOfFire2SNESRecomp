@@ -25,7 +25,7 @@ SET = {
 }
 GROUNDS = [k for k in range(0x2C0, 0x300) if k not in SKIP]
 LEFT = dict(zip(GROUNDS, "TBCTBAADEBAABAAAABDBEAAAEADAABCAACCCAAACAAAAAAABAAAACABE"))
-RIGHT = dict(zip(GROUNDS, "AAAAEBAEAATAADEAAADAETCCABDDATCAAABADADDCDAADADCDCDAETBE"))
+RIGHT = dict(zip(GROUNDS, "AAAAEBAEAATAADEAAADAETCCABDDATCAAABADADDCDAADADCDADAETBE"))
 # (first column, last column, first row, last row) a side never copies: things there should be only one of.
 KEEP = {
     (0x2C5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2C5, 1): [(1, 18, 0, 14)],
@@ -34,7 +34,11 @@ KEEP = {
 }
 
 
-def ground(state):
+# These move: their map holds three pictures, 21 rows apart, shown in turn. The sides are the same for all three.
+FRAMES = {0x2F7: (0, 21, 42), 0x2FB: (0, 21, 42)}
+
+
+def ground(state, at=None):
     """The ground's 32x20 tilemap entries and its picture, from the picture memory in a save state."""
     b = state.read_bytes()
     i = b.index(b"PPU0") + 8
@@ -42,6 +46,7 @@ def ground(state):
     base, tiles = (regs[6] & 0xFC) << 8, (regs[10] & 15) << 12
     high = 64 if regs[6] & 2 else 32
     first = ((regs[22] | regs[23] << 8) + 4 >> 3) % high       # a few grounds start further down in their map
+    if at is not None: first = at
     ent = np.array([v[base + (first + r) % high * COLS:][:COLS] for r in range(ROWS)])
     pic = np.zeros((ROWS * 8, COLS * 8, 3), np.uint8)
     for r in range(ROWS):
@@ -75,13 +80,31 @@ def solve(lib, pic, left, how, keep):
     return (out // COLS * COLS + COLS - 1 - out % COLS)[:, ::-1] if left else out
 
 
-def by_hand(k, left, right):
+def by_hand(k, left, right, done):
     """What no setting gets right. Column 27 of the left side and column 0 of the right one touch the picture."""
-    if k == 0x2D8:              # the pit's rim goes on along its own slope, a row up for every two columns
-        for y in range(ROWS):
-            for x in range(SIDE):
-                n = (SIDE - x + 1) // 2; row = y + n
-                if row >= 12: left[y, x] = min(row, ROWS - 1) * COLS + (2 * n - (SIDE - x) if row < ROWS else 0)
+    at = lambda col, row: row * COLS + col
+    for y in range(ROWS):
+        for x in range(SIDE):
+            out = SIDE - x                              # how far left of the picture
+            if k in (0x2D8, 0x2F5):                     # the pit's rim: a row up for every two columns
+                n = (out + 1) // 2; row = y + n
+                if row >= 12: left[y, x] = at(2 * n - out, row) if row < ROWS else at(0, ROWS - 1)
+                elif k == 0x2F5: left[y, x] = at(0, 0)
+            if k == 0x2C5:                              # the same place as 2C0, in the dark and with a boss in it
+                col, row = done[0x2C0][0][y, x] % COLS, done[0x2C0][0][y, x] // COLS
+                left[y, x] = at(col, row) if y > 8 and not (col in range(1, 19) and row < 15) else at(0, 0)
+            if k == 0x2C9 and 2 <= x < 10 and 1 <= y < 7: left[y, x] = left[y, x + 8]      # half a statue: floor instead
+            if k == 0x2F7 and x < 8 and y > 11: left[y, x] = left[ROWS - 3, 0]             # crumbs in the pit
+            if k == 0x2CF:                              # two walks leave to the right, nothing between them
+                n = x // 4 + 1; col = 28 + x % 4
+                right[y, x] = at(col, y + n) if y + n <= 6 else at(col, y - n) if y - n >= 7 else at(0, 0)
+            if k == 0x2CE:                              # a statue every eight columns, two rows lower each time
+                n, o = divmod(out - 1, 8); row = y - 2 * n
+                a = at(31 - o, row) if o < 2 and row < 12 else at(7 - o, row - 2)
+                left[y, x] = a if a >= 0 else at(28, 0)
+                n, o = divmod(x, 8); row = y - 2 * n
+                a = at(o, row) if o < 2 and row < 12 else at(24 + o, row - 2)
+                right[y, x] = a if a >= 0 else at(28, 0)
     return left, right
 
 
@@ -123,16 +146,17 @@ def main():
                     '{ return WsPictureExtend(e, p, c, r, s, o); }\n')
     subprocess.run(["clang", "-O3", "-march=native", "-ffast-math", "-w", "-shared", f"-I{run}", f"-I{run / 'snes'}", "-o", str(dll), str(glue)], check=True)
     lib = ctypes.CDLL(str(dll))
-    table, shots = [], []
+    table, shots, done = [], [], {}
     for k in want:
-        ent, pic, first = ground(states / f"{k:03X}.sav")
+        ent, pic, first = ground(states / f"{k:03X}.sav", FRAMES.get(k, (None,))[0])
         side = [toolkit(lib, ent, pic, not i) if how == "T" else solve(lib, pic, not i, how, KEEP.get((k, i), []))
                 for i, how in enumerate((LEFT[k], RIGHT[k]))]
-        side = by_hand(k, *(np.array(q) for q in side))
+        side = done[k] = by_hand(k, *(np.array(q) for q in side), done)
         assert max(q.max() for q in side) < ROWS * COLS
-        h = 0xCBF29CE484222325
-        for e in ent.flat: h = ((h ^ int(e)) * 0x100000001B3) & (1 << 64) - 1
-        table.append((k, h, first, side))
+        for at in FRAMES.get(k, (first,)):
+            h = 0xCBF29CE484222325
+            for e in ground(states / f"{k:03X}.sav", at)[0].flat: h = ((h ^ int(e)) * 0x100000001B3) & (1 << 64) - 1
+            table.append((k, h, at, side))
         shots.append((f"{k:03X}", np.concatenate([draw(pic, side[0]), pic, draw(pic, side[1])], 1)[:152]))
     for i in range(0, len(shots), 16):
         some = shots[i:i + 16]; w, high = some[0][1].shape[1] + 8, 166
@@ -153,7 +177,7 @@ def main():
         text.append("    }},")
     text += ["};", f"const int kBof2BattleSidesCount = {len(table)};", ""]
     (ROOT / "src/bof2_battle_sides.c").write_text("\n".join(text), encoding="utf-8", newline="\n")
-    print(f"{len(table)} grounds written")
+    print(f"{len(want)} grounds, {len(table)} pictures written")
 
 
 main()

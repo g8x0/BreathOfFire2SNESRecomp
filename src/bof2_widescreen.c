@@ -711,12 +711,13 @@ static uint64_t GroundMap(const Ppu *ppu, int first)
     return map;
 }
 
-/* A hit may be shaking the picture when it is first seen, so its first row is near the scroll, not always at it. */
+/* The ground whose picture starts at or near map row *first (a hit may be shaking it), else anywhere in the map: one
+ * ground, 2E0, scrolls through its whole map without end. */
 static const Bof2BattleSides *FindSides(const Ppu *ppu, int *first, uint64_t *map)
 {
-    static const int kNear[] = {0, 1, -1, 2, -2};
-    for (int n = 0; n < 5; n++) {
-        const int row = (*first + kNear[n]) & (GroundRows(ppu) - 1);
+    const int rows = GroundRows(ppu);
+    for (int n = 0; n < rows; n++) {
+        const int row = (*first + (n & 1 ? (n + 1) / 2 : -n / 2)) & (rows - 1);
         const uint64_t here = GroundMap(ppu, row);
         for (int i = 0; i < kBof2BattleSidesCount; i++)
             if (kBof2BattleSides[i].map == here && kBof2BattleSides[i].first == row) { *first = row; *map = here; return &kBof2BattleSides[i]; }
@@ -735,12 +736,30 @@ static void ReadSides(const Ppu *ppu, const Bof2BattleSides *from)
             }
 }
 
+/* The side row for every map row, counted from the picture's first. Rows past the 20 the sides are made for use the side
+ * of the picture row they are a copy of (walls repeat), or of the nearest one. */
+static int s_side_row[64], s_side_rows;
+
+static void ReadRows(const Ppu *ppu, int first)
+{
+    s_side_rows = GroundRows(ppu);
+    for (int y = 0; y < s_side_rows; y++) {
+        s_side_row[y] = y < kBattleSideRows ? y : y < (kBattleSideRows + s_side_rows) / 2 ? kBattleSideRows - 1 : 0;
+        for (int r = 0; y >= kBattleSideRows && r < kBattleSideRows; r++) {
+            int x = 0;
+            while (x < 32 && GroundEntry(ppu, x, first + y) == GroundEntry(ppu, x, first + r)) x++;
+            if (x == 32) { s_side_row[y] = r; break; }
+        }
+    }
+}
+
 static WsShadowSource BattleProvide(void *context, uint32_t tx, uint32_t ty, uint16_t *entry)
 {
     (void)context;
     /* Override, not MarginOverride: when a hit shakes the ground, the tile across the edge is a side tile. */
-    const int x = (int)tx - (kBias >> 3), y = (int)ty - (kBias >> 3), out = x < 0 ? -1 - x : x - 32;
-    if (out < 0 || out >= kBattleSideCols || y < 0 || y >= kBattleSideRows) return kWsShadowMiss;
+    const int x = (int)tx - (kBias >> 3), out = x < 0 ? -1 - x : x - 32;
+    if (out < 0 || out >= kBattleSideCols) return kWsShadowMiss;
+    const int y = s_side_row[((int)ty - (kBias >> 3)) & (s_side_rows - 1)];
     *entry = s_side[x >= 0][y][out];
     return kWsShadowOverride;
 }
@@ -769,6 +788,7 @@ static void BattlePolicy(const Ppu *ppu)
             }
             score[0] = s_ext.score[0]; score[1] = s_ext.score[1];
         }
+        ReadRows(ppu, first);
         key = map;
         y = ((scroll - first * 8 + high / 2) & (high - 1)) - high / 2;
     }
