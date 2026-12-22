@@ -64,6 +64,8 @@ public static partial class NativeConfig
             ("60", "6 seconds"), ("120", "12 seconds"), ("240", "24 seconds")) with { Open = true },
 
         // ---- Gameplay: rows for the game's own features go here, one line each (the section and key are the game's), e.g.
+        Bool("fixes.crashes", "Gameplay", "Fix crashes in the original game", "Fixes", "Crashes", true,
+            "Stops crashes the original game has, like trading in a priceless item at a shop. Changes nothing else."),
         // Bool("play.example", "Gameplay", "Label", "Gameplay", "KeyInConfigIni", false, "What it does."),
 
         // ---- Widescreen: the same, e.g.

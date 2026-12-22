@@ -32,6 +32,7 @@
 #include "game_rtl.h"
 #include "bof2_testtools.h"
 #include "bof2_system.h"
+#include "bof2_fixes.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -50,6 +51,7 @@
 static void Bof2OnMachineReady(void)
 {
     Bof2TestToolsOnMachineReady();
+    Bof2FixesOnMachineReady();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
 }
 
