@@ -28,6 +28,7 @@ static const char *const kRun[] = { "OFF", "HOLD B", "ALWAYS" };
 static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X", "4X" };
 static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X" };
 static const char *const kOnOff[] = { "OFF", "ON" };
+static const char *const kEnemyHp[] = { "OFF", "BARS", "BARS + NUMBERS" };
 static const char *const kConfirm[] = { "B (NINTENDO)", "A (XBOX)" };
 
 /* Native Pace: a late frame gets the time it needs, uncounted. Only in battle: a shop's Sell list counts on one late
@@ -70,6 +71,9 @@ static const Option kOptions[OPT_COUNT] = {
         "He chooses spells by his own HP, not your first fighter's, and Shield no longer weakens him." },
     [OPT_ENEMY_MAGIC] = { "FixEnemyMagic", "ENEMIES MIND HP AND AP", kOnOff, 2, 0, 2, Bof2FixesApply,
         "Guardian cures himself, and some enemies drain or stop casting when low on AP." },
+    /* page 3: battle and menu extras */
+    [OPT_ENEMY_HP] = { "EnemyHp", "ENEMY HP", kEnemyHp, 3, 0, 3, NULL,
+        "In battle, a gauge under each enemy you can see. BARS + NUMBERS adds the HP it has left." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];
@@ -147,12 +151,13 @@ void Bof2OptionsOnMachineReady(void)
     for (int i = 0; i < OPT_COUNT; i++)
         if (kOptions[i].apply) kOptions[i].apply();
 
-    enum { PAGES = 3 };
-    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES" };
+    enum { PAGES = 4 };
+    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES", "BATTLES AND MENUS" };
     static const char *const kPageHelp[PAGES] = {
         "Text speed, running, confirm button, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still.",
-        "Slowdown, crashes and bugs of the original game." };
+        "Slowdown, crashes and bugs of the original game.",
+        "Enemy HP and extra notes in the menus." };
     const int before = snes_settings_menu_count();
     int wanted = 1;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });

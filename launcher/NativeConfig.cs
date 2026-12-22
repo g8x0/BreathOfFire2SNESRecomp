@@ -100,6 +100,11 @@ public static partial class NativeConfig
         Bool("fixes.enemy_magic", "Gameplay", "Enemies mind their HP and AP", "Gameplay", "FixEnemyMagic", false,
             "Guardian cures himself when he is badly hurt, the old man helps every Guardeye, and some enemies drain AP or stop casting when theirs runs low. In the original these checks never work. On makes some fights harder."),
 
+        // ---- Battles and menus (docs/BATTLES_AND_MENUS.md)
+        Choice("extra.enemy_hp", "Battles and menus", "Enemy HP", "Gameplay", "EnemyHp", "0",
+            "In battle, shows a gauge under each enemy you can see. Bars and numbers also shows how many HP it has left.",
+            ("0", "Off"), ("1", "Bars"), ("2", "Bars and numbers")),
+
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
             "Shows more of towns, dungeons and the world map at the sides instead of black bars. Menus and story pictures keep their original width. Also in the in-game settings."),

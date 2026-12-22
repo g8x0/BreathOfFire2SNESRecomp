@@ -19,6 +19,7 @@
  */
 #include "bof2_testtools.h"
 #include "bof2_options.h"
+#include "bof2_panel.h"
 #include "desktop/config.h"
 #include "bof2_widescreen.h"
 
@@ -121,6 +122,7 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         return 1;
     }
     if (!strcmp(name, "wide")) { Bof2WideReport(result, cap); return 1; }
+    if (!strcmp(name, "gauges")) { snprintf(result, cap, "%d", Bof2EnemyHpDrawn()); return 1; }
     if (!strcmp(name, "dump")) return DumpPicture(args);
     if (!strcmp(name, "shot")) { WriteBmp(args); return 1; }
     snprintf(result, cap, "unknown command %s", name);

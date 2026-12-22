@@ -45,6 +45,7 @@ in the environment sets options for a run, such as the whole route.
 | `check_run` | run; put a script with `FOUR = true` before it for four members |
 | `check_battles` | random battles |
 | `check_rewards` | experience and zenny |
+| `check_enemyhp` | a gauge under every enemy: all 256 random formations and the scripted battles |
 | `check_magic` | casts the spells for the two picture options |
 
 The picture options are judged from logs. For flashing, run once with `BOF2_OPTIONS=ReduceFlashing=0` and once with
