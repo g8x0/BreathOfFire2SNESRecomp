@@ -1,0 +1,444 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Companion.Launcher.Core;
+using Companion.Launcher.Input;
+
+/// <summary>A planned write to one game file: its bytes as read, their revision, and the new bytes.</summary>
+public sealed record FileEdit(string Path, byte[]? Original, string Revision, byte[] Updated);
+
+/// <summary>
+/// The game's own settings that the launcher shows, in the two files the game reads beside its executable: config.ini
+/// (snesrecomp's runner/src/desktop/config.c) and keybinds.ini. Only changed keys are written; comments, order and
+/// unknown keys stay exactly as they were.
+///
+/// TO ADD A ROW: add one line to <see cref="Fields"/> (Bool, Choice, Int or Hotkey). The page is the second argument;
+/// a new page name makes a new page, in the order the lines come. Nothing else needs changing: reading, writing,
+/// validation, a fresh config.ini and the tests all go through the table.
+///
+/// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen (this game has no widescreen
+/// yet) and NewRenderer (set again every frame), [Rewind], [Controller] Action1-3, SaveStateMenuPad, LauncherGesture and
+/// SettingsGesture, [KeyMap] OpenLauncher, SettingsMenu, ToggleWidescreen and the debug keys, [General] SkipLauncher and
+/// EnableSnes9xOracle, [Netplay].
+/// </summary>
+public static partial class NativeConfig
+{
+    public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
+    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad";
+
+    /// <summary>One key of config.ini and its row.</summary>
+    private sealed record Field(string Section, string Key, OptionDefinition Option)
+    {
+        /// <summary>What the game does when an existing config.ini lacks the key, where that differs from a fresh file's value.</summary>
+        public JsonElement? Absent { get; init; }
+        /// <summary>The game reads this Boolean as a number: "true" would mean off.</summary>
+        public bool NumberOnly { get; init; }
+        /// <summary>Other spellings the game accepts, turned into the row's own value (null: not a value).</summary>
+        public Func<string, string?>? Spelling { get; init; }
+        /// <summary>A Choice whose file value may be something else the game accepts: it is then listed too, instead of being misreported.</summary>
+        public bool Open { get; init; }
+    }
+
+    private static Field Choice(string id, string page, string label, string section, string key, string fallback, string help, params (string Value, string Label)[] choices) =>
+        new(section, key, new(id, page, label, OptionKind.Choice, OptionValue.From(fallback), help, Choices: choices.Select(c => new ChoiceItem(c.Value, c.Label)).ToArray()));
+    private static Field Bool(string id, string page, string label, string section, string key, bool fallback, string help) =>
+        new(section, key, new(id, page, label, OptionKind.Boolean, OptionValue.From(fallback), help));
+    private static Field Int(string id, string page, string label, string section, string key, int fallback, int min, int max, string help) =>
+        new(section, key, new(id, page, label, OptionKind.Integer, OptionValue.From(fallback), help, min, max));
+    private static Field Hotkey(string id, string label, string key, string fallback, string help) =>
+        new("KeyMap", key, OptionDefinition.KeyBinding(id, "Hotkeys", label, fallback, help + " Click, then press the key or key combination.", chords: true));
+
+    private static readonly Field[] Fields =
+    {
+        // ---- Game
+        Bool("game.resume", "Game", "Resume where you left off", "General", "Autosave", false,
+            "Quitting saves the moment into save-state slot 1, and the next start carries on from it. Anything you keep in slot 1 is replaced each time. The game's own saves are not touched.") with { NumberOnly = true },
+        Choice("game.turbo_speed", "Game", "Fast-forward speed", "General", "TurboSpeed", "0",
+            "How fast the game runs while you hold the fast-forward key (Tab). The fixed speeds are upper limits: a slower computer may not reach the higher ones.",
+            ("0", "As fast as possible"), ("2", "2x"), ("3", "3x"), ("4", "4x"), ("6", "6x"), ("8", "8x"), ("16", "16x")) with { Open = true },
+
+        // ---- Gameplay: rows for the game's own features go here, one line each (the section and key are the game's), e.g.
+        // Bool("play.example", "Gameplay", "Label", "Gameplay", "KeyInConfigIni", false, "What it does."),
+
+        // ---- Widescreen: the same, e.g.
+        // Choice("wide.shape", "Widescreen", "Label", "Widescreen", "KeyInConfigIni", "off", "What it does.", ("off", "Off"), ("16:9", "16:9")),
+
+        // ---- Display
+        Choice("video.fullscreen", "Display", "Window or fullscreen", "Graphics", "Fullscreen", "0",
+            "How the game opens. Alt+Enter switches while you play.",
+            ("0", "Window"), ("1", "Fullscreen"), ("2", "Fullscreen, changing the display mode")),
+        Int("video.scale", "Display", "Window scale", "Graphics", "WindowScale", 3, 1, 10,
+            "How many times the SNES picture's size the window opens at. Ctrl+Up and Ctrl+Down change it while you play.") with { Absent = OptionValue.From(2) },
+        new("Graphics", "WindowSize", new(WindowSizeId, "Display", "Exact window size", OptionKind.Text, OptionValue.From("Auto"),
+            "Auto uses the window scale above. For an exact size, type width x height, such as 1280x960.")),
+        Choice("video.aspect", "Display", "Pixel shape", "Graphics", "DisplayAspect", "4:3",
+            "4:3 stretches the picture the way a TV did. 8:7 keeps every pixel square.",
+            ("4:3", "4:3 (as on a TV)"), ("8:7", "8:7 (square pixels)"), ("1:1", "1:1 (square picture)")) with { Spelling = Aspect },
+        Bool("video.stretch", "Display", "Stretch to fill the window", "Graphics", "IgnoreAspectRatio", false,
+            "Fills the whole window whatever its shape, instead of keeping the picture's shape."),
+        Bool("video.integer", "Display", "Whole-number scaling", "Graphics", "IntegerScaling", false,
+            "Enlarges the picture only by whole steps, so every pixel is the same size. Leaves a border on most screens."),
+        Bool("video.borders", "Display", "Blurred borders", "Graphics", "BlurBorders", false,
+            "Fills the space beside the picture with a blurred copy of it instead of black."),
+        Bool("video.sprites", "Display", "Remove sprite flicker", "Graphics", "NoSpriteLimits", true,
+            "The console could draw only so many sprites on a line, so crowded scenes flickered. On draws them all.") with { Absent = OptionValue.From(false) },
+        Bool("video.mode7", "Display", "HD Mode 7", "Graphics", "Mode7Enabled", true,
+            "Draws turning and tilted backgrounds, such as the ground seen from the air, in finer detail."),
+        Choice("video.mode7_scale", "Display", "HD Mode 7 detail", "Graphics", "Mode7Scale", "8",
+            "How much finer than the SNES picture. Higher needs a faster graphics card.",
+            ("2", "2x"), ("3", "3x"), ("4", "4x"), ("6", "6x"), ("8", "8x"), ("12", "12x"), ("16", "16x")) with { Open = true },
+        Choice("video.mode7_smooth", "Display", "HD Mode 7 edge smoothing", "Graphics", "Mode7Supersample", "1",
+            "Averages several samples per pixel, which calms shimmering in the distance. Higher needs a faster graphics card.",
+            ("1", "Off"), ("2", "4 samples"), ("3", "9 samples"), ("4", "16 samples")),
+
+        // ---- Filters
+        Bool("video.smooth", "Filters", "Smooth the picture", "Graphics", "LinearFiltering", false,
+            "Blends pixel edges when the picture is enlarged. Off keeps every pixel sharp."),
+        new("Graphics", "Shader", ShaderPath()) { Open = true },
+        Bool("video.shader_warmup", "Filters", "Prepare the shader before the game shows", "Graphics", "ShaderWarmup", true,
+            "Avoids a stutter in the first seconds when a shader is on."),
+        Bool("video.blend", "Filters", "Blend frames", "Graphics", "FrameBlend", false,
+            "Mixes each frame with the one before, so flickering effects look see-through as they did on a TV. Turns HD Mode 7 off while it is on."),
+        Choice("video.color_filter", "Filters", "Colour filter", "Graphics", "ColorFilter", "none",
+            "Shifts colours that are hard to tell apart with a colour vision deficiency. The simulations show what others see.",
+            ("none", "None"), ("protanopia", "Protanopia (red)"), ("deuteranopia", "Deuteranopia (green)"), ("tritanopia", "Tritanopia (blue)"),
+            ("protanopia-sim", "Simulate protanopia"), ("deuteranopia-sim", "Simulate deuteranopia"), ("tritanopia-sim", "Simulate tritanopia")) with { Spelling = ColorFilter },
+        Int("video.color_filter_strength", "Filters", "Colour filter strength (%)", "Graphics", "ColorFilterStrength", 70, 0, 100,
+            "How far the colour filter moves colours. 0 leaves them as they are."),
+
+        // ---- Performance
+        Choice("video.renderer", "Performance", "Renderer", "Graphics", "Renderer", "auto",
+            "Which graphics system draws the picture. Automatic suits most computers. Shaders and HD Mode 7 need Automatic or OpenGL.",
+            ("auto", "Automatic"), ("opengl", "OpenGL"), ("direct3d11", "Direct3D 11"), ("direct3d12", "Direct3D 12"), ("vulkan", "Vulkan"), ("direct3d", "Direct3D 9"), ("software", "Software (no graphics card)")) with { Open = true, Spelling = Lower },
+        Choice("video.vsync", "Performance", "Vertical sync", "Graphics", "VSync", "1",
+            "Stops tearing. Adaptive lets a late frame tear rather than stutter, where the graphics driver supports it.",
+            ("1", "On"), ("0", "Off"), ("adaptive", "Adaptive")) with { Spelling = VSync },
+        Choice("video.pacing", "Performance", "Frame pacing", "Graphics", "FramePacing", "auto",
+            "How frames meet your monitor. Automatic suits every screen. Locked is for 60 Hz screens. Variable refresh is for G-Sync and FreeSync monitors.",
+            ("auto", "Automatic"), ("lock", "Locked (60 Hz screens)"), ("vrr", "Variable refresh (G-Sync, FreeSync)")) with { Spelling = Lower },
+        Int("video.runahead", "Performance", "Run-ahead frames", "General", "RunAhead", 0, 0, 4,
+            "Cuts this many frames of input lag. 0 is off. Each frame costs more processor time."),
+        Bool("video.autodelay", "Performance", "Read the controller later in each frame", "General", "AutoFrameDelay", false,
+            "Waits as long as your computer can afford before each frame, so button presses show sooner."),
+        Bool("input.thread", "Performance", "Read controllers on their own thread", "General", "ControllerThread", false,
+            "Can shorten input lag a little with some controllers."),
+        Bool("video.nodelay", "Performance", "No waiting between frames", "General", "DisableFrameDelay", false,
+            "Only for a screen set to exactly 60 Hz with vertical sync on. On any other screen the game runs at the wrong speed."),
+        Bool("video.fps", "Performance", "Show the frame rate", "General", "DisplayPerfInTitle", false,
+            "Shows the frame rate from the start. The Show speed key turns it on and off while you play."),
+        Bool("video.frametimes", "Performance", "Show the frame time graph", "General", "FrameTimePanel", false,
+            "Draws how long each frame takes, for tracking down stutter."),
+
+        // ---- Audio
+        Bool("audio.enabled", "Audio", "Sound", "Sound", "EnableAudio", true,
+            "Off plays the game silently."),
+        Int("audio.volume", "Audio", "Volume (%)", "Sound", "Volume", 100, 0, 100,
+            "The game's own volume. Keypad + and - change it in 5% steps while you play."),
+        Choice("audio.channels", "Audio", "Stereo or mono", "Sound", "AudioChannels", "2",
+            "Mono plays the same sound in both ears.",
+            ("2", "Stereo"), ("1", "Mono")),
+        Choice("audio.rate", "Audio", "Sample rate", "Sound", "AudioFreq", "32000",
+            "32000 Hz is the console's own rate. Try 48000 Hz if your sound device crackles.",
+            ("32000", "32000 Hz (as the SNES)"), ("44100", "44100 Hz"), ("48000", "48000 Hz")) with { Open = true },
+        Choice("audio.buffer", "Audio", "Sound buffer", "Sound", "AudioSamples", "512",
+            "Smaller is quicker to react; larger stops crackling on a busy computer.",
+            ("256", "256 samples (quickest)"), ("512", "512 samples"), ("1024", "1024 samples"), ("2048", "2048 samples (safest)")) with { Open = true },
+
+        // ---- Input
+        Bool("input.pad_enabled", "Input", "Play with a controller", "GamepadMap", "EnableGamepad1", true,
+            "Off ignores controllers, so only the keyboard plays. Buttons are set on the Controller page."),
+        Choice(PadId, "Input", "Which controller", "Controller", "GuidP1", "",
+            "Any takes the first one connected. Choose one if the game picks the wrong one. To see a controller here, connect it before opening this launcher.",
+            ("", "Any controller")) with { Open = true, Spelling = text => text.ToLowerInvariant() },
+        Choice("input.keyboard", "Input", "Play with the keyboard", "Controller", "SourceP1", "1",
+            "Off stops the keys on the Keyboard page from playing the game. Hotkeys still work.",
+            ("1", "On"), ("2", "Off")) with { Spelling = text => text == "0" ? "2" : text },
+        Choice("input.rewind_gesture", "Input", "Open rewind from the controller", "Controller", "RewindGesture", "Select+R3",
+            "Buttons held together to open the rewind strip. L3 and R3 are the stick clicks.",
+            ("Select+R3", "Select + R3"), ("Select+L3", "Select + L3"), ("L3+R3", "L3 + R3"), ("none", "None")) with { Open = true },
+
+        // ---- Hotkeys
+        Hotkey("key.turbo", "Fast-forward (hold)", "Turbo", "Tab", "Hold to run the game faster."),
+        Hotkey("key.rewind", "Rewind", "Rewind", "Backspace", "Opens the rewind strip, to step back a few seconds."),
+        Hotkey("key.statemenu", "Save-state menu", "SaveStateMenu", "F11", "Opens the save-state menu, with a picture of each slot."),
+        Hotkey("key.pause", "Pause", "Pause", "Shift+P", "Pauses the game."),
+        Hotkey("key.pausedim", "Pause and dim", "PauseDimmed", "P", "Pauses and darkens the picture."),
+        Hotkey("key.reset", "Reset", "Reset", "Ctrl+R", "Restarts the game, like the console's Reset button."),
+        Hotkey("key.fullscreen", "Window or fullscreen", "Fullscreen", "Alt+Enter", "Switches between a window and fullscreen."),
+        Hotkey("key.bigger", "Bigger window", "WindowBigger", "Ctrl+Up", "Makes the window one size bigger.") with { Absent = OptionValue.From(KeyNames.None) },
+        Hotkey("key.smaller", "Smaller window", "WindowSmaller", "Ctrl+Down", "Makes the window one size smaller.") with { Absent = OptionValue.From(KeyNames.None) },
+        Hotkey("key.volup", "Volume up", "VolumeUp", "Keypad +", "Raises the volume by 5%."),
+        Hotkey("key.voldown", "Volume down", "VolumeDown", "Keypad -", "Lowers the volume by 5%."),
+        Hotkey("key.screenshot", "Screenshot", "Screenshot", "PrintScreen", "Saves a picture of the screen. Needs the Automatic or OpenGL renderer."),
+        Hotkey("key.perf", "Show speed", "DisplayPerf", "F", "Shows or hides the frame rate."),
+        Hotkey("key.renderer", "Picture code test", "ToggleRenderer", "R", "A developer's test key with no visible effect in this version. Clear it to free the key."),
+        Hotkey("key.vsync", "Vertical sync on/off", "ToggleVSync", KeyNames.None, "Switches vertical sync."),
+        Hotkey("key.blend", "Blend frames on/off", "ToggleFrameBlend", KeyNames.None, "Switches frame blending."),
+        Hotkey("key.runahead", "Run-ahead frames", "ToggleRunAhead", KeyNames.None, "Steps through the run-ahead settings."),
+
+        // ---- RetroAchievements (shown on that page)
+        Bool(RetroAchievementsId, "RetroAchievements", "Use RetroAchievements", "General", "RetroAchievements", true,
+            "The game signs in with the saved token and awards Casual (softcore) achievements while you play. Without a sign-in it does nothing."),
+    };
+
+    // ---------------------------------------------------------------- keys kept in lists and in keybinds.ini
+
+    /// <summary>[KeyMap] Load/Save: one comma list each. The first ten slots have rows; a list's further entries are kept as they are.</summary>
+    private static readonly OptionDefinition[] LoadSlots = Enumerable.Range(1, 10).Select(n =>
+        OptionDefinition.KeyBinding($"key.load{n}", "Save states", $"Load slot {n}", $"F{n}", $"Loads save-state slot {n}.", chords: true)).ToArray();
+    private static readonly OptionDefinition[] SaveSlots = Enumerable.Range(1, 10).Select(n =>
+        OptionDefinition.KeyBinding($"key.save{n}", "Save states", $"Save slot {n}", $"Shift+F{n}", $"Saves the moment into slot {n}.", chords: true)).ToArray();
+
+    /// <summary>keybinds.ini [player1]: the SNES pad on the keyboard.</summary>
+    private static readonly (string Key, string Label, string Fallback)[] PadKeys =
+    {
+        ("up", "Up", "Up"), ("down", "Down", "Down"), ("left", "Left", "Left"), ("right", "Right", "Right"),
+        ("a", "A", "X"), ("b", "B", "Z"), ("x", "X", "S"), ("y", "Y", "A"),
+        ("l", "L", "C"), ("r", "R", "V"), ("start", "Start", "Return"), ("select", "Select", "Right Shift"),
+    };
+    private static readonly OptionDefinition[] PadKeyOptions = PadKeys.Select(k =>
+        OptionDefinition.KeyBinding("pad." + k.Key, "Keyboard", k.Label, k.Fallback, "The key for the SNES " + k.Label + " button. Click, then press a key.")).ToArray();
+
+    // ---------------------------------------------------------------- the rows for one game folder
+
+    /// <summary>Every row, in page order. The folder decides three things: the shaders beside the game, the controllers
+    /// connected (through the game's SDL3.dll), and values in config.ini that no list has.</summary>
+    public static IReadOnlyList<OptionDefinition> Options(string gameFolder, IEnumerable<ControllerDeviceInfo>? controllers = null)
+    {
+        IniDocument? document = null;
+        try { if (Directory.Exists(gameFolder)) (document, _) = new NativeFileStore(Path.Combine(gameFolder, ConfigFile)).ReadIni(); }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or DecoderFallbackException) { }
+        var rows = Fields.Select(field =>
+        {
+            var option = field.Option;
+            if (option.Id == ShaderId && Shaders(gameFolder) is { Length: > 0 } shaders)
+                option = new(ShaderId, option.Section, option.Label, OptionKind.Choice, option.DefaultValue, "A look for the picture, such as an old TV or smoother pixel art.",
+                    Choices: shaders.Prepend(new ChoiceItem("", "None")).ToArray());
+            if (option.Id == PadId && controllers is not null)
+                option = option with { Choices = option.Choices!.Concat(controllers.Where(c => PadGuid().IsMatch(c.Guid)).DistinctBy(c => c.Guid.ToLowerInvariant())
+                    .Select(c => new ChoiceItem(c.Guid.ToLowerInvariant(), c.Name))).ToArray() };
+            // A value the file has and the list has not.
+            if (field.Open && option.Kind == OptionKind.Choice && document?.Get(field.Section, field.Key) is { } raw && Normalize(field, StripComment(raw)) is { Length: > 0 } text
+                && Accepts(option.Id, text) && !option.Choices!.Any(c => c.Value.Equals(text, StringComparison.OrdinalIgnoreCase)))
+                option = option with { Choices = option.Choices!.Append(new ChoiceItem(text, option.Id == PadId ? "The one saved before (not connected)" : text + " (set in the file)")).ToArray() };
+            return option;
+        }).ToList();
+        // Keyboard before Hotkeys, save states after them.
+        rows.InsertRange(rows.FindIndex(o => o.Section == "Hotkeys"), PadKeyOptions);
+        rows.InsertRange(rows.FindLastIndex(o => o.Section == "Hotkeys") + 1, LoadSlots.Concat(SaveSlots));
+        return rows;
+    }
+
+    /// <summary>Which unlisted values the game itself would accept.</summary>
+    private static bool Accepts(string id, string text)
+    {
+        int? number = int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
+        return id switch
+        {
+            "game.turbo_speed" => number is >= 2 and <= 16,
+            "video.mode7_scale" => number is >= 1 and <= 64,
+            "audio.rate" => number is >= 11025 and <= 48000,
+            "audio.buffer" => number is >= 64 and <= 32768 && (number & (number - 1)) == 0,
+            PadId => PadGuid().IsMatch(text),
+            _ => true,
+        };
+    }
+
+    private static OptionDefinition ShaderPath() => OptionDefinition.FilePath(ShaderId, "Filters", "Shader", "", PathPicker.File("GLSL shaders", "glslp", "glsl"),
+        "A .glslp or .glsl shader file, for looks such as an old TV. Leave it empty for none. Needs the Automatic or OpenGL renderer.");
+
+    /// <summary>The shaders shipped beside the game, assets\shaders\*.glslp, stored as the relative path the game expects.</summary>
+    private static ChoiceItem[] Shaders(string gameFolder)
+    {
+        try
+        {
+            var folder = Path.Combine(gameFolder, "assets", "shaders");
+            return Path.IsPathFullyQualified(gameFolder) && Directory.Exists(folder)
+                ? Directory.GetFiles(folder, "*.glslp").Select(Path.GetFileName).OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                    .Select(name => new ChoiceItem("assets/shaders/" + name, Path.GetFileNameWithoutExtension(name)!.Replace('-', ' '))).ToArray()
+                : Array.Empty<ChoiceItem>();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return Array.Empty<ChoiceItem>(); }
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    public static (Dictionary<string, JsonElement> Values, string Revision) Read(string gameFolder, IReadOnlyList<OptionDefinition> options)
+    {
+        var values = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        var (document, configRevision) = new NativeFileStore(Path.Combine(gameFolder, ConfigFile)).ReadIni();
+        foreach (var field in Fields)
+        {
+            var option = options.First(o => o.Id == field.Option.Id);
+            var text = document?.Get(field.Section, field.Key);
+            // The renderer has an older key, OutputMethod, that decides while Renderer is missing or empty.
+            if (field.Key == "Renderer" && string.IsNullOrWhiteSpace(text is null ? null : StripComment(text)))
+                text = document?.Get("Graphics", "OutputMethod") is not { } method ? null : StripComment(method).ToLowerInvariant() switch { "opengl" => "opengl", "sdl-software" => "software", _ => null };
+            values[option.Id] = text is null ? (document is null ? null : field.Absent) ?? option.DefaultValue.Clone()
+                : Parse(field, option, StripComment(text)) ?? option.DefaultValue.Clone();
+        }
+        ReadSlots(document, "Load", LoadSlots, values);
+        ReadSlots(document, "Save", SaveSlots, values);
+        var (pad, padRevision) = new NativeFileStore(Path.Combine(gameFolder, KeybindsFile)).ReadIni();
+        for (var i = 0; i < PadKeys.Length; i++)
+            values[PadKeyOptions[i].Id] = pad?.Get("player1", PadKeys[i].Key) is { } raw && KeyNames.Normalize(StripComment(raw), false) is { } key
+                ? OptionValue.From(key) : PadKeyOptions[i].DefaultValue.Clone();
+        return (values, configRevision + "+" + padRevision);
+    }
+
+    private static void ReadSlots(IniDocument? document, string key, OptionDefinition[] slots, Dictionary<string, JsonElement> values)
+    {
+        var list = document?.Get("KeyMap", key) is { } raw ? KeyNames.SplitList(StripComment(raw)) : null;
+        for (var i = 0; i < slots.Length; i++)
+            values[slots[i].Id] = list is null ? slots[i].DefaultValue.Clone()
+                : i < list.Count && KeyNames.Normalize(list[i], true) is { } name ? OptionValue.From(name) : OptionValue.From(KeyNames.None);
+    }
+
+    // ---------------------------------------------------------------- writing
+
+    /// <summary>What is wrong with these values, beyond what each row's kind already checks.</summary>
+    public static IEnumerable<string> Problems(IReadOnlyDictionary<string, JsonElement> values)
+    {
+        if (values.TryGetValue(WindowSizeId, out var size) && !IsWindowSize(size.GetString() ?? ""))
+            yield return "Exact window size: type Auto, or a width and height such as 1280x960 (at least 256x224).";
+        if (values.TryGetValue(ShaderId, out var shader) && shader.GetString() is { Length: > 0 } path)
+        {
+            if (path.Contains('#')) yield return "Shader: the game cannot read a path with # in it. Rename the folder or file.";
+            else if (Path.GetExtension(path).ToLowerInvariant() is not (".glslp" or ".glsl")) yield return "Shader: choose a .glslp or .glsl file.";
+        }
+    }
+
+    private static bool IsWindowSize(string text) => text.Trim() is var t && (t.Equals("Auto", StringComparison.OrdinalIgnoreCase)
+        || WindowSize().Match(t) is { Success: true } m && int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) is >= 256 and <= 16384
+            && int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) is >= 224 and <= 16384);
+
+    /// <summary>The file writes for the changed values.</summary>
+    public static IReadOnlyList<FileEdit> Plan(string gameFolder, IReadOnlyDictionary<string, JsonElement> before, IReadOnlyDictionary<string, JsonElement> after)
+    {
+        bool Changed(string id) => after[id].GetRawText() != before[id].GetRawText();
+        var edits = new List<FileEdit>();
+        var changed = Fields.Where(field => Changed(field.Option.Id)).ToList();
+        var loadChanged = LoadSlots.Any(slot => Changed(slot.Id));
+        var saveChanged = SaveSlots.Any(slot => Changed(slot.Id));
+        if (changed.Count > 0 || loadChanged || saveChanged)
+        {
+            var store = new NativeFileStore(Path.Combine(gameFolder, ConfigFile));
+            var (bytes, revision) = store.Read();
+            var document = IniDocument.FromBytes(bytes ?? StartingConfig(gameFolder));
+            foreach (var field in changed) Write(document, field, after[field.Option.Id]);
+            if (loadChanged) WriteSlots(document, "Load", LoadSlots, after);
+            if (saveChanged) WriteSlots(document, "Save", SaveSlots, after);
+            edits.Add(new(store.FilePath, bytes, revision, document.ToBytes()));
+        }
+        if (PadKeyOptions.Any(option => Changed(option.Id)))
+        {
+            var store = new NativeFileStore(Path.Combine(gameFolder, KeybindsFile));
+            var (bytes, revision) = store.Read();
+            // The game writes keybinds.ini on its first run; until then start from the same defaults.
+            var document = IniDocument.FromBytes(bytes ?? Encoding.UTF8.GetBytes("# SNES Controller Keybinds\n"));
+            for (var i = 0; i < PadKeys.Length; i++)
+                if (bytes is null || Changed(PadKeyOptions[i].Id)) document.Set("player1", PadKeys[i].Key, after[PadKeyOptions[i].Id].GetString()!);
+            edits.Add(new(store.FilePath, bytes, revision, document.ToBytes()));
+        }
+        return edits;
+    }
+
+    private static void Write(IniDocument document, Field field, JsonElement value)
+    {
+        var raw = document.Get(field.Section, field.Key);
+        var old = raw is null ? null : StripComment(raw);
+        var comment = raw?.IndexOf('#') is int cut and >= 0 ? " " + raw[cut..] : "";
+        document.Set(field.Section, field.Key, (value.ValueKind switch
+        {
+            JsonValueKind.True or JsonValueKind.False => BoolText(value.GetBoolean(), field.NumberOnly ? null : old),
+            JsonValueKind.Number => value.GetInt32().ToString(CultureInfo.InvariantCulture),
+            _ => value.GetString()!.Trim(),
+        } + comment).TrimEnd());
+    }
+
+    private static void WriteSlots(IniDocument document, string key, OptionDefinition[] slots, IReadOnlyDictionary<string, JsonElement> values)
+    {
+        var kept = document.Get("KeyMap", key) is { } raw ? KeyNames.SplitList(StripComment(raw)).Skip(slots.Length) : Array.Empty<string>();
+        document.Set("KeyMap", key, KeyNames.JoinList(slots.Select(slot => values[slot.Id].GetString()!).Concat(kept)));
+    }
+
+    /// <summary>
+    /// What a config.ini starts from when the game has not made one yet: the release's config.default.ini, else a complete
+    /// file with every row's own default. It has to be complete, because the game does not add keys to a file it finds.
+    /// </summary>
+    public static byte[] StartingConfig(string gameFolder)
+    {
+        var shipped = Path.Combine(gameFolder, DefaultConfigFile);
+        if (File.Exists(shipped)) return File.ReadAllBytes(shipped);
+        var document = IniDocument.Parse("# Breath of Fire II settings, read by the game when it starts.\n");
+        foreach (var field in Fields)
+            if (field.Option.DefaultValue is not { ValueKind: JsonValueKind.String } text || text.GetString() is { Length: > 0 }) Write(document, field, field.Option.DefaultValue);
+        document.Set("GamepadMap", "Controls", "DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb");
+        var defaults = LoadSlots.Concat(SaveSlots).ToDictionary(o => o.Id, o => o.DefaultValue);
+        WriteSlots(document, "Load", LoadSlots, defaults);
+        WriteSlots(document, "Save", SaveSlots, defaults);
+        return document.ToBytes();
+    }
+
+    // ---------------------------------------------------------------- values
+
+    private static string? Normalize(Field field, string text) => field.Spelling is { } spelling ? spelling(text) : text;
+
+    private static JsonElement? Parse(Field field, OptionDefinition option, string text)
+    {
+        switch (option.Kind)
+        {
+            case OptionKind.Boolean:
+                if (field.NumberOnly) return OptionValue.From(int.TryParse(Digits().Match(text).Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var flag) && flag != 0);
+                return ParseBool(text) is { } on ? OptionValue.From(on) : null;
+            case OptionKind.Integer:
+                return int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+                    ? OptionValue.From(Math.Clamp(number, option.Minimum ?? int.MinValue, option.Maximum ?? int.MaxValue)) : null;   // the game clamps too
+            case OptionKind.Key:
+                return text.Length == 0 ? OptionValue.From(KeyNames.None) : KeyNames.Normalize(text, option.KeyChords) is { } key ? OptionValue.From(key) : null;
+            case OptionKind.Choice:
+                var spelled = Normalize(field, text);
+                return option.Choices!.FirstOrDefault(c => c.Value.Equals(spelled, StringComparison.OrdinalIgnoreCase)) is { } choice ? OptionValue.From(choice.Value) : null;
+            default:
+                return OptionValue.From(text);
+        }
+    }
+
+    private static string? Lower(string text) => text.ToLowerInvariant();
+    private static string? VSync(string text) => text.Equals("adaptive", StringComparison.OrdinalIgnoreCase) || text == "2" ? "adaptive" : ParseBool(text) is { } on ? (on ? "1" : "0") : null;
+    private static string? Aspect(string text) => text.ToLowerInvariant() switch
+    {
+        "4:3" or "crt" or "0" => "4:3", "8:7" or "squarepixels" or "1" => "8:7", "1:1" or "squareframe" or "2" => "1:1", _ => null,
+    };
+    private static string? ColorFilter(string text) => text.ToLowerInvariant() switch
+    {
+        "" or "none" or "off" => "none",
+        "protan" => "protanopia", "deutan" => "deuteranopia", "tritan" => "tritanopia",
+        "protan-sim" => "protanopia-sim", "deutan-sim" => "deuteranopia-sim", "tritan-sim" => "tritanopia-sim",
+        var other => other,
+    };
+
+    /// <summary>The runner's ParseBool: 0/1, true/false, yes/no, on/off, any case.</summary>
+    private static bool? ParseBool(string text) => text.ToLowerInvariant() switch
+    {
+        "1" or "true" or "yes" or "on" => true,
+        "0" or "false" or "no" or "off" => false,
+        _ => null,
+    };
+
+    /// <summary>Writes a Boolean the way the file already spells it (true/false or 1/0).</summary>
+    private static string BoolText(bool value, string? old) =>
+        old?.ToLowerInvariant() is "true" or "false" ? (value ? "true" : "false") : (value ? "1" : "0");
+
+    /// <summary>A value without its comment. The game's config.ini knows # only.</summary>
+    public static string StripComment(string value)
+    {
+        var cut = value.IndexOf('#');
+        return (cut < 0 ? value : value[..cut]).Trim();
+    }
+
+    [GeneratedRegex(@"^(\d{3,5})x(\d{3,5})$")] private static partial Regex WindowSize();
+    [GeneratedRegex(@"^[+-]?\d+")] private static partial Regex Digits();
+    [GeneratedRegex("^[0-9a-fA-F]{32}$")] private static partial Regex PadGuid();
+}
