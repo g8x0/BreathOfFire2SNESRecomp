@@ -25,9 +25,13 @@
  * complete list of hooks and what each is for.
  */
 
+#include <stdio.h>
+#include <string.h>
+
 #include "host_main.h"
 #include "game_rtl.h"
 #include "bof2_testtools.h"
+#include "bof2_system.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -43,6 +47,18 @@
 #define SNES_GAME_VERSION "dev"
 #endif
 
+static void Bof2OnMachineReady(void)
+{
+    Bof2TestToolsOnMachineReady();
+    Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
+}
+
+static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
+{
+    (void)stats;
+    Bof2SystemAfterFrame();
+}
+
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Breath of Fire II",
     .window_title        = "Breath of Fire II",
@@ -53,11 +69,24 @@ static const SnesDesktopHostGame kGameHost = {
     .game_id             = SNESRECOMP_ROM_GAME_ID,
     .build_version       = SNES_GAME_VERSION,
     .game_info           = &kGameInfo,
-    .num_players         = 2,
+    .num_players         = 1,
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
-    .on_machine_ready    = Bof2TestToolsOnMachineReady,
+    .prepare_rom         = Bof2SystemPrepareRom,
+    .on_machine_ready    = Bof2OnMachineReady,
+    .after_run_frame     = Bof2AfterRunFrame,
+    .on_state_loaded     = Bof2SystemOnStateLoaded,
+    /* [Rewind] in config.ini counts only with this; its rows are in src/bof2_system.c and the launcher. */
+    .rewind_settings     = 1,
+    /* The in-game settings (Esc, or Select+L on a pad) and the host's own rows in it. */
+    .settings_menu       = 1,
+    .settings_preview    = 1,
+    .display_aspect_supported = 1,
+    .blur_borders_supported = 1,
+    .smoothing_supported = 1,
+    .shader_supported    = 1,
+    .color_filter_supported = 1,
 };
 
 #ifndef __ANDROID__
@@ -65,5 +94,10 @@ static const SnesDesktopHostGame kGameHost = {
 #endif
 int main(int argc, char **argv)
 {
+    /* --version: the number in VERSION, for scripts/package_release.sh and bug reports. */
+    if (argc == 2 && strcmp(argv[1], "--version") == 0) {
+        puts("Breath of Fire II Recomp " SNES_GAME_VERSION);
+        return 0;
+    }
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }
