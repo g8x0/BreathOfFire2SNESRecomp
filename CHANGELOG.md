@@ -1,5 +1,11 @@
 # Changes
 
+## Next version
+
+- Widescreen battles: the ground now joins up at the sides in all battle grounds. Walls and rivers no longer end in
+  straight cuts, and doors, pillars and statues at the edge are whole.
+- Random battles, experience and zenny up to 16 times.
+
 ## 0.1.1
 
 - The logo, in the launcher and on the project page. The launcher's colours now match it.
