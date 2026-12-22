@@ -9,6 +9,9 @@ void Bof2LangPrepareRom(uint8_t **rom, size_t *size);
 /* First at machine ready: this language's save folder, achievements off, what went wrong if anything did. */
 void Bof2LangOnMachineReady(void);
 void Bof2LangMenuRows(void);
+/* config.ini [Language], so the host knows the section. Returns how many. */
+struct SnesConfigBinding;
+int Bof2LangBindings(struct SnesConfigBinding *out);
 
 const char *Bof2LangCode(void);   /* "en", "es", ... as playing now */
 

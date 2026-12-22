@@ -32,6 +32,7 @@
 #include "host_main.h"
 #include "host_paths.h"
 #include "sha256.h"
+#include "desktop/config.h"
 #include "snes/snes.h"
 #include "snes_osd.h"
 #include "snes_settings_menu.h"
@@ -88,6 +89,15 @@ int Bof2LangOptionWorks(const char *key)
     for (unsigned i = 0; i < sizeof kProven / sizeof kProven[0]; i++)
         if (!strcmp(kProven[i], key)) return 1;
     return 0;
+}
+
+/* The value is read again where it is needed (Wanted); this makes the section one the host accepts. */
+static char s_key[32];
+static int ParseKey(void *data, const char *value) { snprintf(data, sizeof s_key, "%s", value); return 1; }
+int Bof2LangBindings(SnesConfigBinding *out)
+{
+    out[0] = (SnesConfigBinding){ .section = "Language", .key = "Language", .type = SNES_CONFIG_U8, .data = s_key, .parse = ParseKey };
+    return 1;
 }
 
 /* ---- finding and applying the patch ------------------------------------------------------------------------------ */
@@ -251,6 +261,5 @@ void Bof2LangMenuRows(void)
     for (int i = 0; i < kLangCount; i++) s_choices[i + 1] = kLangs[i].label;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = "LANGUAGE", .choices = s_choices,
         .count = 1 + kLangCount, .get = Get, .set = Set, .running = Running, .restart = 1,
-        .help = "Needs your own copy of the translation patch, added in the Companion or put in the languages folder. "
-                "Each language has its own saves." });
+        .help = "Needs the translation's patch, added in the Companion. Each language has its own saves." });
 }

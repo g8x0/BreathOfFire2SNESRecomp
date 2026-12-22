@@ -99,6 +99,7 @@ void Bof2OptionsBeforeConfig(void)
     int n = OPT_COUNT;
     n += Bof2WideBindings(s_bindings + n);
     n += Bof2SoundBindings(s_bindings + n);
+    n += Bof2LangBindings(s_bindings + n);
     ConfigSetBindings(s_bindings, n);
 }
 
