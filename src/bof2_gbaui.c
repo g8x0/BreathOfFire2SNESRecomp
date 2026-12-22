@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bof2_lang.h"
 #include "bof2_options.h"
 #include "common_rtl.h"
 #include "snes/ppu.h"
@@ -310,6 +311,13 @@ static void Panel(int m, int x, int y)
 
 enum { CMD_X = 88, CMD_Y = 48 };
 
+/* The GBA's word, or in a translation the game's own letters from the SNES window. */
+static void Word(const char *word, int r, int c, int dr, int dc, int x, int y)
+{
+    if (Bof2LangCode()[0] == 'e' && Bof2LangCode()[1] == 'n') { Words(word, x, y, 8 * dc, 6 * dr); return; }
+    for (int k = 0; k < 4; k++, r += dr, c += dc, x += 8 * dc, y += 6 * dr) Sign(r, c, x, y);
+}
+
 static void Commands(void)
 {
     static const uint16 kTop[10] = { 0x4C | H, 0x47, 0x48, 0x4D, 0x4D, 0x4D, 0x4D, 0x49, 0x47 | H, 0x4C },
@@ -328,19 +336,19 @@ static void Commands(void)
         Win(kLow[c], CMD_X + 8 * c, CMD_Y + 64, 8);
     }
     for (int k = 0; k < 4; k++) {
-        if (*kWord[k]) Words(kWord[k], CMD_X + 24, CMD_Y + 16 + 12 * k, 8, 0);
+        if (*kWord[k]) Word(kWord[k], 21 + 2 * k, 18, 0, 1, CMD_X + 24, CMD_Y + 16 + 12 * k);
         else for (int c = 0; c < 4; c++) Sign(21 + 2 * k, 18 + c, CMD_X + 24 + 8 * c, CMD_Y + 16 + 12 * k);
     }
-    Words("AUTO", CMD_X + 8, CMD_Y + 16, 0, 12);
-    Words("RUN", CMD_X + 64, CMD_Y + 16, 0, 12);
+    Word("AUTO", 21, 16, 2, 0, CMD_X + 8, CMD_Y + 16);
+    Word("RUN", 21, 23, 2, 0, CMD_X + 64, CMD_Y + 16);
 }
 
 /* FORM (L) and DFND (R): a word in a window of its own beside the commands. */
-static void Side(const char *word, int x)
+static void Side(const char *word, int column, int x)
 {
     Box(x, CMD_Y, 6, 24);
     Bof2Fill(x + 8, CMD_Y + 8, 32, 8, HILITE);
-    Words(word, x + 8, CMD_Y + 8, 8, 0);
+    Word(word, 21, column, 0, 1, x + 8, CMD_Y + 8);
 }
 
 static void Header(int m)
@@ -491,8 +499,8 @@ void Bof2GbaUiDraw(void)
     if (commands) {
         for (int m = 0; m < 4; m++) if (Lit(21 + 2 * m, 3)) { Header(m); break; }
         Commands();
-        if (T(22, 12) == 9) s_seen = "form", Side("FORM", CMD_X - 32);
-        if (T(22, 22) == 9) s_seen = "defend", Side("DFND", CMD_X + 64);
+        if (T(22, 12) == 9) s_seen = "form", Side("FORM", 12, CMD_X - 32);
+        if (T(22, 22) == 9) s_seen = "defend", Side("DFND", 22, CMD_X + 64);
     } else if (party) Hit();
     else if (GaugeAt(23, 3) != NO_GAUGE) s_seen = "targets", Targets();
     else {
