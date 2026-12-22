@@ -352,7 +352,16 @@ void Bof2MusicOnMachineReady(void)
             s_found += s_present[song];
         }
         msu1_write(0x2007, 0);
-        msu1_init();                                              /* back to a clean chip */
+        /* Without a pack the chip must not be there: it answers reads of $2000-$2007, which are open bus on the
+         * game's own cartridge, and the game reads there (the tiles of map 1F4 came out different). */
+        if (!s_found && (!env || !*env)) {
+#ifdef _WIN32
+            _putenv_s("SNESRECOMP_MSU1", "");
+#else
+            unsetenv("SNESRECOMP_MSU1");
+#endif
+        }
+        msu1_init();                                              /* back to a clean chip, or to none */
     }
     fprintf(stderr, "[music] %d of 47 tracks%s\n", s_found, s_found && g_bof2_sound[SND_ORIGINAL] ? ", original music chosen" : "");
     const int want = s_log || (s_found && !g_bof2_sound[SND_ORIGINAL]);
