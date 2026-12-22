@@ -827,12 +827,31 @@ static void BattleSides(void)
 
 /* ---- the frame ---------------------------------------------------------------------------------------------- */
 
+/* The translations with their own code tint the picture blue on the lines of a text window, and only there. The window is
+ * as wide as the original screen, so the sides go without the tint: such a line is drawn again without it and the middle
+ * put back. */
+static void WindowTint(unsigned line)
+{
+    static int whole;              /* the first line has it too: then it is the picture's, not a window's */
+    const int tint = !g_ppu->cgwsel && (g_ppu->cgadsub & 0xE3) == 0x23 && (g_ppu->fixedColor & 0x7C00) && !(g_ppu->fixedColor & 0x3FF);
+    if (line == 1) whole = tint;
+    if (!tint || whole || Bof2StockCode() || line > 224 || !(s_pic.left || s_pic.right)) return;
+    uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)(line - 1) * g_ppu->renderPitch] + g_ppu->extraLeftRight, middle[256];
+    const uint8_t math = g_ppu->cgadsub;
+    memcpy(middle, row, sizeof middle);
+    g_ppu->cgadsub = 0;
+    ppu_renderRasterLine(g_ppu, (int)line);
+    g_ppu->cgadsub = math;
+    memcpy(row, middle, sizeof middle);
+}
+
 /* The driver calls this after it has drawn the line. Once the first line decides to widen, it is drawn again with
  * its sides, from the same registers. */
 static void Observe(const Ppu *ppu, unsigned line, void *context)
 {
     (void)context;
     if (line >= 1 && line <= 224) s_ground[line - 1] = (uint8_t)GroundLine(ppu);
+    WindowTint(line);
     if (line != kObserveLine) return;
     FieldPolicy(ppu);
     BattlePolicy(ppu);
