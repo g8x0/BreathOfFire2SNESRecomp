@@ -28,6 +28,7 @@ static const char *const kRun[] = { "OFF", "HOLD B", "ALWAYS" };
 static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X", "4X", "8X", "16X" };
 static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X", "16X" };
 static const char *const kOnOff[] = { "OFF", "ON" };
+static const char *const kShare[] = { "OFF", "HALF", "FULL", "EQUAL" };
 static const char *const kConfirm[] = { "B (NINTENDO)", "A (XBOX)" };
 
 /* Native Pace: a late frame gets the time it needs, uncounted. Only in battle: a shop's Sell list counts on one late
@@ -70,6 +71,8 @@ static const Option kOptions[OPT_COUNT] = {
         "He chooses spells by his own HP, not your first fighter's, and Shield no longer weakens him." },
     [OPT_ENEMY_MAGIC] = { "FixEnemyMagic", "ENEMIES MIND HP AND AP", kOnOff, 2, 0, 2, Bof2FixesApply,
         "Guardian cures himself, and some enemies drain or stop casting when low on AP." },
+    [OPT_SHARE] = { "SharedExp", "SHARED EXPERIENCE", kShare, 4, 0, 3, Bof2ShareApply,
+        "Members who stay out of the fight learn too. EQUAL also lifts everyone to the most experience anyone has." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];
@@ -147,12 +150,13 @@ void Bof2OptionsOnMachineReady(void)
     for (int i = 0; i < OPT_COUNT; i++)
         if (kOptions[i].apply) kOptions[i].apply();
 
-    enum { PAGES = 3 };
-    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES" };
+    enum { PAGES = 4 };
+    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES", "DEFINITIVE" };
     static const char *const kPageHelp[PAGES] = {
         "Text speed, running, confirm button, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still.",
-        "Slowdown, crashes and bugs of the original game." };
+        "Slowdown, crashes and bugs of the original game.",
+        "Rules and balance from the Definitive Edition, and changing the party on the way." };
     const int before = snes_settings_menu_count();
     int wanted = 1;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });
