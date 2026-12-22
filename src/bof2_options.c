@@ -5,6 +5,7 @@
  * e.g. "TextSpeed=2,Run=1", which wins over config.ini and is never saved. */
 #include "bof2_options.h"
 #include "bof2_lang.h"
+#include "bof2_sound.h"
 #include "bof2_widescreen.h"
 
 #include <stdio.h>
@@ -75,7 +76,7 @@ static const Option kOptions[OPT_COUNT] = {
 
 uint8 g_bof2_opt[OPT_COUNT];         /* in effect */
 static uint8 s_config[OPT_COUNT];    /* as in config.ini: the same, but for what the language playing now rules out */
-static SnesConfigBinding s_bindings[OPT_COUNT + 16];   /* widescreen and others add their own, 16 at most */
+static SnesConfigBinding s_bindings[OPT_COUNT + 48];   /* widescreen, sound and others add their own, 48 at most */
 
 static int Parse(void *data, const char *value)
 {
@@ -95,7 +96,10 @@ void Bof2OptionsBeforeConfig(void)
         s_bindings[i] = (SnesConfigBinding){ .section = "Gameplay", .key = kOptions[i].key, .type = SNES_CONFIG_U8,
                                              .data = &s_config[i], .parse = Parse };
     }
-    ConfigSetBindings(s_bindings, OPT_COUNT + Bof2WideBindings(s_bindings + OPT_COUNT));
+    int n = OPT_COUNT;
+    n += Bof2WideBindings(s_bindings + n);
+    n += Bof2SoundBindings(s_bindings + n);
+    ConfigSetBindings(s_bindings, n);
 }
 
 void Bof2Arm(uint32 pc24, int on)
@@ -143,7 +147,7 @@ int Bof2OptionsTest(const char *args)
         if (eq && kOptions[i].apply) kOptions[i].apply();
         return g_bof2_opt[i];
     }
-    return -1;
+    return Bof2SoundTest(args);
 }
 
 static void ReadTestOptions(void)

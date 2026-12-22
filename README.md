@@ -104,6 +104,14 @@ game plays as the original until you turn something on; only a crash of the orig
 - **Fast-forward** at 2x to 16x or without a limit, and screenshots.
 - **Safe saves:** a save at a Dragon God statue is on disk within a second, and the one before is kept.
 
+### Sound (in the next version)
+- **Music packs:** choose a downloaded MSU-1 pack in the Companion and play. Songs it lacks play the original music
+  ([docs/MUSIC.md](docs/MUSIC.md)).
+- **Jukebox:** all 47 songs from your own ROM, in the Companion and in the game ([docs/JUKEBOX.md](docs/JUKEBOX.md)).
+- **Read aloud:** a Windows voice reads dialogue, shop talk and battle messages, with or without large captions
+  ([docs/READ_ALOUD.md](docs/READ_ALOUD.md)).
+- **Fast-forward** keeps the music at its normal speed.
+
 ### Fixes for the original game
 - A **crash at the weapon shop** is fixed.
 - **Slowdown in busy battles** can be removed.
@@ -131,7 +139,6 @@ Not in a release yet. Each of these is being built and will be added here, with 
 - **Party:** shared experience, changing the party in the field, higher damage and stat limits
 - **Battles and menus:** enemy HP bars, equipment comparison, bag sorting, mouse control
 - **From your own Game Boy Advance ROM:** portraits and the battle screen
-- **Sound:** music packs, a jukebox, clean music in fast-forward, dialogue read aloud
 - **Field Guide** with map and monsters, a shaman helper and a township guide
 - **Smooth motion** for 75 to 240 Hz screens, palette packs, lifetime stats and a speedrun timer
 - **Randomizer** and **Archipelago** multiworld
@@ -211,6 +218,7 @@ The release zip is made with `scripts/package_release.sh` and tested with `scrip
 - [librashader](https://github.com/SnowflakePowered/librashader) and the authors of the
   [libretro shaders](https://github.com/libretro/slang-shaders), named in each shader file.
 - The authors of the translations the game can use, named in [docs/LANGUAGES.md](docs/LANGUAGES.md).
+- MSU-1 music packs: Cubear (track numbers), Nolan, JUD6MENT and Craig. No pack is included ([docs/MUSIC.md](docs/MUSIC.md)).
 - All other libraries and their licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Breath of Fire II is © Capcom. This project is not affiliated with or endorsed by Capcom.

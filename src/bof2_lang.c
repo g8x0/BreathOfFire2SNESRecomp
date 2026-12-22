@@ -78,6 +78,8 @@ int Bof2LangSameBytes(uint32_t pc24)
 
 int Bof2LangOptionWorks(const char *key)
 {
+    /* The letters read aloud are those of the English font; no other language's font is mapped yet. */
+    if (s_lang && (!strcmp(key, "ReadAloud") || !strcmp(key, "Captions"))) return 0;
     if (Bof2StockCode()) return 1;
 #if BOF2_TEST_TOOLS
     if (getenv("BOF2_LANG_ALL")) return 1;   /* to try the ones that are not proven yet */

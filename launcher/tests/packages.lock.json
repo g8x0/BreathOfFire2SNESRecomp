@@ -56,7 +56,8 @@
         }
       },
       "Companion.Launcher.Music": {
-        "type": "Transitive",
+        "type": "Direct",
+        "requested": "[0.16.0, 0.16.0]",
         "resolved": "0.16.0",
         "contentHash": "/Iz4QFYmvfWvxLNxa1uYRKLBrzAxMtVhb7CwxuOF31gUAvGBT7o2F1VZr81vWgB0FrVXrQzBBsHMfdev2wYJUg==",
         "dependencies": {

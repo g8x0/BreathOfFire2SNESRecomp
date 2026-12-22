@@ -46,7 +46,11 @@ in the environment sets options for a run, such as the whole route.
 | `0_own_intro` | before `1_newgame` or `8_load` in a translation with its own code; `check_lang.py` is beside this file |
 | `check_battles` | random battles |
 | `check_rewards` | experience and zenny |
+| `check_sound_off` | reading and captions change nothing in the game |
 | `check_magic` | casts the spells for the two picture options |
+
+Sound is checked by measuring recordings, never by playing: `tools/sound/check_music.py`, `check_jukebox.py`,
+`check_fastforward.py` and `check_read.py`. They need numpy and run the Lua scripts `check_music` and `check_read`.
 
 The picture options are judged from logs. For flashing, run once with `BOF2_OPTIONS=ReduceFlashing=0` and once with
 `=1`, with `BOF2_FLASH_LOG=<file>`, then `python tools/route/flash_meter.py <file>...`: "over" must be 0. For waves,

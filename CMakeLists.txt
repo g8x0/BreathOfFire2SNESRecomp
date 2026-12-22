@@ -58,6 +58,11 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_wave.c
     src/bof2_battle_sides.c
     src/bof2_widescreen.c
+    src/bof2_jukebox.c
+    src/bof2_sound.c
+    src/bof2_music.c
+    src/bof2_ffaudio.c
+    src/bof2_tts.c
 )
 
 # The IPS and BPS reader for translations from the player's own patch (src/bof2_lang.c).
@@ -149,6 +154,10 @@ target_include_directories(BreathOfFire2SNESRecomp PRIVATE
     ${CMAKE_SOURCE_DIR}/recomp
 )
 target_link_libraries(BreathOfFire2SNESRecomp PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES})
+# Text read aloud (src/bof2_tts.c) speaks through SAPI 5.
+if(WIN32)
+    target_link_libraries(BreathOfFire2SNESRecomp PRIVATE sapi ole32 advapi32)
+endif()
 target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE
     SNES_GAME_VERSION="${SNESRECOMP_BUILD_VERSION}"
     SNES_GAME_TITLE="Breath of Fire II"
