@@ -160,6 +160,7 @@ The release zip is made with `scripts/package_release.sh` and tested with `scrip
   [rcheevos](https://github.com/RetroAchievements/rcheevos).
 - [librashader](https://github.com/SnowflakePowered/librashader) and the authors of the
   [libretro shaders](https://github.com/libretro/slang-shaders), named in each shader file.
+- MSU-1 music packs: Cubear (track numbers), Nolan, JUD6MENT and Craig. No pack is included ([docs/MUSIC.md](docs/MUSIC.md)).
 - All other libraries and their licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Breath of Fire II is © Capcom. This project is not affiliated with or endorsed by Capcom.
