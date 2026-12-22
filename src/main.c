@@ -89,12 +89,6 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
     Bof2TtsAfterFrame();
 }
 
-static void Bof2OnStateLoaded(int source)
-{
-    Bof2SystemOnStateLoaded(source);
-    Bof2BagOnStateLoaded();
-}
-
 static void Bof2BeforeRunFrame(void)
 {
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
@@ -105,6 +99,7 @@ static void Bof2OnStateLoaded(int source)
 {
     Bof2SystemOnStateLoaded(source);
     Bof2MusicOnStateLoaded();
+    Bof2BagOnStateLoaded();
 }
 
 static void Bof2OnShutdown(void)

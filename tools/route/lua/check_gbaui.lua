@@ -44,6 +44,8 @@ end
 local s = {} for k, v in pairs(seen) do s[#s + 1] = k .. " " .. v end table.sort(s)
 check("a fight to its end", (seen.hit or 0) > 0 and (seen.message or 0) > 0, table.concat(s, ", "))
 
+check("no frame of it shows the SNES box", lost == 0, lost .. " of " .. n)
+
 -- Saves made with it on and loaded with it off, and the other way round.
 savestate.loadslot(8) emu.frameadvance() opt("BattleUi=1") frames(10)
 savestate.saveslot(9) emu.frameadvance()
