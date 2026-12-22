@@ -4,7 +4,7 @@ Every bug here was reproduced in the original game's own code before it was fixe
 
 ## On by default: "Fix crashes in the original game"
 
-Turn it off under Gameplay in the launcher, or with "Fix crashes" in the in-game settings (Esc).
+Turn it off under Gameplay in the launcher, or with "Fix crashes" on the Fixes page of the in-game settings (Esc). "Smooth battles" is there too: docs/LAG.md.
 
 | Bug | What the original does | Fix |
 |---|---|---|

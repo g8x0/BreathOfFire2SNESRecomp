@@ -30,9 +30,9 @@
 
 #include "host_main.h"
 #include "game_rtl.h"
+#include "bof2_options.h"
 #include "bof2_testtools.h"
 #include "bof2_system.h"
-#include "bof2_fixes.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -50,14 +50,15 @@
 
 static void Bof2OnMachineReady(void)
 {
+    Bof2OptionsOnMachineReady();
     Bof2TestToolsOnMachineReady();
-    Bof2FixesOnMachineReady();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
 }
 
 static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
 {
     (void)stats;
+    Bof2OptionsAfterFrame();
     Bof2SystemAfterFrame();
 }
 
@@ -101,5 +102,6 @@ int main(int argc, char **argv)
         puts("Breath of Fire II Recomp " SNES_GAME_VERSION);
         return 0;
     }
+    Bof2OptionsBeforeConfig();
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }

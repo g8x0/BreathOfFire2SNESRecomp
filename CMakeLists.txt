@@ -46,6 +46,13 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_system.c
     src/bof2_fixes.c
     src/bof2_signin.c
+    src/bof2_options.c
+    src/bof2_text.c
+    src/bof2_run.c
+    src/bof2_battles.c
+    src/bof2_rewards.c
+    src/bof2_flash.c
+    src/bof2_wave.c
 )
 
 # Developer test tools (src/bof2_testtools.c, tools/playtest/README.md): off in every player build.

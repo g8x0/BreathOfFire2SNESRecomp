@@ -7,6 +7,7 @@
  *              at $C0:DF25 goes straight to $C0:DF90 with the number in A. That also skips the loader's own
  *              guard, an endless loop for random battles on maps that have none (towns).
  *   Rewind     Lua's game.command("rewind", "20") goes 20 snapshots back, as the player's filmstrip does.
+ *   Option     game.command("option", "Run=1") sets one of our options (docs/OPTIONS.md) for the session.
  *   Mark       The B key saves a save state, the picture and a line with map and position to
  *              <data dir>/diagnostics. Play is not paused. BOF2_MARK_AT=<frame> marks once, for headless tests.
  *   Cost       BOF2_COST_LOG=<file> writes "frame milliseconds" for the emulation of every frame (not drawing
@@ -15,6 +16,7 @@
  *              build with the interpreter. BOF2_HASH_DUMP=<frame>:<file> writes work RAM itself at one frame.
  */
 #include "bof2_testtools.h"
+#include "bof2_options.h"
 
 #if !BOF2_TEST_TOOLS
 
@@ -78,6 +80,11 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         for (int i = atoi(args); i > 0; i--) snes_rewind_step(-1);
         snes_rewind_commit();
         return 1;
+    }
+    if (!strcmp(name, "option")) {   /* "Run=1" sets an option for this session, "Run" tells its value */
+        const int v = Bof2OptionsTest(args);
+        snprintf(result, cap, "%d", v);
+        return v >= 0;
     }
     snprintf(result, cap, "unknown command %s", name);
     return 0;

@@ -62,7 +62,14 @@ The shader strip shows no shader, **CRT Soft** and **CRT-Royale**.
 
 ## Features
 
-Everything is optional. You never have to edit a file.
+You never have to edit a file. Only one option starts switched on: crashes of the original are fixed.
+
+- **Text speed:** original, fast or instant.
+- **Run:** hold B to walk twice as fast, or always run.
+- **Random battles** from 1/4 to 4 times as many, or none. **Experience and zenny** up to 8x.
+- **Fixes:** a crash at the weapon shop is fixed ([docs/FIXES.md](docs/FIXES.md)), and slowdown in busy battles can be
+  removed.
+- **Comfort:** less flashing, and wavy pictures held still.
 
 - **Save anywhere:** ten save-state slots with pictures, and **Resume on start** to go on where you quit.
 - **Rewind:** step back through the last 6, 12 or 24 seconds, also out of a battle.

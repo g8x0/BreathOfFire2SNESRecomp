@@ -1,4 +1,5 @@
 -- Checks the test tools (testtools.lua). Start it from the 7_save checkpoint.
+encounters(false)                                       -- at 3x he would not survive the walk alone
 tp(0x23)
 check("teleport", map() == 0x23 and free())
 local x0, y0 = pos()

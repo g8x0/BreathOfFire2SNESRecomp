@@ -35,6 +35,7 @@
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
+#include "bof2_picture.h"
 #include "bof2_testtools.h"
 #include "common_rtl.h"
 #include "snes/interp_bridge.h"
@@ -42,13 +43,14 @@
 void GameRunOneFrame(void)
 {
     if (!RtlSpeculativeFrame()) Bof2TestToolsBeforeFrame();   /* empty in a player build */
+    Bof2WaveBeforeFrame();
     snes_beam_frame_driver_run_frame();
     if (!RtlSpeculativeFrame()) Bof2TestToolsAfterFrame();
 }
 
 void GameDrawPpuFrame(void)
 {
-    snes_beam_frame_driver_draw_ppu_frame();
+    Bof2PictureDraw(NULL, NULL);   /* the driver's draw, with reduce flashing and wave effects off (display only) */
     Bof2TestToolsAfterDraw();
 }
 

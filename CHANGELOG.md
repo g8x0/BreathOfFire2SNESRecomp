@@ -4,7 +4,10 @@
 
 The first release: Breath of Fire II (USA) as a native Windows program, played from your own ROM.
 
-- With every option at its default it plays as the original.
+- It plays as the original, except that a crash at the weapon shop is fixed. That can be switched off.
+- Slowdown in busy battles can be removed.
+- Text speed, running, random battles on, off or at another rate, experience and zenny multipliers.
+- Reduced flashing and still pictures instead of wavy ones.
 - Breath of Fire II Companion, the launcher: settings, controllers, saves, updates.
 - In-game settings: Esc, or Select+L on a controller.
 - Save states in ten slots, rewind, fast-forward, screenshots, resume on start.
