@@ -76,6 +76,10 @@ static const Option kOptions[OPT_COUNT] = {
         "Members who stay out of the fight learn too. EQUAL also lifts everyone to the most experience anyone has." },
     [OPT_PARTY] = { "PartyChange", "CHANGE PARTY", kParty, 3, 0, 3, Bof2PartyApply,
         "Opens the party screen while you walk: R3 or E, or Start as well. Not where the story needs certain members." },
+    [OPT_UNCAP_DAMAGE] = { "UncapDamage", "UNCAPPED DAMAGE", kOnOff, 2, 0, 3, Bof2UncapApply,
+        "A hit can do up to 9999 instead of 999." },
+    [OPT_UNCAP_STATS] = { "UncapStats", "UNCAPPED STATS", kOnOff, 2, 0, 3, Bof2UncapApply,
+        "Attack, defence, agility and AP of your members go up to 999 instead of 511." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];

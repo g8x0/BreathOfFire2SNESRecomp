@@ -34,6 +34,7 @@
 #include "bof2_party.h"
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
+#include "bof2_stats.h"
 #include "bof2_system.h"
 #include "bof2_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
@@ -70,6 +71,7 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
 static void Bof2BeforeRunFrame(void)
 {
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
+    Bof2StatsBeforeFrame();
 }
 
 /* Title actions: buttons of the port, never fed to the game. 1 is free, 2 changes the party. */

@@ -20,6 +20,7 @@
 #include "bof2_testtools.h"
 #include "bof2_options.h"
 #include "bof2_party.h"
+#include "bof2_stats.h"
 #include "desktop/config.h"
 #include "bof2_widescreen.h"
 
@@ -114,6 +115,12 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         const int v = Bof2OptionsTest(args);
         snprintf(result, cap, "%d", v);
         return v >= 0;
+    }
+    if (!strcmp(name, "stats")) {   /* "3": the fourth record's stats as src/bof2_stats.c works them out */
+        Bof2Stats s;
+        Bof2StatsOf(g_ram, g_ram + 0x51E0 + 64 * (atoi(args) % 9), &s);
+        snprintf(result, cap, "%d %d %d %d %d", s.attack, s.defence, s.agility, s.wisdom, s.luck);
+        return 1;
     }
     if (!strcmp(name, "party")) { Bof2PartyTestPress(); snprintf(result, cap, "%d", Bof2PartyAllowed(g_ram)); return 1; }
     if (!strcmp(name, "pad")) {   /* what a pad's A, B, X and Y press: 6 is SNES A, 7 SNES B, 8 X, 9 Y */

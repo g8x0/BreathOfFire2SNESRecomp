@@ -107,6 +107,10 @@ public static partial class NativeConfig
         Choice("de.share", "Definitive", "Shared experience", "Gameplay", "SharedExp", "0",
             "Members who stay out of the fight learn too. Half and Full give each of them that share of the battle's experience, and the fighters keep all of theirs. Equal gives everyone the full amount and first lifts everybody to the most experience anyone has. Members who are knocked out get nothing. Only fighters announce new levels.",
             ("0", "Off"), ("1", "Half"), ("2", "Full"), ("3", "Equal")),
+        Choice("de.uncap_damage", "Definitive", "Uncapped damage", "Gameplay", "UncapDamage", "0",
+            "A hit can do up to 9999 instead of 999, and the number shows four digits.", ("0", "Off"), ("1", "On")),
+        Choice("de.uncap_stats", "Definitive", "Uncapped stats", "Gameplay", "UncapStats", "0",
+            "Attack, defence, agility and AP of your members go up to 999 instead of 511. Wisdom and luck stay at 255 at most, and enemies keep the old limit. Turning it off again cuts what is above 511.", ("0", "Off"), ("1", "On")),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
