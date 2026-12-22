@@ -16,6 +16,7 @@ end
 local function leave() for _ = 1, 8 do if free() then break end press("B", 3, 60) end frames(30) end
 encounters(false)
 
+frames(10)                                              -- the stats follow the rules in effect once the game runs
 -- 1. The copy of the stat math against the numbers the game keeps.
 local wrong, united = {}, 0
 for i = 0, 8 do
@@ -90,7 +91,7 @@ local plain, story = all(), moved()
 opt("ClearNotes=1")
 local new, changed, long = all(), 0, 0
 for i = 1, #new do if new[i] ~= plain[i] then changed = changed + 1 if #new[i] > 28 then long = long + 1 end end end
-check("descriptions change", changed == 46, changed)
+check("descriptions change", changed == 46 + game.command("option", "DeGear"), changed)   -- and DreamBR's, when it halves AP
 check("none reaches the border of the box (28 letters fit)", long == 0, long)
 check("the moved messages are the same", moved() == story)
 -- ("-" and ";" are the full stop and the comma of the game's letters)
