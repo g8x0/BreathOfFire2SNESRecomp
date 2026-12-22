@@ -318,7 +318,7 @@ static void stop_stream(void)
 void Bof2FfAudioTurboChanged(int on)
 {
     s_turbo = on != 0;
-    FLOG("turbo %s, mode %s", on ? "on" : "off", kNames[s_mode]);
+    FLOG("turbo %s, mode %s, pack track at %.1f s", on ? "on" : "off", kNames[s_mode], Bof2MusicSeconds());
     if (s_turbo) {
         if (s_mode == kOriginal) return;
         suppress_game(true);

@@ -14,4 +14,7 @@ int Bof2MusicHooksArmed(void);      /* the command hook is needed (fast-forward 
 /* mod_hook callbacks declared in recomp/bankc0.cfg. */
 uint32 Bof2MusicStart(CpuState *cpu, uint32 pc24);
 uint32 Bof2MusicCommand(CpuState *cpu, uint32 pc24);
+/* How far into its file the pack's track is (for the log). */
+double Bof2MusicSeconds(void);
+
 #endif

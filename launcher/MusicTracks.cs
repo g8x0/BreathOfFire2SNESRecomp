@@ -63,7 +63,7 @@ public static class MusicTracks
     /// <summary>Packs found on the web, in their authors' numbering, which is this game's. The launcher only opens the page.</summary>
     public static readonly IReadOnlyList<KnownMusicPack> Packs = new KnownMusicPack[]
     {
-        new("nolan", "Breath of Fire 2, Nolan Music", "Nolan", new("https://archive.org/details/breath-of-fire-2-nolan-music"), 726_976_654,
+        new("nolan", "Breath of Fire 2 orchestral music", "Nolan", new("https://archive.org/details/breath-of-fire-2-nolan-music"), 726_976_654,
             Notes: "Orchestral. All 47 tracks in one ZIP: download that ZIP, then press Import ZIP."),
         new("jud6ment", "Orchestral PCM pack", "JUD6MENT, music by Nolan", new("https://www.zeldix.net/t2895-breath-of-fire-2"),
             Notes: "The forum page of the same music, with its maker's notes."),

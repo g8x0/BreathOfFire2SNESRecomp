@@ -7,7 +7,7 @@ Holds fast-forward for about 15 seconds at 4x on a silent audio device, in HomeT
 a cave. With NORMAL TEMPO the sound handed to the device is compared with the jukebox's rendering of the two songs: it
 must be the same music at the same speed. SPED UP and MUTE must hand over nothing of their own. Needs numpy.
 """
-import argparse, os, re, subprocess, sys
+import argparse, os, re, struct, subprocess, sys
 from pathlib import Path
 import numpy as np
 
@@ -76,6 +76,18 @@ def main():
             print(f"{'PASS' if ok else 'FAIL'} {name}: {len(x) / 32040:.1f} s; town song {town:.2f} and {town2:.2f} "
                   f"({town2_at - town_at:.2f} s later, 2 expected), cave song {cave:.2f}; underruns {gone and gone[1]}")
         bad |= not ok
+    # a music pack: 2400 frames at 4x are about 10 seconds, and so much of the track must have been played, not 40
+    (data / "pack" / "music").mkdir(parents=True, exist_ok=True)
+    (data / "pack" / "config.ini").write_text("[General]\nTurboSpeed=4\n")
+    (data / "pack" / "music" / "bof2_msu-3.pcm").write_bytes(b"MSU1" + struct.pack("<I", 0) + bytes(44100 * 4 * 90))
+    (data / "pack" / "ff.txt").write_text("wait 120\nturbo on\nwait 2400\nturbo off\nwait 60\nquit\n")
+    r = subprocess.run([exe, "--no-launcher", "--rom", a.rom, "--data-dir", str(data / "pack"), "--load-state", a.state,
+                        "--script", str(data / "pack" / "ff.txt")], env=dict(os.environ, SDL_VIDEODRIVER="dummy",
+                        SDL_AUDIODRIVER="dummy", BOF2_FFAUDIO_LOG="1"), capture_output=True, text=True, errors="replace")
+    at = [float(v) for v in re.findall(r"pack track at ([\d.]+) s", r.stderr)]
+    ok = len(at) == 2 and 9 < at[1] - at[0] < 13
+    bad |= not ok
+    print(f"{'PASS' if ok else 'FAIL'} a music pack keeps its speed: from {at[:1]} to {at[1:]} s in about 10 s")
     print("FAIL fast-forward" if bad else "PASS fast-forward")
     sys.exit(bad)
 

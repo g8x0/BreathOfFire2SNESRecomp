@@ -40,6 +40,11 @@ opt("AfterBattle=0")
 -- a song the pack does not have
 tp(0x00, 100, 60, 2, true) frames(90) check("the world map plays song 32", song() == 0x32) at(0, "no track for it: the original plays")
 tp(0x88) frames(60) at(3, "a track again")
+-- a sound effect over the pack's music ($02, the menu's confirm)
+queue(0x02, 0) at(3, "with a sound effect")
+-- rewind across a change of song
+tp(0x2B) frames(60) at(4, "cave")
+game.command("rewind", "45") frames(30) check("the town song again", song() == 0x13) at(3, "rewound to the town")
 -- volume
 opt("PackVolume=5") frames(5) print("HALF " .. emu.framecount()) at(3, "pack volume 50%")
 opt("PackVolume=0")

@@ -65,11 +65,16 @@ def main():
             ok = heard == [want] and 0.4 < t[want] / full < 0.6
         elif want:
             full = t[want]
+        if "sound effect" in what:   # the sound of that second beyond a pure tone of that level
+            rest = np.sqrt(max(0, rms ** 2 - t[want] ** 2 / 2))
+            what += f" ({rest:.0f} beside the track)"
+            ok = ok and rest > 100
         bad |= not ok
         print(f"{'PASS' if ok else 'FAIL'} {what}: tracks heard {heard}, level {t.get(want, 0):.0f}, all sound {rms:.0f}")
     # AfterBattle: the first battle's cave track goes on where it was, the second's starts again
     log = (data / "game.log").read_text(errors="replace")
-    at = [float(v) for v in re.findall(r"song \$14: track 4 .* from ([\d.]+) s", log)][-2:]
+    at = [float(v) for v in re.findall(r"song \$14: track 4 .* from ([\d.]+) s", log)]
+    at = next((at[i:i + 2] for i in range(len(at)) if at[i] > 1), at)   # the resumed one and the next
     ok = len(at) == 2 and at[0] > 1 and at[1] == 0 and '"dispatch_misses":0' in log
     bad |= not ok
     print(f"{'PASS' if ok else 'FAIL'} after a battle: goes on from {at[:1]} s, starts again from {at[1:]} s; 0 dispatch misses")

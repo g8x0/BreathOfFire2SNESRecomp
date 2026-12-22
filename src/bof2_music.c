@@ -153,6 +153,15 @@ static int track_now(int *playing)
     return msu1_playback_state_valid(image) && (image[5] & 1) ? 0x10 + (image[8] | image[9] << 8) : 0;
 }
 
+double Bof2MusicSeconds(void)
+{
+    uint8_t image[MSU1_PLAYBACK_STATE_SIZE];
+    uint64_t at = 0;
+    msu1_capture_playback(image);
+    if (msu1_playback_state_valid(image)) memcpy(&at, image + 16, 8);
+    return at / 44100.0;
+}
+
 /* The songs battles use ($C0:C0F0, one for each place and boss) and the one after a won battle. They start before the
  * game says it is in a battle, so the song tells. */
 static int battle_song(int song)
