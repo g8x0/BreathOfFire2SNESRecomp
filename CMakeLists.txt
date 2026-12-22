@@ -88,7 +88,7 @@ target_include_directories(BreathOfFire2SNESRecomp PRIVATE
 target_link_libraries(BreathOfFire2SNESRecomp PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES})
 target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE
     SNES_GAME_VERSION="${SNESRECOMP_BUILD_VERSION}"
-    SNES_GAME_TITLE="Breath of Fire 2"
+    SNES_GAME_TITLE="Breath of Fire II"
 )
 snesrecomp_target_sdl(BreathOfFire2SNESRecomp)
 
@@ -104,12 +104,7 @@ snesrecomp_target_desktop_host(BreathOfFire2SNESRecomp)
 # opens on that dump rather than asking for one.
 snesrecomp_target_rom_cache(BreathOfFire2SNESRecomp)
 
-# No GUI launcher: this project was scaffolded with --no-recomp-ui.
-# Add the submodule and re-run this block to get one:
-#   git submodule add https://github.com/mstan/recomp-ui.git recomp-ui
-#   set(RECOMP_UI_ROOT "${CMAKE_SOURCE_DIR}/recomp-ui" CACHE PATH "" FORCE)
-#   include(${RECOMP_UI_ROOT}/recomp_ui.cmake)
-#   recomp_target_launcher_ui(BreathOfFire2SNESRecomp CONSOLE snes)
+# The launcher is the Companion project (launcher/), a separate program.
 
 # Netplay is not built into this target.
 # No multitap: two seats, one controller per port.

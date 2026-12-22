@@ -25,3 +25,43 @@
 /input.ini
 
 .DS_Store
+
+# Player-supplied or private material. Never commit any of it.
+*.ips
+*.bps
+*.ups
+*.pcm
+*.msu
+*.sav
+*.state
+*.spc
+*.pdf
+/research/
+/docs/research/
+/private/
+*tcrf*
+*TCRF*
+*Cutting Room Floor*
+/i18n/packs/
+/music/
+retroachievements.token
+
+# playtest logs (save states, screenshots)
+diagnostics/
+
+# Fetched by tools/shaders/fetch_slang.sh (third-party, not committed)
+third_party/librashader/
+third_party/slang-shaders/
+
+# Release output (scripts/package_release.sh)
+dist/
+
+__pycache__/
+*.pyc
+
+# Local trailer/media work (never committed)
+.local/
+
+# Breath of Fire II: the GBA ROM (portraits) and hack archives, player-supplied
+*.gba
+*.7z

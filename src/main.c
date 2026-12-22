@@ -1,5 +1,5 @@
 /*
- * Breath of Fire 2 — desktop host shim.
+ * Breath of Fire II — desktop host shim.
  *
  * Identity and hooks, nothing else. The host itself is the framework's
  * (snesrecomp/runner/src/desktop/host_main.h): the pre-boot launcher, ROM
@@ -43,8 +43,8 @@
 #endif
 
 static const SnesDesktopHostGame kGameHost = {
-    .display_name        = "Breath of Fire 2",
-    .window_title        = "Breath of Fire 2",
+    .display_name        = "Breath of Fire II",
+    .window_title        = "Breath of Fire II",
     .region              = SNESRECOMP_ROM_REGION,
     .rom_file            = SNESRECOMP_ROM_FILE,
     .expected_sha256_hex = SNESRECOMP_ROM_EXPECTED_SHA256,
