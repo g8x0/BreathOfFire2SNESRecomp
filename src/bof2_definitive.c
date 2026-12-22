@@ -171,11 +171,12 @@ void Bof2DefinitiveApply(void)
 }
 
 /* The ending is chapter 10. Its last scene, 6, is the credits; at step $18 the last picture stands still for ever. A
- * button there now goes back to the world as chapter 9, scene 0, which does nothing by itself. The flags are those the
- * hack sets here; the place is where Warp takes you for its first town. Infinity's four numbers go where a shaman's would. */
+ * button there now goes back to the world as chapter 9, scene 0, which does nothing by itself. No event is
+ * left waiting, as after the game's own returns ($C0:A755); the hack starts event 5 here, which moves the party on to
+ * map AD, a Dragon God's room. The flags at $55D4 and $55DD are the hack's; the place is where Warp takes you for its first town. Infinity's four numbers go where a shaman's would. */
 void Bof2DefinitiveBeforeFrame(void)
 {
-    enum { MODE = 0x0C80, CHAPTER = 0x0C8C, SCENE = 0x0C8D, STEP = 0x0C8E, FLAGS = 0x0C91, HERE = 0x0C99, BEFORE = 0x0C9B,
+    enum { MODE = 0x0C80, CHAPTER = 0x0C8C, SCENE = 0x0C8D, STEP = 0x0C8E, EVENT = 0x0C91, HERE = 0x0C99, BEFORE = 0x0C9B,
            NO_WALKERS = 0x0CB9, NO_MENU = 0x12DD, SCRIPT = 0x12DE, PRESSED = 0x00DC, ENDING = 10, CREDITS = 6, THE_END = 0x18,
            TO = 0x5030, UNION = 0x5540, MAP = 0, X = 0x0A68, Y = 0x067C, DOWN = 2 };
     static const uint16 kInfinity[4] = { 300, 250, 150, 100 };   /* attack, defence, agility, wisdom */
@@ -185,7 +186,7 @@ void Bof2DefinitiveBeforeFrame(void)
 
     ram[CHAPTER] = ENDING - 1;
     memset(ram + SCENE, 0, 4);
-    ram[FLAGS] = 0x05; ram[FLAGS + 1] = 0x0D;
+    ram[EVENT] = ram[EVENT + 1] = 0;
     ram[0x55D4] = 0xFF; ram[0x55D5] = 0xD9; ram[0x55DD] = 0x0D;
     if (!ram[UNION] && !ram[UNION + 1])
         for (int i = 0; i < 4; i++) { ram[UNION + 2 * i] = (uint8)kInfinity[i]; ram[UNION + 2 * i + 1] = (uint8)(kInfinity[i] >> 8); }
