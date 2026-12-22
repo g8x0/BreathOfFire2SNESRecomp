@@ -19,7 +19,7 @@ local function party_exp()
 end
 local function win(f, e, z, speed)
   savestate.loadslot(9) emu.frameadvance()
-  opt("TextSpeed=" .. (speed or 0)) opt("ExpRate=" .. e - 1) opt("ZennyRate=" .. z - 1)
+  opt("TextSpeed=" .. (speed or 0)) opt("ExpRate=" .. math.min(e - 1, 8)) opt("ZennyRate=" .. math.min(z - 1, 8))
   local before, purse = party_exp(), r24(A_ZENNY)
   battle(f)
   local exp, money
@@ -55,6 +55,8 @@ frames(20) savestate.saveslot(9) emu.frameadvance()
 for _, f in ipairs(FORMATIONS or { 0x24 }) do
   local e1, z1 = win(f, 1, 1)
   local e8, z8 = win(f, 8, 8)
+  local e16, z16 = win(f, 16, 16)
+  check("sixteen times", z16 == math.min(z1 * 16, 65535) and e16 > e8)
   local e3, zz = win(f, 3, 1)
   check("8x is eight times", math.abs(e8 - 8 * e1) <= 32 and z8 == math.min(65535, 8 * z1), e8 .. " and " .. z8)
   check("3x EXP leaves zenny alone", math.abs(e3 - 3 * e1) <= 12 and zz == z1)

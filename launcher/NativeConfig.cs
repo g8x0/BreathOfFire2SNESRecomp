@@ -49,7 +49,7 @@ public static partial class NativeConfig
     private static Field Hotkey(string id, string label, string key, string fallback, string help) =>
         new("KeyMap", key, OptionDefinition.KeyBinding(id, "Hotkeys", label, fallback, help + " Click, then press the key or key combination.", chords: true));
 
-    private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).ToArray();
+    private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).Append(("8", "16x")).ToArray();
 
     private static readonly Field[] Fields =
     {
@@ -74,7 +74,7 @@ public static partial class NativeConfig
             ("0", "Off"), ("1", "Hold B"), ("2", "Always")),
         Choice("play.battles", "Gameplay", "Random battles", "Gameplay", "RandomBattles", "3",
             "How often enemies attack while you walk. Story and boss battles always happen.",
-            ("0", "Off"), ("1", "1/4 as many"), ("2", "Half as many"), ("3", "Normal"), ("4", "2x"), ("5", "3x"), ("6", "4x")),
+            ("0", "Off"), ("1", "1/4 as many"), ("2", "Half as many"), ("3", "Normal"), ("4", "2x"), ("5", "3x"), ("6", "4x"), ("7", "8x"), ("8", "16x")),
         Choice("play.exp", "Gameplay", "Experience", "Gameplay", "ExpRate", "0",
             "Multiplies the experience each battle gives.", Times),
         Choice("play.zenny", "Gameplay", "Zenny", "Gameplay", "ZennyRate", "0",

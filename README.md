@@ -68,7 +68,7 @@ You never have to edit a file. Only one option starts switched on: crashes of th
   grounds, drawn from the game's own maps. Menus and story pictures keep their width.
 - **Text speed:** original, fast or instant.
 - **Run:** hold B to walk twice as fast, or always run.
-- **Random battles** from 1/4 to 4 times as many, or none. **Experience and zenny** up to 8x.
+- **Random battles** from 1/4 to 16 times as many, or none. **Experience and zenny** up to 16x.
 - **Fixes:** a crash at the weapon shop is fixed. Bugs that change battles, such as the Ag-Up spell doing nothing, each
   have a switch ([docs/FIXES.md](docs/FIXES.md)), and slowdown in busy battles can be removed.
 - **Comfort:** less flashing, and wavy pictures held still.
