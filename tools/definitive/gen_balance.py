@@ -10,7 +10,8 @@ Prints what it took. The file it writes is used by src/bof2_balance.c."""
 import sys
 
 rom, ryu, de = (open(p, 'rb').read() for p in sys.argv[1:4])
-KINDS = ['ENEMIES', 'ITEMS', 'SPELLS', 'LEARN', 'START', 'LEVELS', 'DROPS', 'SHOPS']
+KINDS = ['ENEMIES', 'ITEMS', 'SPELLS', 'LEARN', 'START', 'LEVELS', 'DROPS', 'SHOPS',
+         'ELEMENTS', 'STATUS', 'SKILLS']
 
 
 def enemy(i):                                   # 32 bytes each: 0-7 name
@@ -34,10 +35,17 @@ TABLES = [                                      # first, end, whose (or a functi
     (0x56880, 0x57DF0, 'LEVELS'),               # experience needed, then what a level gives
     (0x54B40, 0x54BC0, 'DROPS'),
     (0x3FA60, 0x3FBB6, 'SHOPS'),
+    (0x26028, 0x2603A, 'SPELLS'),               # dragons: LDA #share of AP ; JMP becomes LDA #strength ; JMP
+    (0x18FBD, 0x18FC5, 'ELEMENTS'),             # what is left of a hit with 0-3 pieces against its element
+    (0x18E5E, 0x18E66, 'STATUS'),               # chance by the target's wisdom...
+    (0x18E76, 0x18E86, 'STATUS'),               # ...and by who casts
+    (0x258F3, 0x258F4, 'STATUS'),               # the light against the undead goes past its roll
+    (0x1902E, 0x19036, 'SKILLS'), (0x19046, 0x1904E, 'SKILLS'), (0x19096, 0x190B0, 'SKILLS'),
 ]
 # Immediate operands: address, width, whose. The spells' own strength is in code, one LDA #n ; JMP each.
 OPS = [(a, 2, 'SPELLS') for a in (0x25B44, 0x25B4A, 0x25B50, 0x25B56, 0x25B5C, 0x25B62, 0x25E2A,
                                   0x25F9B, 0x25FA1, 0x25FA7, 0x25FAD)] + \
+      [(0x258EC, 1, 'STATUS'), (0x26B07, 2, 'SKILLS'), (0x26B26, 2, 'SKILLS')] + \
       [(0x24DFC, 1, 'ENEMIES'), (0x24E1C, 1, 'ENEMIES')]   # the dragons' weakness, a bit the original never uses
 
 runs, taken = [], {k: 0 for k in KINDS}
@@ -53,7 +61,7 @@ for first, end, whose in TABLES:
         runs.append((at, n - at, k)); taken[k] += n - at; at = n
 ops = []
 for at, n, kind in OPS:
-    assert rom[at] == ryu[at] == de[at] and rom[at] in (0xA9, 0x89), f'{at:06X}: not an immediate'
+    assert rom[at] == ryu[at] == de[at] and rom[at] in (0xA9, 0x89, 0xA0), f'{at:06X}: not an immediate'
     v = [int.from_bytes(img[at + 1:at + 1 + n], 'little') for img in (rom, ryu, de)]
     assert v[0] == v[1] != v[2], f'{at:06X}: {v}'
     ops.append((at, v[2], kind))

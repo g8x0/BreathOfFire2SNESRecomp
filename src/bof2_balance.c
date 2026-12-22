@@ -23,7 +23,8 @@ enum { APPLE = 0x4F, GOOKING_SWORD = 0xB0, OUROBOROS = 0xB1, ITEMS = 0x70000,
        EXP = 0x56880, EXP_ROW = 98 * 3, EXP_END = EXP + 8 * EXP_ROW };
 
 static const uint8 kOption[BALANCE_COUNT] = { OPT_DE_ENEMIES, OPT_DE_ITEMS, OPT_DE_SPELLS, OPT_DE_LEARN, OPT_DE_START,
-                                              OPT_DE_LEVELS, OPT_DE_DROPS, OPT_DE_SHOPS };
+                                              OPT_DE_LEVELS, OPT_DE_DROPS, OPT_DE_SHOPS,
+                                              OPT_DE_ELEMENTS, OPT_DE_STATUS, OPT_DE_SKILLS };
 static uint8 s_on[BALANCE_COUNT];
 
 int Bof2BalanceOn(int kind) { return s_on[kind]; }

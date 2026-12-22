@@ -7,6 +7,8 @@ enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES,
        OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_CONFIRM,
        OPT_SHARE, OPT_PARTY, OPT_UNCAP_DAMAGE, OPT_UNCAP_STATS,
        OPT_DE_ENEMIES, OPT_DE_ITEMS, OPT_DE_SPELLS, OPT_DE_LEARN, OPT_DE_START, OPT_DE_LEVELS, OPT_DE_DROPS, OPT_DE_SHOPS,
+       OPT_DE_WISDOM, OPT_DE_STATUS, OPT_DE_ELEMENTS, OPT_DE_GEAR, OPT_DE_SKILLS, OPT_DE_FUSION,
+       OPT_DE_SMOKE, OPT_DE_WARP, OPT_DE_BOOMBADA,
        OPT_COUNT };
 
 /* Current values: an index into the option's choices (bof2_options.c). */
@@ -30,6 +32,7 @@ void Bof2ShareApply(void);
 void Bof2PartyApply(void);
 void Bof2UncapApply(void);
 void Bof2BalanceApply(void);
+void Bof2DefinitiveApply(void);
 void Bof2Arm(uint32 pc24, int on);      /* arms one hook; says so in the log when it is missing */
 
 /* mod_hook callbacks, declared in recomp/bankc0.cfg, bankc2.cfg and bankc3.cfg. */
@@ -62,6 +65,23 @@ uint32 Bof2UncapShown(CpuState *cpu, uint32 pc24);
 uint32 Bof2UncapFighterD(CpuState *cpu, uint32 pc24);
 uint32 Bof2UncapFighterX(CpuState *cpu, uint32 pc24);
 uint32 Bof2UncapApUnion(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeWisdom(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeFusionBattle(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeFusionPoison(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeFusionField(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeSmoke(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeChance(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeNoDeath(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeCharm(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeApTake(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeApShown(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeApEnough(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeApField(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeApFieldShown(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeRegain(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeWarpList(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeWarpTo(CpuState *cpu, uint32 pc24);
+uint32 Bof2DeBoombada(CpuState *cpu, uint32 pc24);
 
 void Bof2ShareStart(uint8 *ram);        /* called by Bof2RewardsTotal */
 

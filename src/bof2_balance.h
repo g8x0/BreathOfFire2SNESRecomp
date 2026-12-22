@@ -4,7 +4,7 @@
 #include "types.h"
 
 enum { BALANCE_ENEMIES, BALANCE_ITEMS, BALANCE_SPELLS, BALANCE_LEARN, BALANCE_START, BALANCE_LEVELS, BALANCE_DROPS,
-       BALANCE_SHOPS, BALANCE_COUNT };
+       BALANCE_SHOPS, BALANCE_ELEMENTS, BALANCE_STATUS, BALANCE_SKILLS, BALANCE_COUNT };
 
 typedef struct Bof2BalanceRun { uint32 at; uint8 length, kind; } Bof2BalanceRun;      /* at: offset in the image */
 typedef struct Bof2BalanceOp { uint32 pc24; uint16 value; uint8 kind; } Bof2BalanceOp;

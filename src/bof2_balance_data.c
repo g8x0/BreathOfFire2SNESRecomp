@@ -1304,6 +1304,23 @@ const Bof2BalanceRun kBof2BalanceRuns[] = {
     { 0x54BA2, 1, BALANCE_DROPS },
     { 0x54BA8, 1, BALANCE_DROPS },
     { 0x3FB7A, 1, BALANCE_SHOPS },
+    { 0x26029, 2, BALANCE_SPELLS },
+    { 0x2602C, 2, BALANCE_SPELLS },
+    { 0x2602F, 2, BALANCE_SPELLS },
+    { 0x26032, 2, BALANCE_SPELLS },
+    { 0x26035, 2, BALANCE_SPELLS },
+    { 0x26038, 2, BALANCE_SPELLS },
+    { 0x18FBF, 1, BALANCE_ELEMENTS },
+    { 0x18FC1, 1, BALANCE_ELEMENTS },
+    { 0x18FC3, 1, BALANCE_ELEMENTS },
+    { 0x18E5F, 6, BALANCE_STATUS },
+    { 0x18E76, 6, BALANCE_STATUS },
+    { 0x18E7D, 3, BALANCE_STATUS },
+    { 0x18E82, 1, BALANCE_STATUS },
+    { 0x258F3, 1, BALANCE_STATUS },
+    { 0x1902E, 8, BALANCE_SKILLS },
+    { 0x19046, 8, BALANCE_SKILLS },
+    { 0x19096, 26, BALANCE_SKILLS },
 };
 const unsigned kBof2BalanceRunCount = sizeof kBof2BalanceRuns / sizeof kBof2BalanceRuns[0];
 
@@ -1485,7 +1502,10 @@ const uint8 kBof2BalanceWas[] = {
     1, 0, 16, 16, 0, 0, 1, 17, 0, 0, 16, 17, 16, 1, 0, 17, 1, 0, 16, 17, 0, 0, 1, 17,
     1, 1, 0, 17, 16, 0, 16, 17, 0, 0, 17, 17, 1, 0, 1, 17, 16, 1, 0, 17, 16, 0, 16, 17,
     0, 0, 1, 17, 17, 0, 0, 17, 0, 0, 16, 17, 1, 0, 1, 16, 0, 16, 0, 1, 1, 0, 0, 0,
-    16, 1, 0, 0, 75, 18, 18, 240, 219, 250, 216, 216, 146, 15, 195, 223, 13, 59, 250, 237,
+    16, 1, 0, 0, 75, 18, 18, 240, 219, 250, 216, 216, 146, 15, 195, 223, 13, 59, 250, 237, 0, 1, 220, 79,
+    0, 2, 220, 79, 231, 3, 220, 79, 208, 176, 144, 40, 33, 26, 19, 12, 5, 20, 40, 81, 122, 163, 204, 0,
+    1, 0, 0, 193, 29, 32, 36, 40, 42, 46, 48, 50, 0, 3, 6, 9, 12, 15, 18, 21, 40, 44, 48, 52,
+    54, 56, 58, 58, 60, 60, 60, 60, 60, 48, 52, 56, 58, 60, 61, 62, 62, 63, 63, 63, 63, 63,
 };
 
 const uint8 kBof2BalanceNow[] = {
@@ -1666,7 +1686,10 @@ const uint8 kBof2BalanceNow[] = {
     18, 1, 33, 65, 17, 1, 18, 65, 17, 1, 33, 65, 33, 2, 17, 65, 18, 1, 33, 65, 17, 1, 18, 65,
     18, 2, 17, 65, 33, 1, 33, 65, 17, 1, 34, 65, 18, 1, 18, 65, 33, 2, 17, 65, 33, 1, 33, 65,
     17, 1, 2, 65, 34, 1, 1, 65, 17, 1, 17, 33, 18, 1, 2, 33, 1, 17, 16, 2, 2, 16, 1, 1,
-    32, 2, 1, 16, 245, 75, 75, 162, 79, 176, 18, 18, 219, 224, 223, 195, 250, 153, 161, 243,
+    32, 2, 1, 16, 245, 75, 75, 162, 79, 176, 18, 18, 219, 224, 223, 195, 250, 153, 161, 243, 125, 0, 11, 76,
+    240, 0, 11, 76, 163, 2, 11, 76, 128, 64, 0, 64, 57, 52, 45, 36, 22, 40, 81, 122, 163, 204, 217, 128,
+    0, 200, 1, 198, 40, 43, 47, 50, 54, 57, 59, 61, 3, 6, 9, 12, 15, 18, 21, 32, 48, 52, 54, 56,
+    58, 60, 63, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64,
 };
 
 const Bof2BalanceOp kBof2BalanceOps[] = {
@@ -1681,6 +1704,9 @@ const Bof2BalanceOp kBof2BalanceOps[] = {
     { 0xC25FA1, 60, BALANCE_SPELLS },
     { 0xC25FA7, 200, BALANCE_SPELLS },
     { 0xC25FAD, 80, BALANCE_SPELLS },
+    { 0xC258EC, 32, BALANCE_STATUS },
+    { 0xC26B07, 32, BALANCE_SKILLS },
+    { 0xC26B26, 54, BALANCE_SKILLS },
     { 0xC24DFC, 65, BALANCE_ENEMIES },
     { 0xC24E1C, 104, BALANCE_ENEMIES },
 };

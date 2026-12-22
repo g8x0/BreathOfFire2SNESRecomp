@@ -97,6 +97,25 @@ static const Option kOptions[OPT_COUNT] = {
         "Some enemies leave other items, or leave them more often." },
     [OPT_DE_SHOPS] = { "DeShops", "SHOPS", kOnOff, 2, 0, 3, Bof2BalanceApply,
         "One shop sells another helmet." },
+    /* and its rules (bof2_balance.c, bof2_definitive.c) */
+    [OPT_DE_WISDOM] = { "DeWisdom", "WISDOM RESISTS MAGIC", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
+        "Enemies resist spells by their wisdom as much as your members do." },
+    [OPT_DE_STATUS] = { "DeStatus", "STATUS SPELLS HIT MORE", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Sleep, silence and the like work more often. Holy light never misses the undead." },
+    [OPT_DE_ELEMENTS] = { "DeElements", "ELEMENT GUARDS ADD UP", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Each piece of gear against an element takes more off. Three stop it." },
+    [OPT_DE_GEAR] = { "DeGear", "STRONGER GEAR EFFECTS", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
+        "DreamBR halves AP costs, some gear stops instant death, and healing gear and Spar regain HP on each step." },
+    [OPT_DE_SKILLS] = { "DeSkills", "BETTER SKILLS", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Wake, Nature and Will succeed more often." },
+    [OPT_DE_FUSION] = { "DeFusion", "FUSION LASTS", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
+        "Shamans stay united at low HP. Only a knockout parts them." },
+    [OPT_DE_SMOKE] = { "DeSmoke", "SMOKE STOPS BATTLES", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
+        "The Smoke spell and item keep all random battles away for 128 steps." },
+    [OPT_DE_WARP] = { "DeWarp", "WARP TO DOLOGANY", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
+        "Dologany is on the Warp list once you have been there." },
+    [OPT_DE_BOOMBADA] = { "DeBoombada", "EASIER BOOMBADA", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
+        "Twenty lessons are enough to learn the spell." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];
