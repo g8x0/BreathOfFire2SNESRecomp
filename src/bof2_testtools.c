@@ -8,6 +8,8 @@
  *              guard, an endless loop for random battles on maps that have none (towns).
  *   Rewind     Lua's game.command("rewind", "20") goes 20 snapshots back, as the player's filmstrip does.
  *   Option     game.command("option", "Run=1") sets one of our options (docs/OPTIONS.md) for the session.
+ *   Picture    game.command("shot", "<file.bmp>") writes the picture as drawn, side areas included;
+ *              game.command("dump", "<file>") writes what it was drawn from (tools/widescreen/check.py).
  *   Mark       The B key saves a save state, the picture and a line with map and position to
  *              <data dir>/diagnostics. Play is not paused. BOF2_MARK_AT=<frame> marks once, for headless tests.
  *   Cost       BOF2_COST_LOG=<file> writes "frame milliseconds" for the emulation of every frame (not drawing
@@ -17,6 +19,8 @@
  */
 #include "bof2_testtools.h"
 #include "bof2_options.h"
+#include "desktop/config.h"
+#include "bof2_widescreen.h"
 
 #if !BOF2_TEST_TOOLS
 
@@ -64,6 +68,30 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24)
     return (pc24 & 0xFF0000u) | 0xDF90u;
 }
 
+static void WriteBmp(const char *path);
+
+/* Everything a picture is made of, for offline checks: work RAM, VRAM, colours, sprites, then 32 bytes of
+ * registers (mode, brightness, the four tilemap registers, tile bases, main and sub screen, the eight scrolls). */
+static int DumpPicture(const char *path)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f) return 0;
+    uint8_t r[32] = {g_ppu->bgmode, g_ppu->inidisp, g_ppu->bgXsc[0], g_ppu->bgXsc[1], g_ppu->bgXsc[2], g_ppu->bgXsc[3],
+                     (uint8_t)g_ppu->bgTileAdr, (uint8_t)(g_ppu->bgTileAdr >> 8), g_ppu->screenEnabled[0],
+                     g_ppu->screenEnabled[1], g_ppu->cgwsel, g_ppu->cgadsub};
+    for (int i = 0; i < 4; i++) {
+        r[12 + i * 4] = (uint8_t)g_ppu->hScroll[i]; r[13 + i * 4] = (uint8_t)(g_ppu->hScroll[i] >> 8);
+        r[14 + i * 4] = (uint8_t)g_ppu->vScroll[i]; r[15 + i * 4] = (uint8_t)(g_ppu->vScroll[i] >> 8);
+    }
+    fwrite(g_ram, 1, 0x20000, f);
+    fwrite(g_ppu->vram, 1, 0x10000, f);
+    fwrite(g_ppu->cgram, 1, 0x200, f);
+    fwrite(g_ppu->oam, 1, 0x200, f);
+    fwrite(g_ppu->highOam, 1, 0x20, f);
+    fwrite(r, 1, sizeof r, f);
+    return fclose(f) == 0;
+}
+
 #if SNESRECOMP_ENABLE_LUA
 static int GameCommand(const char *name, const char *args, char *result, size_t cap)
 {
@@ -86,6 +114,15 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         snprintf(result, cap, "%d", v);
         return v >= 0;
     }
+    if (!strcmp(name, "pad")) {   /* what a pad's A, B, X and Y press: 6 is SNES A, 7 SNES B, 8 X, 9 Y */
+        int cmd[4];
+        for (int i = 0; i < 4; i++) cmd[i] = FindCmdForGamepadButton(kGamepadBtn_A + i, 0) - kKeys_Controls;
+        snprintf(result, cap, "%d %d %d %d", cmd[0], cmd[1], cmd[2], cmd[3]);
+        return 1;
+    }
+    if (!strcmp(name, "wide")) { Bof2WideReport(result, cap); return 1; }
+    if (!strcmp(name, "dump")) return DumpPicture(args);
+    if (!strcmp(name, "shot")) { WriteBmp(args); return 1; }
     snprintf(result, cap, "unknown command %s", name);
     return 0;
 }

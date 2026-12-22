@@ -34,8 +34,8 @@ Every key and button can be changed in the Breath of Fire II Companion. You neve
 ## Controller
 
 Buttons follow the places on a Super Nintendo pad: the right face button is A (confirm) and the bottom one is B
-(cancel). On an Xbox pad that means B confirms and A cancels. To swap them, change SNES A and SNES B on the
-Companion's **Controller** page.
+(cancel). On an Xbox pad that means B confirms and A cancels. To make A confirm and B cancel,
+set **Confirm button** to "A (Xbox layout)" in the Companion or on the Gameplay page of the in-game settings.
 
 | Hold together | What it does |
 |---|---|

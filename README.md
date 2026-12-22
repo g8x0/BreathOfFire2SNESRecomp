@@ -64,11 +64,13 @@ The shader strip shows no shader, **CRT Soft** and **CRT-Royale**.
 
 You never have to edit a file. Only one option starts switched on: crashes of the original are fixed.
 
+- **Widescreen** in 16:9, 21:9, 32:9 or fitted to your screen: more of the towns, dungeons, world map and battle
+  grounds, drawn from the game's own maps. Menus and story pictures keep their width.
 - **Text speed:** original, fast or instant.
 - **Run:** hold B to walk twice as fast, or always run.
 - **Random battles** from 1/4 to 4 times as many, or none. **Experience and zenny** up to 8x.
-- **Fixes:** a crash at the weapon shop is fixed ([docs/FIXES.md](docs/FIXES.md)), and slowdown in busy battles can be
-  removed.
+- **Fixes:** a crash at the weapon shop is fixed. Bugs that change battles, such as the Ag-Up spell doing nothing, each
+  have a switch ([docs/FIXES.md](docs/FIXES.md)), and slowdown in busy battles can be removed.
 - **Comfort:** less flashing, and wavy pictures held still.
 
 - **Save anywhere:** ten save-state slots with pictures, and **Resume on start** to go on where you quit.
@@ -81,7 +83,8 @@ You never have to edit a file. Only one option starts switched on: crashes of th
   variable refresh screens.
 - **RetroAchievements** in Casual mode, with sign-in in the Companion and in the game
   ([docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md)).
-- **Controllers:** Xbox, PlayStation, Switch and most other pads, plugged in at any time.
+- **Controllers:** Xbox, PlayStation, Switch and most other pads, plugged in at any time. You choose which face button
+  confirms.
 
 ## FAQ
 

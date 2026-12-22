@@ -4,6 +4,7 @@
  * defaults are the original game, with none of the hooks armed, except FixCrashes, which is on. Test builds also read BOF2_OPTIONS,
  * e.g. "TextSpeed=2,Run=1", which wins over config.ini and is never saved. */
 #include "bof2_options.h"
+#include "bof2_widescreen.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +28,7 @@ static const char *const kRun[] = { "OFF", "HOLD B", "ALWAYS" };
 static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X", "4X" };
 static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X" };
 static const char *const kOnOff[] = { "OFF", "ON" };
+static const char *const kConfirm[] = { "B (NINTENDO)", "A (XBOX)" };
 
 /* Native Pace: a late frame gets the time it needs, uncounted. Only in battle: a shop's Sell list counts on one late
  * frame and ignores the first press without it (docs/LAG.md). */
@@ -43,6 +45,8 @@ static const Option kOptions[OPT_COUNT] = {
         "Walk at twice the speed. With ALWAYS, hold B to walk. Slow ground stays slow." },
     [OPT_BATTLES] = { "RandomBattles", "RANDOM BATTLES", kBattles, 7, 3, 0, Bof2BattlesApply,
         "How often enemies attack while you walk. Story and boss battles always happen." },
+    [OPT_CONFIRM] = { "ConfirmButton", "CONFIRM BUTTON", kConfirm, 2, 0, 0, Bof2ConfirmApply,
+        "On a controller. B: the right button confirms, the bottom one cancels. A: the other way round." },
     [OPT_EXP] = { "ExpRate", "EXPERIENCE", kTimes, 8, 0, 0, Bof2RewardsApply,
         "Multiplies the experience each battle gives." },
     [OPT_ZENNY] = { "ZennyRate", "ZENNY", kTimes, 8, 0, 0, Bof2RewardsApply,
@@ -69,7 +73,7 @@ static const Option kOptions[OPT_COUNT] = {
 };
 
 uint8 g_bof2_opt[OPT_COUNT];
-static SnesConfigBinding s_bindings[OPT_COUNT];
+static SnesConfigBinding s_bindings[OPT_COUNT + 4];   /* widescreen adds its own, four at most */
 
 static int Parse(void *data, const char *value)
 {
@@ -89,7 +93,7 @@ void Bof2OptionsBeforeConfig(void)
         s_bindings[i] = (SnesConfigBinding){ .section = "Gameplay", .key = kOptions[i].key, .type = SNES_CONFIG_U8,
                                              .data = &g_bof2_opt[i], .parse = Parse };
     }
-    ConfigSetBindings(s_bindings, OPT_COUNT);
+    ConfigSetBindings(s_bindings, OPT_COUNT + Bof2WideBindings(s_bindings + OPT_COUNT));
 }
 
 void Bof2Arm(uint32 pc24, int on)
@@ -145,7 +149,7 @@ void Bof2OptionsOnMachineReady(void)
 
     static const char *const kPages[] = { "GAMEPLAY", "COMFORT", "FIXES" };
     static const char *const kPageHelp[] = {
-        "Text speed, running, random battles, experience and zenny.",
+        "Text speed, running, confirm button, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still.",
         "Slowdown, crashes and bugs of the original game." };
     const int before = snes_settings_menu_count();

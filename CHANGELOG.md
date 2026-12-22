@@ -5,6 +5,7 @@
 The first release: Breath of Fire II (USA) as a native Windows program, played from your own ROM.
 
 - It plays as the original, except that a crash at the weapon shop is fixed. That can be switched off.
+- Widescreen for the field, the world map and battles: 16:9, 21:9, 32:9 or fitted to the screen.
 - Slowdown in busy battles can be removed.
 - Text speed, running, random battles on, off or at another rate, experience and zenny multipliers.
 - Reduced flashing and still pictures instead of wavy ones.

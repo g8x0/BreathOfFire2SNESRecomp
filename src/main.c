@@ -33,6 +33,7 @@
 #include "bof2_options.h"
 #include "bof2_testtools.h"
 #include "bof2_system.h"
+#include "bof2_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -51,6 +52,7 @@
 static void Bof2OnMachineReady(void)
 {
     Bof2OptionsOnMachineReady();
+    Bof2WideOnMachineReady();
     Bof2TestToolsOnMachineReady();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
 }
@@ -90,6 +92,11 @@ static const SnesDesktopHostGame kGameHost = {
     .smoothing_supported = 1,
     .shader_supported    = 1,
     .color_filter_supported = 1,
+    /* Widescreen (src/bof2_widescreen.c). */
+    .after_config        = Bof2WideAfterConfig,
+    .native_widescreen   = 1,
+    .widescreen_mod      = Bof2WideMod,
+    .prepare_frame       = Bof2WidePrepareFrame,
 };
 
 #ifndef __ANDROID__

@@ -37,6 +37,7 @@
 #include "beam_frame_driver.h"
 #include "bof2_picture.h"
 #include "bof2_testtools.h"
+#include "bof2_widescreen.h"
 #include "common_rtl.h"
 #include "snes/interp_bridge.h"
 
@@ -50,7 +51,7 @@ void GameRunOneFrame(void)
 
 void GameDrawPpuFrame(void)
 {
-    Bof2PictureDraw(NULL, NULL);   /* the driver's draw, with reduce flashing and wave effects off (display only) */
+    Bof2WideDrawPpuFrame();
     Bof2TestToolsAfterDraw();
 }
 

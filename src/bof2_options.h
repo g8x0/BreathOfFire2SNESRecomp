@@ -4,7 +4,7 @@
 #include "mod_hook.h"
 
 enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_SLOWDOWN, OPT_CRASHES,
-       OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_COUNT };
+       OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_CONFIRM, OPT_COUNT };
 
 /* Current values: an index into the option's choices (bof2_options.c). */
 extern uint8 g_bof2_opt[OPT_COUNT];
@@ -22,6 +22,7 @@ void Bof2BattlesApply(void);
 void Bof2RewardsApply(void);
 void Bof2FlashReset(void);
 void Bof2FixesApply(void);
+void Bof2ConfirmApply(void);
 void Bof2Arm(uint32 pc24, int on);      /* arms one hook; says so in the log when it is missing */
 
 /* mod_hook callbacks, declared in recomp/bankc0.cfg, bankc2.cfg and bankc3.cfg. */

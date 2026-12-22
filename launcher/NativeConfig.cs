@@ -17,8 +17,8 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 /// a new page name makes a new page, in the order the lines come. Nothing else needs changing: reading, writing,
 /// validation, a fresh config.ini and the tests all go through the table.
 ///
-/// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen (this game has no widescreen
-/// yet) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1-3, SaveStateMenuPad
+/// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen ([Widescreen] Enabled
+/// decides) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1-3, SaveStateMenuPad
 /// and LauncherGesture, [KeyMap] OpenLauncher, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
@@ -100,8 +100,15 @@ public static partial class NativeConfig
         Bool("fixes.enemy_magic", "Gameplay", "Enemies mind their HP and AP", "Gameplay", "FixEnemyMagic", false,
             "Guardian cures himself when he is badly hurt, the old man helps every Guardeye, and some enemies drain AP or stop casting when theirs runs low. In the original these checks never work. On makes some fights harder."),
 
-        // ---- Widescreen: the same, e.g.
-        // Choice("wide.shape", "Widescreen", "Label", "Widescreen", "KeyInConfigIni", "off", "What it does.", ("off", "Off"), ("16:9", "16:9")),
+        // ---- Widescreen (src/bof2_widescreen.c)
+        Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
+            "Shows more of towns, dungeons and the world map at the sides instead of black bars. Menus and story pictures keep their original width. Also in the in-game settings."),
+        Choice("wide.shape", "Widescreen", "Shape", "Widescreen", "Shape", "fit",
+            "How wide the picture gets. Fit fills the window or screen you have, up to 32:9.",
+            ("fit", "Fit the screen"), ("16:9", "16:9"), ("21:9", "21:9"), ("32:9", "32:9")),
+        Choice("wide.battle", "Widescreen", "Battle sides", "Widescreen", "BattleSides", "art",
+            "Battle grounds were drawn only as wide as the original screen. Art carries the ground on with its own tiles, Blur fills the sides with a soft blur, and Black leaves them empty.",
+            ("art", "Art"), ("blur", "Blur"), ("black", "Black")),
 
         // ---- Display
         Choice("video.fullscreen", "Display", "Window or fullscreen", "Graphics", "Fullscreen", "0",
@@ -185,6 +192,9 @@ public static partial class NativeConfig
             ("256", "256 samples (quickest)"), ("512", "512 samples"), ("1024", "1024 samples"), ("2048", "2048 samples (safest)")) with { Open = true },
 
         // ---- Input
+        Choice("input.confirm", "Input", "Confirm button", "Gameplay", "ConfirmButton", "0",
+            "Which face button confirms on a controller. B (Nintendo layout): the right button confirms and the bottom one cancels, as on a Super Nintendo pad. A (Xbox layout): the bottom button confirms and the right one cancels. It swaps whatever you set for SNES A and B; the keyboard is unchanged.",
+            ("0", "B (Nintendo layout)"), ("1", "A (Xbox layout)")),
         Bool("input.pad_enabled", "Input", "Play with a controller", "GamepadMap", "EnableGamepad1", true,
             "Off ignores controllers, so only the keyboard plays. Buttons are set on the Controller page."),
         Choice(PadId, "Input", "Which controller", "Controller", "GuidP1", "",
