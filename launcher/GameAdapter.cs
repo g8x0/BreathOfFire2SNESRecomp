@@ -11,7 +11,7 @@ using Companion.Launcher.Updates;
 /// settings.json; everything else is the game's own files in the game folder, read fresh each time: config.ini and
 /// keybinds.ini (NativeConfig), retroachievements.token and saves\.
 /// </summary>
-public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics
+public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics, IGameTools
 {
     public const string GameId = "breath-of-fire-2";
     public const string FolderId = "game.folder", RomId = "rom.path";
@@ -157,6 +157,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         using var gate = new FileStream(Path.Combine(ProfileDirectory(profile), "game-files.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var current = ReadSettings(profile);
         if (current.Revision != expectedRevision) throw new SettingsConflictException();
+        if (GbaProblem(current.Values, values) is { } gba) throw new SettingsValidationException(new[] { gba });
 
         // The launcher's own file: its two keys, plus anything else a newer launcher saved there.
         var stored = base.ReadSettings(profile);

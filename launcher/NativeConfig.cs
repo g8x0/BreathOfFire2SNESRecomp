@@ -26,6 +26,7 @@ public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
     public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad";
+    public const string GbaPage = "GBA version", GbaRomId = "gba.rom", PatchId = "gba.patch", PortraitsId = "gba.portraits";
 
     /// <summary>One key of config.ini and its row.</summary>
     private sealed record Field(string Section, string Key, OptionDefinition Option)
@@ -112,6 +113,18 @@ public static partial class NativeConfig
             "Attack spells tell their element, power and target. Accessories and gear with a hidden bonus tell what it is."),
         Bool("extra.sort_bag", "Battles and menus", "Keep the bag in order", "Gameplay", "SortBag", false,
             "Sorts the bag and joins stacks each time you open the menu, a shop or a battle, as Clean in the item menu does. Undoes an order you made by hand."),
+
+        // ---- GBA version
+        new("Gameplay", "GbaRom", OptionDefinition.FilePath(GbaRomId, GbaPage, "Your GBA ROM", "", PathPicker.File("GBA ROMs", "gba"),
+            "Your own Breath of Fire II (USA) GBA ROM. Never copied or changed.")),
+        new("Gameplay", "PortraitPatch", OptionDefinition.FilePath(PatchId, GbaPage, "Portrait patch", "", PathPicker.File("Portrait patch", "ips", "zip"),
+            "Without the ROM: GBA Portraits 1.2 by GoodLuckTrying, .ips or zip.")),
+        Choice(PortraitsId, GbaPage, "Portraits", "Gameplay", "Portraits", "0",
+            "GBA shows the faces of the Game Boy Advance version in the menus and shops. Needs one of the two files above.",
+            ("0", "SNES"), ("1", "GBA")),
+        Choice("gba.colors", GbaPage, "GBA colours", "Gameplay", "GbaColors", "1",
+            "The pictures were made for the dark GBA screen and look glaring on yours. Corrected softens them. The patch keeps its own colours.",
+            ("1", "Corrected"), ("0", "As on the GBA")),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,
