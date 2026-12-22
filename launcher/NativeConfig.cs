@@ -130,8 +130,8 @@ public static partial class NativeConfig
             "What enemies leave behind, and how often.", ("0", "Off"), ("1", "On")),
         Choice("de.shops", "Definitive", "Shop goods", "Gameplay", "DeShops", "0",
             "One shop sells another helmet.", ("0", "Off"), ("1", "On")),
-        Choice("de.wisdom", "Definitive", "Wisdom resists magic", "Gameplay", "DeWisdom", "0",
-            "Enemies resist spells by their wisdom as much as your members do.", ("0", "Off"), ("1", "On")),
+        Choice("de.wisdom", "Definitive", "Spells hurt enemies more", "Gameplay", "DeWisdom", "0",
+            "Wisdom no longer shields enemies: every spell does about 124% of its base damage to them, instead of 88 to 116%. Your members keep the protection of their own wisdom.", ("0", "Off"), ("1", "On")),
         Choice("de.status", "Definitive", "Status spells hit more", "Gameplay", "DeStatus", "0",
             "Sleep, silence and the like work more often, for you and for enemies. Holy light never misses the undead.", ("0", "Off"), ("1", "On")),
         Choice("de.elements", "Definitive", "Element guards add up", "Gameplay", "DeElements", "0",
@@ -148,6 +148,8 @@ public static partial class NativeConfig
             "Dologany is on the Warp list once you have been there.", ("0", "Off"), ("1", "On")),
         Choice("de.boombada", "Definitive", "Easier Boombada", "Gameplay", "DeBoombada", "0",
             "Twenty lessons are enough to learn the spell. In the original it takes luck as well.", ("0", "Off"), ("1", "On")),
+        Choice("de.names", "Definitive", "Definitive names", "Gameplay", "DeNames", "0",
+            "Items, gear and monsters have the names of the Definitive Edition, shortened to the eight letters that fit the original's windows. The story text keeps the old names, and so do people in it.", ("0", "Off"), ("1", "On")),
 
         // ---- Widescreen (src/bof2_widescreen.c)
         Bool("wide.enabled", "Widescreen", "Widescreen", "Widescreen", "Enabled", false,

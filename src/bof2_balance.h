@@ -15,6 +15,10 @@ extern const uint8 kBof2BalanceWas[], kBof2BalanceNow[];
 extern const Bof2BalanceOp kBof2BalanceOps[];
 extern const unsigned kBof2BalanceOpCount;
 
+typedef struct Bof2Name { uint32 at; uint8 was[8], now[8]; } Bof2Name;                /* bof2_names_data.c */
+extern const Bof2Name kBof2Names[];
+extern const unsigned kBof2NameCount;
+
 int Bof2BalanceOn(int kind);            /* the numbers in the loaded image are the Definitive Edition's */
 /* Experience a member needs to leave `level` (1-98), on either curve. */
 uint32 Bof2BalanceExp(int definitive, int member, int level);

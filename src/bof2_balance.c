@@ -55,6 +55,11 @@ static void Fill(uint8 *rom, uint32 size)
         }
     }
     if (s_on[BALANCE_ITEMS]) memcpy(rom + ITEMS + 16 * APPLE, "Apple\0\0", 8);
+    /* Names one by one, in the eight letters every window has. A translation's own names are left alone. */
+    if (g_bof2_opt[OPT_DE_NAMES])
+        for (unsigned i = 0; i < kBof2NameCount; i++)
+            if (kBof2Names[i].at + 8 <= size && !memcmp(rom + kBof2Names[i].at, kBof2Names[i].was, 8))
+                memcpy(rom + kBof2Names[i].at, kBof2Names[i].now, 8);
     for (unsigned i = 0; i < kBof2BalanceOpCount; i++) {
         const Bof2BalanceOp *o = &kBof2BalanceOps[i];
         if (!s_on[o->kind]) snes_mod_operand_clear(o->pc24);

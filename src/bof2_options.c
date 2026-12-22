@@ -98,8 +98,8 @@ static const Option kOptions[OPT_COUNT] = {
     [OPT_DE_SHOPS] = { "DeShops", "SHOPS", kOnOff, 2, 0, 3, Bof2BalanceApply,
         "One shop sells another helmet." },
     /* and its rules (bof2_balance.c, bof2_definitive.c) */
-    [OPT_DE_WISDOM] = { "DeWisdom", "WISDOM RESISTS MAGIC", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
-        "Enemies resist spells by their wisdom as much as your members do." },
+    [OPT_DE_WISDOM] = { "DeWisdom", "SPELLS HURT FOES MORE", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
+        "Wisdom no longer shields enemies: spells do about a quarter more than their base to them." },
     [OPT_DE_STATUS] = { "DeStatus", "STATUS SPELLS HIT MORE", kOnOff, 2, 0, 3, Bof2BalanceApply,
         "Sleep, silence and the like work more often. Holy light never misses the undead." },
     [OPT_DE_ELEMENTS] = { "DeElements", "ELEMENT GUARDS ADD UP", kOnOff, 2, 0, 3, Bof2BalanceApply,
@@ -116,6 +116,8 @@ static const Option kOptions[OPT_COUNT] = {
         "Dologany is on the Warp list once you have been there." },
     [OPT_DE_BOOMBADA] = { "DeBoombada", "EASIER BOOMBADA", kOnOff, 2, 0, 3, Bof2DefinitiveApply,
         "Twenty lessons are enough to learn the spell." },
+    [OPT_DE_NAMES] = { "DeNames", "DEFINITIVE NAMES", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Items, gear and monsters. The story text keeps the old names." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];

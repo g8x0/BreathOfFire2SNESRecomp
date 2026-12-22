@@ -1,8 +1,9 @@
 /* Rules of Breath of Fire II Definitive Edition 2.3, a fan hack, written anew as switches. What the hack does was read
  * from its notes and its code; none of its code is here. Rules that are only numbers are in bof2_balance.c.
  *
- *   Wisdom    A spell's damage goes by the target's wisdom: eight steps, 124% to 76%, for members; six weaker steps,
- *             by another table, for enemies ($C2:4C74). Enemies now use the members' steps.
+ *   Wisdom    A spell's damage goes by the target's wisdom ($C2:4C74): members have their real wisdom and eight steps,
+ *             124% to 76%; an enemy has a class from 0 to 7 (116% to 88%). The hack sends enemies through the members'
+ *             steps, where every class counts as the lowest wisdom, so all of them take 124%.
  *   Fusion    Three places part united shamans at a quarter of the HP: the end of a turn, poison, and field damage.
  *   Smoke     The step's own chance is 0 while Smoke lasts, and the count that makes a battle certain starts anew.
  *             Smoke lasts $12F2 steps: 128 instead of 64.
