@@ -44,8 +44,11 @@ missing. The game itself does not need it: `BreathOfFire2SNESRecomp.exe` asks fo
 | C / V | L / R | | Save-state list | F11 |
 | Enter | Start | | Window or fullscreen | Alt+Enter |
 | Right Shift | Select | | Screenshot | Print Screen |
+| | | | Field Guide, when it is on | M |
+| | | | Change party, when it is on | E |
 
-**On a controller:** **Select+L** opens the settings, **Select+R** the save states, **Select+R3** rewinds. Everything
+**On a controller:** **Select+L** opens the settings, **Select+R** the save states, **Select+R3** rewinds. **R3**
+opens the Field Guide and **L3** changes the party, when those are on. Everything
 can be changed in the Companion. More in [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## Screenshots
@@ -80,10 +83,22 @@ can be changed in the Companion. More in [docs/CONTROLS.md](docs/CONTROLS.md).
   <img src="docs/images/field-menu.png" alt="The game's own menu with four party members" width="49%">
 </p>
 
-**Enemy HP** (in the next version), here in 32:9.
+**Enemy HP**, here in 32:9.
 
 <p align="center">
   <img src="docs/images/enemy-hp-32x9.png" alt="A 32:9 battle with an HP bar and numbers under each enemy" width="98%">
+</p>
+
+**The Field Guide:** a map that fills in as you walk, and a book of the monsters you have fought.
+
+<p align="center">
+  <img src="docs/images/field-guide.png" alt="The Field Guide's map of Windia and its page about the monster Devilkid" width="98%">
+</p>
+
+**Archipelago:** the game tells you what you send and receive.
+
+<p align="center">
+  <img src="docs/images/archipelago.png" alt="HomeTown in 32:9 with the message that Archipelago is connected" width="98%">
 </p>
 
 ## Features
@@ -96,21 +111,26 @@ game plays as the original until you turn something on; only a crash of the orig
   grounds, drawn from the game's own maps. Menus and story pictures keep their width.
 - **Shaders:** CRT Soft, LCD grid, HQ2x to HQ4x, xBRZ, sharp and warm composite, and RetroArch's CRT-Royale,
   crt-guest-advanced, crt-geom, crt-easymode, ScaleFX and Blargg NTSC.
-- **HD Mode 7** for scenes that zoom and turn, and no sprite flicker.
+- **No sprite flicker** when many characters stand in a row.
 - **Fit:** TV or square pixels, smoothing, whole-number scaling, blurred borders.
+- **Smooth motion** for 75, 120, 144 and 240 Hz: the map and the characters glide between the game's 60
+  pictures a second, with nothing blended ([docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md)).
+- **Palette packs**: other colours for characters, enemies and dragons, made by people. None comes with
+  the game ([docs/PALETTE_PACKS.md](docs/PALETTE_PACKS.md)).
 - **Frame pacing** for 60 Hz, other refresh rates and variable refresh screens (G-Sync, FreeSync).
 
 ### Play
 - **Hold to sprint:** hold B to walk twice as fast, or always run. The original has no such button.
 - **Text speed:** original, fast or instant.
-- **Random battles:** none, 1/4, 1/2, normal, or up to 4 times as many. **Experience and zenny** up to 8x. The next
-  version goes up to 16x.
+- **Random battles:** none, 1/4, 1/2, normal, or up to 4 times as many. **Experience and zenny** up to
+  16x.
 - **Save anywhere:** ten save-state slots with pictures, and **Resume** to go on where you quit.
 - **Rewind** through the last 6, 12 or 24 seconds, also out of a battle.
 - **Fast-forward** at 2x to 16x or without a limit, and screenshots.
 - **Safe saves:** a save at a Dragon God statue is on disk within a second, and the one before is kept.
+- **Lifetime stats and a speedrun timer** with splits ([docs/STATS.md](docs/STATS.md)).
 
-### Sound (in the next version)
+### Sound
 - **Music packs:** choose a downloaded MSU-1 pack in the Companion and play. Songs it lacks play the original music
   ([docs/MUSIC.md](docs/MUSIC.md)).
 - **Jukebox:** all 47 songs from your own ROM, in the Companion and in the game ([docs/JUKEBOX.md](docs/JUKEBOX.md)).
@@ -130,37 +150,42 @@ game plays as the original until you turn something on; only a crash of the orig
 ### Controls and services
 - **Controllers:** Xbox, PlayStation, Switch and most other pads, plugged in at any time. You choose which face button
   confirms. Every key, button and hotkey can be changed.
+- **Mouse** in the game's own menus, shops and battles ([docs/MOUSE.md](docs/MOUSE.md)).
 - **RetroAchievements** in Casual mode, with sign-in in the Companion and in the game
   ([docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md)).
 - **Breath of Fire II Companion:** checks your ROM, changes every setting, backs up saves, and updates the game with one
   button.
 
-### Battles and menus (in the next version)
+### Battles and menus
 - **Enemy HP** as a bar, with or without numbers.
 - **Shops** show how each member's stats would change and how many of the item you own.
 - **Clearer descriptions** with the numbers behind items and spells, and a **bag** that keeps itself in order
   ([docs/BATTLES_AND_MENUS.md](docs/BATTLES_AND_MENUS.md)).
 - **From your own Game Boy Advance copy:** its portraits and its battle screen ([docs/GBA.md](docs/GBA.md)).
 
-### Definitive Edition and party (in the next version)
+### Definitive Edition and party
 - **The hack's rules, numbers and names** as separate switches on the original game. The story keeps its original text.
 - **Shared experience,** and **changing the party** while you walk.
 - **Damage up to 9999, stats up to 999,** and playing on after the ending ([docs/DEFINITIVE.md](docs/DEFINITIVE.md)).
 
-### Languages (in the next version)
+### Field Guide
+Press M or R3 while you walk.
+- **Map** of where you have been, with chests, exits and your own notes, and the **world map** you have seen.
+- **Monsters** you have fought: strength, weak spots, drops and where they live.
+- **Shamans:** every union for your party, with what it changes. **Township:** who can move in and what they do.
+- A short **notice** when someone could still move to your town ([docs/FIELD_GUIDE.md](docs/FIELD_GUIDE.md)).
+
+### Randomizer and multiworld
+- **Randomizer:** chests, dressers, sunken chests, shops and enemy drops, by seed. Every seed can be finished, and each keeps
+  its own saves ([docs/RANDOMIZER.md](docs/RANDOMIZER.md)).
+- **Archipelago:** play with friends across many games. The client is in the game and the Companion guides you into a room
+  ([docs/ARCHIPELAGO.md](docs/ARCHIPELAGO.md)).
+
+### Languages
 
 - **Translations from your own patch files:** Spanish, Brazilian Portuguese, German and a new English one. Add the
   patch in the Companion, as downloaded, and choose the language there or in the Esc menu.
 - Each language keeps its own saves. What works in which one is in [docs/LANGUAGES.md](docs/LANGUAGES.md).
-
-## In the works
-
-Not in a release yet. Each of these is being built and will be added here, with pictures, when it works:
-
-- **Field Guide** with map and monsters, a shaman helper and a township guide
-- **Mouse control**
-- **Smooth motion** for 75 to 240 Hz screens, palette packs, lifetime stats and a speedrun timer
-- **Randomizer** and **Archipelago** multiworld
 
 ## FAQ
 

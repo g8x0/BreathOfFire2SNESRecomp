@@ -51,8 +51,15 @@ in the environment sets options for a run, such as the whole route.
 | `check_gba` | GBA portraits; needs `GBA_ROM` and `PORTRAIT_PATCH` set to the tester's own files |
 | `check_gbaui` | the GBA battle screen: every window, a whole fight, the random battles; needs `GBA_ROM` |
 | `check_menuinfo` | shop numbers against the game's own stats, descriptions, sorted bag; needs a late save |
+| `check_mouse`, `check_mouse_new`, `check_mouse_shop`, `check_mouse_window` | the mouse: menus and a battle, a new game, a shop, window sizes |
+| `check_mouse_gba` | the mouse on the GBA battle screen; needs `GBA_ROM` |
+| `check_stats`, `check_timer` | lifetime stats and the speedrun timer |
+| `check_switches` | mouse, smooth motion, stats and timer on, save, off, load, and the reverse |
+| `check_palette`, `_2`, `_3` | palette packs; run `check_palette.py` in the folder above |
 | `check_sound_off` | reading and captions change nothing in the game |
 | `check_magic` | casts the spells for the two picture options |
+| `check_rando` | randomizer: chests and dressers, with `BOF2_RANDO="Enabled=on,Seed=BOF2"` and without |
+| `check_gates` | the five key items that open the story, each without and with it; from a late save state |
 | `check_keep_saves` | loading an old save-state slot keeps the newer statue save; run `check_keep_saves.py` beside this file |
 
 Sound is checked by measuring recordings, never by playing: `tools/sound/check_music.py`, `check_jukebox.py`,

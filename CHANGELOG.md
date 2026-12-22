@@ -1,10 +1,14 @@
 # Changes
 
-## Next version
+## 0.2.0
+
+Everything new is off until you turn it on, except the first and the last three points.
 
 - Widescreen battles: the ground now joins up at the sides in all battle grounds. Walls, rims
   and rivers go on at their own angle, with the ground's own tiles.
 - Random battles, experience and zenny up to 16 times.
+- Field Guide (M, or R3): maps of where you have been, the world map, a monster book, shaman and town help, your own
+  notes and a map window. Off until you turn it on.
 - Music packs (MSU-1): choose a downloaded pack in the Companion and play.
 - Jukebox with all 47 songs, in the Companion and in the Esc menu.
 - Dialogue, shop talk and battle messages read aloud by a Windows voice, and large captions.
@@ -17,6 +21,14 @@
 - From your own Game Boy Advance version: its portraits, and its battle windows and enemy names.
 - Translations from your own patch file: Spanish, Brazilian Portuguese, German and a new English one. Each keeps its own
   saves.
+- Randomizer: chests, dressers, sunken chests, shops and enemy drops, by seed. Each seed keeps its own saves.
+- Archipelago multiworld: join a room from the Companion; the client is in the game.
+- The mouse works in the game's own menus, shops and battles: point, click, scroll. Off until you turn it on.
+- Smooth motion for screens faster than 60 Hz: walking and scrolling glide, with nothing blended.
+- Palette packs: other colours for characters, enemies and dragons, made by people. None comes with the game.
+- Lifetime stats, and a speedrun timer with splits.
+- Releasing Fast-forward no longer leaves the game uneven for a moment.
+- The settings for HD Mode 7 are gone: this game never uses it.
 - Loading an old save state no longer replaces newer saves made at a Dragon God statue.
 
 ## 0.1.1

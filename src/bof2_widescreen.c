@@ -576,8 +576,9 @@ static void SpriteSides(int right, int field)
         int t = b && s < b->n ? b->x[s] : x < 256 + right ? x : x - 512;
         if (b && field && (t < -32 || t > 255) && HiddenRoom(t + 8, (g_ppu->oam[2 * s] >> 8) + 8)) t = -1024;
         PpuWsSetOamFullX(g_ppu, s, (int16_t)t);
-        if (t >= 256) rh[s >> 3] |= (uint8_t)(1u << (s & 7));
-        else if (t < 0 && t > -512) lh[s >> 3] |= (uint8_t)(1u << (s & 7));
+        /* Hints count only for a sprite past an edge; smooth motion may put one there that is not yet. */
+        if (t >= 128) rh[s >> 3] |= (uint8_t)(1u << (s & 7));
+        else if (t > -512) lh[s >> 3] |= (uint8_t)(1u << (s & 7));
     }
     PpuWsEnableOamFullX(g_ppu, b != NULL);
     PpuWsSetOamRightHints(g_ppu, rh);

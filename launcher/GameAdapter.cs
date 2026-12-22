@@ -20,7 +20,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     public const string FolderId = "game.folder", RomId = "rom.path";
     public const string TokenFile = "retroachievements.token";
     public static readonly ProfileDescriptor Original = new("original", "USA", "original");
-    private static readonly string[] LauncherKeys = { FolderId, RomId };
+    private static readonly string[] LauncherKeys = { FolderId, RomId, ArchipelagoTools.KeyItemsId, ArchipelagoTools.ProgressionId };
 
     /// <summary>The whole Definitive page in one step. Every option of that page is in both sets.</summary>
     public IReadOnlyList<OptionPreset> Presets { get; } = new[]
@@ -88,6 +88,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         };
         options.AddRange(NativeConfig.Options(folder, ConnectedControllers(folder)));
         options.Add(PatchZip);
+        options.InsertRange(options.FindIndex(option => option.Id == NativeConfig.PalettePackId) + 1, PaletteSources);
         return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options, Branding: KeyArt.Theme(root) with { Sounds = UiSoundsArt.Ensure(root, folder, DefaultRom(folder)) });
     }
 
@@ -147,6 +148,8 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
                 nativeRevision = "unreadable";
             }
         }
+        foreach (var id in new[] { ArchipelagoTools.KeyItemsId, ArchipelagoTools.ProgressionId })
+            if (stored.Values.TryGetValue(id, out var own)) values[id] = own.Clone();
         foreach (var option in Definition.Options) values.TryAdd(option.Id, option.DefaultValue.Clone());
         return new(values, stored.Revision + "|" + folder + "|" + nativeRevision);
     }
@@ -160,6 +163,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
             errors.Add("Your ROM: enter the full path of your Breath of Fire II (USA) ROM.");
         errors.AddRange(NativeConfig.Problems(values));
         if (ZipProblem(values) is { } zipProblem) errors.Add(zipProblem);
+        errors.AddRange(PaletteProblems(values));
         return errors;
     }
 
@@ -191,6 +195,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
             return;
         }
         AddFromZip(folder, values);
+        values = AddPalettes(folder, current.Values, values);
         var edits = NativeConfig.Plan(folder, current.Values, values);
         if (edits.Count > 0)
         {
@@ -274,7 +279,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     public string MusicDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), "music");
     public string TrackFileName(int number) => $"bof2_msu-{number}.pcm";
     public IReadOnlyList<KnownMusicPack> KnownPacks => MusicTracks.Packs;
-    public IReadOnlyList<LauncherTool> Tools => new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() };
+    public IReadOnlyList<LauncherTool> Tools => ApTools.Concat(new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() }).ToArray();
 
     // ---------------------------------------------------------------- jukebox (src/bof2_jukebox.c, docs/JUKEBOX.md)
     // The game's own --jukebox stdin mode: `rate`, `play`, PCM on stdout, loop/ended JSON on stderr, exit 2 = refusal.

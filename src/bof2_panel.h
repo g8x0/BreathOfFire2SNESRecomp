@@ -49,6 +49,7 @@ void Bof2MenuInfoTest(int member, unsigned item, char *out, size_t cap);
 int Bof2GbaUiWanted(void);
 const char *Bof2GbaUiSeen(void);
 void Bof2GbaUiDraw(void);
+int Bof2GbaUiPoint(int px, int py, int *x, int *y);   /* the mouse: a place of the picture to a cell of the SNES box */
 int Bof2EnemyHpWanted(void);
 void Bof2EnemyHpDraw(void);
 int Bof2EnemyHpDrawn(void);          /* tests: a bit for each of the five enemies whose gauge the last picture has */

@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.20)
 project(BreathOfFire2SNESRecomp C CXX)
 
+# The toolchain keeps its libraries (zlib among them) in deps/, beside bin/. Looked in after the builder's own places.
+get_filename_component(_bof2_toolchain_deps "${CMAKE_C_COMPILER}/../../deps" ABSOLUTE)
+if(IS_DIRECTORY "${_bof2_toolchain_deps}/include")
+    list(APPEND CMAKE_PREFIX_PATH "${_bof2_toolchain_deps}")
+endif()
+
 set(CMAKE_C_STANDARD 11)
 
 # Release pin for lobby matching. Release builds stamp the VERSION file so two
@@ -73,6 +79,23 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_wave.c
     src/bof2_battle_sides.c
     src/bof2_widescreen.c
+    src/bof2_gamedata.c
+    src/bof2_fieldguide.c
+    src/bof2_fieldguide_ui.c
+    src/bof2_guide_town.c
+    src/bof2_ini.c
+    src/bof2_toast.c
+    src/bof2_ap.c
+    src/bof2_ap_net.c
+    src/bof2_rando.c
+    src/bof2_rando_gen.c
+    src/bof2_saveslots.c
+    src/bof2_lifetime.c
+    src/bof2_statspanel.c
+    src/bof2_timer.c
+    src/bof2_mouse.c
+    src/bof2_motion.c
+    src/bof2_palette.c
     src/bof2_jukebox.c
     src/bof2_sound.c
     src/bof2_music.c
@@ -90,6 +113,11 @@ if(BOF2_TEST_TOOLS)
     # Sign-in tests talk to a server on this PC, never to the real site (src/bof2_signin.c).
     target_link_options(BreathOfFire2SNESRecomp PRIVATE -Wl,--wrap=rc_client_create)
 endif()
+
+# The randomizer's self-test: every option combination over many seeds, on the player's own ROM (docs/RANDOMIZER.md):
+# cmake --build build --target bof2_rando_check && build/bof2_rando_check <rom> --seeds 5000
+add_executable(bof2_rando_check EXCLUDE_FROM_ALL tools/rando/check.c src/bof2_rando_gen.c)
+target_include_directories(bof2_rando_check PRIVATE src)
 
 # Exe icon (Explorer, taskbar and the SDL window; our own art, assets/icons/README.md) and the version number in the
 # file properties.
@@ -205,6 +233,30 @@ snesrecomp_target_desktop_host(BreathOfFire2SNESRecomp)
 # staged beside the executable when none is there yet, so the first launch
 # opens on that dump rather than asking for one.
 snesrecomp_target_rom_cache(BreathOfFire2SNESRecomp)
+
+# Archipelago client: libcurl and yyjson, fetched pinned (cmake/archipelago.cmake), and zlib, which the engine links
+# already. Without it the menu says the build has no client.
+option(BOF2_ARCHIPELAGO "Build the Archipelago multiworld client" ON)
+if(BOF2_ARCHIPELAGO AND WIN32)
+    include(cmake/archipelago.cmake)
+    target_sources(BreathOfFire2SNESRecomp PRIVATE src/bof2_ws.c)
+    # crypt32: the stored password (DPAPI). bcrypt: the WebSocket key, frame masks and the SHA-1 upgrade check.
+    target_link_libraries(BreathOfFire2SNESRecomp PRIVATE CURL::libcurl_static bof2_yyjson ZLIB::ZLIB crypt32 bcrypt)
+    target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE BOF2_ARCHIPELAGO=1)
+    # The WebSocket client on its own, for tools/test/ws/ws_test.py.
+    add_executable(bof2_ws_test EXCLUDE_FROM_ALL tools/test/ws/ws_client.c src/bof2_ws.c)
+    target_include_directories(bof2_ws_test PRIVATE src)
+    target_link_libraries(bof2_ws_test PRIVATE CURL::libcurl_static ZLIB::ZLIB bcrypt)
+endif()
+
+# bof2.apworld, the world Archipelago generates with: cmake --build build --target apworld
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    add_custom_target(apworld
+        COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/apworld/build_apworld.py --out ${CMAKE_BINARY_DIR}/archipelago/bof2.apworld
+        COMMENT "Packing bof2.apworld"
+        VERBATIM)
+endif()
 
 # The launcher is the Companion project (launcher/), a separate program.
 

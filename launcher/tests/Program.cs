@@ -98,6 +98,13 @@ try
     var keybinds = File.ReadAllText(Path.Combine(game, "keybinds.ini"));
     Check(keybinds.Contains("[player1]") && Regex.IsMatch(keybinds, @"(?m)^a\s*=\s*Space\s*$") && Regex.IsMatch(keybinds, @"(?m)^select\s*=\s*Right Shift\s*$"), "keybinds.ini made whole");
 
+    // ---- Field Guide: what the game does without the keys, and the keys it reads (src/bof2_options.c, Action1Pad)
+    Check(!read["guide.enabled"].GetBoolean() && read["guide.key"].GetString() == "0" && read["guide.pad"].GetString() == "9" && !read["guide.spoilers"].GetBoolean() && !read["guide.missable"].GetBoolean(), "the guide is off, on M and R3, without spoilers");
+    var guideGame = NewGame("guide", Config);
+    Save(Adapter(guideGame), ("guide.enabled", OptionValue.From(true)), ("guide.key", OptionValue.From("5")), ("guide.pad", OptionValue.From("0")), ("guide.monsters", OptionValue.From("1")), ("guide.spoilers", OptionValue.From(true)), ("guide.missable", OptionValue.From(true)), ("guide.window", OptionValue.From(true)));
+    var guideText = File.ReadAllText(Path.Combine(guideGame, "config.ini"));
+    Check(new[] { "FieldGuide", "GuideKey", "GuideMonsters", "GuideSpoilers", "MissableNotices", "GuideWindow", "Action1Pad" }.Zip(new[] { "1", "5", "1", "1", "1", "1", "0" }).All(p => Regex.IsMatch(guideText, $@"(?m)^{p.First}\s*=\s*{p.Second}\s*$")), "seven guide keys written as numbers");
+
     // ---- refusals
     Check(Refusal(adapter, (NativeConfig.WindowSizeId, OptionValue.From("big"))).Contains("1280x960") && Refusal(adapter, (NativeConfig.WindowSizeId, OptionValue.From("10x10"))) != "", "a bad window size is refused");
     Check(Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\a#b\x.glslp"))).Contains('#') && Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\x.txt"))).Contains(".glslp"), "a shader the game cannot read is refused");
@@ -140,7 +147,9 @@ try
     {
         if (option.Id is NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId) continue;   // need the real files; checked above
         if (option.Id == NativeConfig.PadId) continue;   // its list needs a controller; checked below
-        if (option.Id == GameAdapter.PatchZipId) continue;   // never saved; checked below
+        if (option.Id is GameAdapter.PatchZipId or GameAdapter.PaletteFileId or GameAdapter.PaletteFolderId) continue;   // never saved; checked below
+        if (option.Id == NativeConfig.PalettePackId) continue;   // its list needs a pack; checked below
+        if (option.Id == NativeConfig.ApPasswordId) continue;   // never shown again; checked below
         var value = Other(option, freshAdapter.ReadSettings(profile).Values[option.Id]);
         Save(freshAdapter, (option.Id, value));
         Check(freshAdapter.ReadSettings(profile).Values[option.Id].GetRawText() == value.GetRawText(), "round trip: " + option.Id);
@@ -165,6 +174,37 @@ try
     Check(!padAdapter.Definition.Options.First(o => o.Id == NativeConfig.ShaderId).Choices!.Any(c => c.Value.EndsWith(".slangp")), "shaders this build cannot run are not listed");
     File.WriteAllText(Path.Combine(padGame, "librashader.dll"), "");
     Check(NativeConfig.Options(padGame).First(o => o.Id == NativeConfig.ShaderId).Choices!.Any(c => c.Value == "assets/shaders/other.slangp"), "with librashader.dll they are");
+
+    // ---- palette packs: from a file, a zip and a folder; what is no pack is refused
+    var palGame = NewGame("palettes", "[Gameplay]\nPalettePack = off\n");
+    var palAdapter = Adapter(palGame);
+    Save(palAdapter, (GameAdapter.RomId, missingRom));
+    var paletteLine = "slot any 1A2B3C4D " + string.Join(" ", Enumerable.Repeat("7C1F", 15)) + " -\n";
+    var packFile = Path.Combine(root, "Red_Bow.txt");
+    File.WriteAllText(packFile, "name: Red Bow\nauthor: a test\n" + paletteLine);
+    Save(palAdapter, (GameAdapter.PaletteFileId, OptionValue.From(packFile)));
+    var palValues = palAdapter.ReadSettings(profile).Values;
+    Check(File.ReadAllText(Path.Combine(palGame, "packs", "Red_Bow.txt")).Contains(paletteLine) && palValues[NativeConfig.PalettePackId].GetString() == "Red_Bow"
+        && palValues[GameAdapter.PaletteFileId].GetString() == "" && File.ReadAllText(Path.Combine(palGame, "config.ini")).Contains("PalettePack = Red_Bow"), "a palette pack is copied and chosen, and the row is empty again");
+    Check(palAdapter.Definition.Options.First(o => o.Id == NativeConfig.PalettePackId).Choices!.Select(c => c.Label).SequenceEqual(new[] { "Off", "Red Bow" }), "the new pack is in the open launcher's list");
+    var listing = Path.Combine(root, "palettes-1.txt");
+    File.WriteAllText(listing, "# slot 8\n#" + paletteLine);
+    Check(Refusal(palAdapter, (GameAdapter.PaletteFileId, OptionValue.From(listing))).Contains("no palette pack found"), "a listing with only commented lines is no pack");
+    Check(Refusal(palAdapter, (GameAdapter.PaletteFileId, OptionValue.From(Path.Combine(root, "gone.zip")))).Contains("cannot be read"), "a missing file is refused in plain words");
+    var packZip = Path.Combine(root, "packs.zip");
+    using (var archive = System.IO.Compression.ZipFile.Open(packZip, System.IO.Compression.ZipArchiveMode.Create))
+    {
+        using (var writer = new StreamWriter(archive.CreateEntry("../../sub/Blue Rand.txt").Open())) writer.Write(paletteLine);
+        using (var writer = new StreamWriter(archive.CreateEntry("readme.txt").Open())) writer.Write("thank you");
+    }
+    Save(palAdapter, (GameAdapter.PaletteFileId, OptionValue.From(packZip)));
+    Check(palAdapter.ReadSettings(profile).Values[NativeConfig.PalettePackId].GetString() == "Blue Rand" && PalettePacks.Installed(palGame).SequenceEqual(new[] { "Blue Rand", "Red_Bow" }), "a zip gives its pack, kept inside the packs folder, and no readme");
+    var packFolder = Path.Combine(root, "many");
+    Directory.CreateDirectory(packFolder);
+    foreach (var name in new[] { "one", "two" }) File.WriteAllText(Path.Combine(packFolder, name + ".txt"), paletteLine);
+    Save(palAdapter, (GameAdapter.PaletteFolderId, OptionValue.From(packFolder)), (NativeConfig.PalettePackId, OptionValue.From("off")));
+    Check(PalettePacks.Installed(palGame).Length == 4 && palAdapter.ReadSettings(profile).Values[NativeConfig.PalettePackId].GetString() == "off", "a folder gives every pack and chooses none");
+    Check(NativeConfig.Options(palGame).First(o => o.Id == NativeConfig.PalettePackId).Choices!.Count == 5, "a new start lists them");
 
     // ---- controller buttons
     var pad = adapter.ImportExisting(profile)!;
@@ -334,7 +374,7 @@ try
         var values = allAdapter.ReadSettings(profile).Values;
         var key = 0;
         var names = new[] { "F12", "Insert", "Home", "End", "PageUp", "PageDown", "Delete", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
-        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or GameAdapter.PatchZipId or NativeConfig.PadId or NativeConfig.ShaderId or NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId or "video.renderer" or NativeConfig.RetroAchievementsId))
+        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or GameAdapter.PatchZipId or GameAdapter.PaletteFileId or GameAdapter.PaletteFolderId or NativeConfig.PalettePackId or NativeConfig.ApPasswordId or NativeConfig.PadId or NativeConfig.ShaderId or NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId or "video.renderer" or NativeConfig.RetroAchievementsId))
             .Select(o => (o.Id, o.Kind == OptionKind.Key && o.KeyChords ? OptionValue.From((key / names.Length) switch { 0 => "", 1 => "Ctrl+", _ => "Shift+" } + names[key++ % names.Length])
                 : o.Kind == OptionKind.Key ? values[o.Id] : Other(o, values[o.Id]))).ToArray();
         Save(allAdapter, changes);
@@ -343,9 +383,137 @@ try
         (log, after) = await RunGame(NewData("exe-all-data", all));
         Check(!Complaint(log, out line), "the game accepts every changed row: " + line);
         Check(log.Contains("scale=1 ") && log.Contains("audio=0") && log.Contains("freq=44100") && log.Contains("samples=256"), "and uses them: " + log.Split('\n').FirstOrDefault(l => l.Contains("config parsed")));
+        Check(log.Contains("[rando] seed"), "the randomizer reads its rows");
         Check(after.Contains("Autosave"), "config.ini is still there after the run");
     }
     else skipped.Add("settings read by the game (set BOF2_EXE to the built game and BOF2_ROM)");
+
+    // ---- randomizer: randomizer.ini, free-text seed, what the game writes back
+    var side = NewGame("side");
+    var sideAdapter = Adapter(side);
+    Save(sideAdapter, (GameAdapter.RomId, missingRom));
+    Check(!File.Exists(Path.Combine(side, NativeConfig.RandomizerFile)) && !File.Exists(Path.Combine(side, NativeConfig.ArchipelagoFile)), "no randomizer or Archipelago files until a row changes");
+    Save(sideAdapter, ("rando.enabled", OptionValue.From("on")), ("rando.seed", OptionValue.From("  Race night #3\t ")), ("rando.preset", OptionValue.From("custom")), ("rando.fishing", OptionValue.From("on")));
+    var randoIni = File.ReadAllText(Path.Combine(side, NativeConfig.RandomizerFile));
+    var sideRead = sideAdapter.ReadSettings(profile).Values;
+    Check(randoIni.Contains("[Randomizer]") && !randoIni.Contains('\t') && sideRead["rando.seed"].GetString() == "Race night #3" && sideRead["rando.preset"].GetString() == "custom"
+        && sideRead["rando.fishing"].GetString() == "on" && sideRead["rando.hidden"].GetString() == "on", "randomizer.ini written and read back");
+    Check(((Companion.Launcher.RetroAchievements.IRetroAchievementsGame)sideAdapter).BlockedReason(profile, sideRead)!.Contains("randomizer"), "achievements off with the randomizer, with the reason");
+    File.WriteAllText(Path.Combine(side, NativeConfig.RandomizerFile), "# mine\n[Randomizer]\nEnabled=on\nSeed=QX7K2M9PAB\nNewSeed=keep\nPreset=everything\n");
+    Save(sideAdapter, ("rando.new_seed", OptionValue.From("new")));
+    randoIni = File.ReadAllText(Path.Combine(side, NativeConfig.RandomizerFile));
+    Check(randoIni.Contains("# mine") && randoIni.Contains("QX7K2M9PAB") && randoIni.Contains("Preset=everything") && Regex.IsMatch(randoIni, @"NewSeed\s*=\s*new"), "a seed the game picked and other lines are kept");
+    Check(NativeConfig.SeedText(new string('a', 80)).Length == 64, "seed capped at 64 characters, as the game");
+
+    // ---- Archipelago: archipelago.ini; the password goes in encrypted and is never shown again
+    Save(sideAdapter, ("ap.enabled", OptionValue.From("on")), ("ap.host", OptionValue.From(" localhost ")), ("ap.port", OptionValue.From(38282)), ("ap.slot", OptionValue.From("Ryu\t1")),
+        (NativeConfig.ApPasswordId, OptionValue.From("launcher-test-pw")), ("ap.deathlink", OptionValue.From("on")));
+    string ApIni() => File.ReadAllText(Path.Combine(side, NativeConfig.ArchipelagoFile)).Replace(" = ", "=");
+    var stored = Regex.Match(ApIni(), @"PasswordProtected=(\S+)").Groups[1].Value;
+    Check(ApIni().Contains("Host=localhost") && ApIni().Contains("Port=38282") && ApIni().Contains("Slot=Ryu1") && ApIni().Contains("DeathLink=on") && !ApIni().Contains("launcher-test-pw")
+        && Dpapi.Unprotect(stored) == "launcher-test-pw", "archipelago.ini written; the password only encrypted");
+    sideRead = sideAdapter.ReadSettings(profile).Values;
+    Check(sideRead["ap.port"].GetInt32() == 38282 && sideRead[NativeConfig.ApPasswordId].GetString() == NativeConfig.ApPasswordStored, "read back; the password row only says that one is saved");
+    Check(!Directory.EnumerateFiles(root, "settings.json", SearchOption.AllDirectories).Any(f => File.ReadAllText(f).Contains("launcher-test-pw")), "the password is in no other file");
+    Save(sideAdapter, ("ap.port", OptionValue.From(38283)));
+    Check(ApIni().Contains("Port=38283") && ApIni().Contains("PasswordProtected=" + stored), "another change leaves the stored password alone");
+    Check(GameAdapter.TestPassword(sideAdapter.ReadSettings(profile).Values, side) == "launcher-test-pw" && GameAdapter.TestPassword(new Dictionary<string, JsonElement> { [NativeConfig.ApPasswordId] = OptionValue.From("typed") }, side) == "typed",
+        "Test connection sends the stored password, or the one just typed");
+    Save(sideAdapter, (NativeConfig.ApPasswordId, OptionValue.From("")));
+    Check(!ApIni().Contains(stored), "clearing the row removes it");
+    var apBefore = ApIni();
+    Save(sideAdapter, (ArchipelagoTools.KeyItemsId, OptionValue.From("vanilla")), (ArchipelagoTools.ProgressionId, OptionValue.From("off")));
+    sideRead = Adapter(side).ReadSettings(profile).Values;
+    Check(ApIni() == apBefore && sideRead[ArchipelagoTools.KeyItemsId].GetString() == "vanilla" && sideRead[ArchipelagoTools.ProgressionId].GetString() == "off", "the two YAML choices are the launcher's own and survive a restart");
+
+    // ---- Archipelago: the player YAML
+    var yamlValues = new Dictionary<string, JsonElement> { ["ap.slot"] = OptionValue.From(" Ryu's 1 "), ["ap.deathlink"] = OptionValue.From("on"), [ArchipelagoTools.ProgressionId] = OptionValue.From("off") };
+    Check(GameAdapter.YamlFor(yamlValues) == "# Breath of Fire II player options, saved by Breath of Fire II Companion.\n"
+        + "# To play: generate a room with this file (Archipelago Launcher, Generate), or send it to whoever generates the room.\n"
+        + "name: 'Ryu''s 1'\ndescription: Breath of Fire II player options saved by Breath of Fire II Companion\ngame: Breath of Fire II\nrequires:\n"
+        + "  version: 0.6.8 # Version of Archipelago required for this yaml to work as expected.\n\nBreath of Fire II:\n  key_items: shuffled\n  progression_in_world: 'false'\n  death_link: 'true'\n",
+        "player YAML: quoted name, booleans as Archipelago writes them");
+    Check(ArchipelagoTools.SlotProblem("") is not null && ArchipelagoTools.SlotProblem(new string('a', 17)) is not null && ArchipelagoTools.SlotProblem("Ryu{number}") is not null
+        && ArchipelagoTools.SlotProblem("Who?") is not null && ArchipelagoTools.SlotProblem("Archipelago") is not null && ArchipelagoTools.SlotProblem(new string('a', 16)) is null,
+        "slot names Archipelago would change or refuse are refused, not silently changed");
+    Check(ArchipelagoTools.YamlFileName("Ryu: A/B") == "Ryu AB.yaml" && ArchipelagoTools.YamlFileName("??") == "player.yaml", "YAML file name made safe for Windows");
+
+    // ---- Archipelago: finding an install, and installing the world into it (temporary folders only)
+    var apHome = Path.Combine(root, "ap");
+    Directory.CreateDirectory(Path.Combine(root, "not-ap"));
+    Check(ArchipelagoTools.Find(new[] { null, "", Path.Combine(root, "missing"), Path.Combine(root, "not-ap"), apHome }) is null, "no Archipelago in folders without its files");
+    Directory.CreateDirectory(apHome);
+    File.WriteAllBytes(Path.Combine(apHome, "ArchipelagoLauncher.exe"), Array.Empty<byte>());
+    Check(ArchipelagoTools.Find(new[] { Path.Combine(root, "not-ap"), apHome + "\\" }) == apHome, "Archipelago found by its launcher, trailing separator dropped");
+    var apOther = Path.Combine(root, "ap-other");
+    Directory.CreateDirectory(Path.Combine(apOther, "custom_worlds"));
+    Check(ArchipelagoTools.IsArchipelagoFolder(apOther) && ArchipelagoTools.Find(ArchipelagoTools.Candidates(apOther)) == apOther, "a custom_worlds folder counts; the remembered folder comes first");
+    Check(!ArchipelagoTools.InstallWorld(side, apHome).Ok, "install without archipelago\\bof2.apworld in the game folder says so");
+    void MakeWorld(string version)
+    {
+        Directory.CreateDirectory(Path.Combine(side, "archipelago"));
+        var world = ArchipelagoTools.WorldSource(side);
+        File.Delete(world);
+        using var archive = System.IO.Compression.ZipFile.Open(world, System.IO.Compression.ZipArchiveMode.Create);
+        using var writer = new StreamWriter(archive.CreateEntry("bof2/archipelago.json").Open());
+        writer.Write("{\"game\": \"Breath of Fire II\", \"world_version\": \"" + version + "\"}");
+    }
+    MakeWorld("0.1.0");
+    var worldInstalled = ArchipelagoTools.InstallWorld(side, apHome);
+    var worldTarget = Path.Combine(apHome, "custom_worlds", ArchipelagoTools.WorldFile);
+    Check(worldInstalled.Ok && File.ReadAllBytes(worldTarget).SequenceEqual(File.ReadAllBytes(ArchipelagoTools.WorldSource(side))) && worldInstalled.Message.Contains("Breath of Fire II 0.1.0 is installed"),
+        "bof2.apworld copied into custom_worlds (created)");
+    Check(ArchipelagoTools.InstallWorld(side, apHome).Message.Contains("already installed"), "the same world again changes nothing");
+    MakeWorld("0.2.0");
+    Directory.CreateDirectory(Path.Combine(apHome, "worlds", "bof2"));
+    worldInstalled = ArchipelagoTools.InstallWorld(side, apHome);
+    Check(worldInstalled.Ok && ArchipelagoTools.WorldVersion(worldTarget) == "0.2.0" && worldInstalled.Message.Contains("replaced version 0.1.0") && worldInstalled.Message.Contains("Warning:"),
+        "an older world is replaced, and an unpacked worlds\\bof2 is warned about");
+
+    // ---- Archipelago: Test connection
+    Check(ArchipelagoTools.ServerUris("archipelago.gg", "38281").Select(u => u.ToString()).SequenceEqual(new[] { "wss://archipelago.gg:38281/", "ws://archipelago.gg:38281/" })
+        && ArchipelagoTools.ServerUris("ws://localhost:1234", "38281").Single().ToString() == "ws://localhost:1234/"
+        && ArchipelagoTools.ServerUris(" archipelago.gg:50000 ", "38281")[0].Port == 50000, "server addresses as the game tries them");
+    var closedListener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+    closedListener.Start();
+    var closedPort = ((System.Net.IPEndPoint)closedListener.LocalEndpoint).Port;
+    closedListener.Stop();
+    var timer = Stopwatch.StartNew();
+    var unreachable = await ArchipelagoTools.TestConnectionAsync("127.0.0.1", closedPort.ToString(), "Ryu", "", ArchipelagoTools.ConnectTimeout, CancellationToken.None);
+    Console.WriteLine("closed port: " + timer.Elapsed.TotalSeconds.ToString("0.0") + " s: " + unreachable.Message);
+    Check(!unreachable.Ok && unreachable.Message.StartsWith("Could not reach a room at 127.0.0.1:" + closedPort) && timer.Elapsed < TimeSpan.FromSeconds(11),
+        "Test connection to a closed port: plain 'could not reach' within the timeout");
+    var silent = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);   // accepts, never answers
+    silent.Start();
+    try
+    {
+        timer.Restart();
+        var mute = await ArchipelagoTools.TestConnectionAsync("ws://127.0.0.1:" + ((System.Net.IPEndPoint)silent.LocalEndpoint).Port, "", "Ryu", "", TimeSpan.FromSeconds(2), CancellationToken.None);
+        Console.WriteLine("silent server: " + timer.Elapsed.TotalSeconds.ToString("0.0") + " s: " + mute.Message);
+        Check(!mute.Ok && mute.Message.Contains("did not answer within 2 seconds") && timer.Elapsed < TimeSpan.FromSeconds(5),
+            "a server that never answers ends within the timeout with a plain message");
+    }
+    finally { silent.Stop(); }
+    Check(!(await ArchipelagoTools.TestConnectionAsync("https://archipelago.gg/room/abc", "38281", "Ryu", "", ArchipelagoTools.ConnectTimeout, CancellationToken.None)).Message.Contains("reach"),
+        "a pasted web link is explained, not tried");
+    Check(ArchipelagoTools.Refusal(new[] { "InvalidSlot" }, "Ryu", "x:1").Contains("no player named \"Ryu\"") && ArchipelagoTools.Refusal(new[] { "InvalidPassword" }, "Ryu", "x:1").Contains("password is wrong")
+        && ArchipelagoTools.Refusal(new[] { "InvalidGame" }, "Ryu", "x:1").Contains("not a Breath of Fire II player"), "refusals in plain words");
+    // A room on this computer (tools/test/ap/room.py or Archipelago's own server): BOF2_AP_SERVER=host:port, BOF2_AP_SLOT, BOF2_AP_PASSWORD.
+    if (Environment.GetEnvironmentVariable("BOF2_AP_SERVER") is { Length: > 0 } apServer)
+    {
+        var apSlot = Environment.GetEnvironmentVariable("BOF2_AP_SLOT") ?? "";
+        var apPassword = Environment.GetEnvironmentVariable("BOF2_AP_PASSWORD") ?? "";
+        var good = await ArchipelagoTools.TestConnectionAsync(apServer, "38281", apSlot, apPassword, ArchipelagoTools.ConnectTimeout, CancellationToken.None);
+        Console.WriteLine("room: " + good.Message);
+        Check(good.Ok && good.Message.Contains("(Breath of Fire II)"), "Test connection to a room connects");
+        var badSlot = await ArchipelagoTools.TestConnectionAsync(apServer, "38281", "NoSuchSlot", apPassword, ArchipelagoTools.ConnectTimeout, CancellationToken.None);
+        Console.WriteLine("room, wrong slot: " + badSlot.Message);
+        Check(!badSlot.Ok && badSlot.Message.Contains("no player named"), "a room refuses a wrong slot in plain words");
+        var badPassword = await ArchipelagoTools.TestConnectionAsync(apServer, "38281", apSlot, apPassword + "-wrong", ArchipelagoTools.ConnectTimeout, CancellationToken.None);
+        Console.WriteLine("room, wrong password: " + badPassword.Message);
+        Check(!badPassword.Ok && badPassword.Message.Contains("password is wrong"), "a room refuses a wrong password in plain words");
+    }
+    else skipped.Add("Test connection against a room (set BOF2_AP_SERVER=host:port, BOF2_AP_SLOT, BOF2_AP_PASSWORD)");
 
     // ---- music packs: made-up silent tracks under the names packs use (docs/MUSIC.md)
     byte[] Silent() { var t = new byte[8 + 44100 * 4]; "MSU1"u8.CopyTo(t); return t; }
@@ -431,7 +599,7 @@ try
         var data = Path.Combine(root, name);
         Directory.CreateDirectory(data);
         if (from is null) File.WriteAllBytes(Path.Combine(data, "config.ini"), NativeConfig.StartingConfig(data));
-        else foreach (var file in new[] { "config.ini", "keybinds.ini" }) if (File.Exists(Path.Combine(from, file))) File.Copy(Path.Combine(from, file), Path.Combine(data, file));
+        else foreach (var file in new[] { "config.ini", "keybinds.ini", NativeConfig.RandomizerFile }) if (File.Exists(Path.Combine(from, file))) File.Copy(Path.Combine(from, file), Path.Combine(data, file));
         return data;
     }
     async Task<(string Log, string Config)> RunGame(string data)

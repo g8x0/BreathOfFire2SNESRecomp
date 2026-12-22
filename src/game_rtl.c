@@ -36,6 +36,7 @@
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
+#include "bof2_fieldguide.h"
 #include "bof2_picture.h"
 #include "bof2_testtools.h"
 #include "bof2_widescreen.h"
@@ -91,10 +92,11 @@ const RtlGameInfo kGameInfo = {
     .save_name_prefix = "save",
     .session_reset = &GameSessionReset,
     .hardware_reset = &GameSessionReset,
-    .state_save_extra = &snes_beam_frame_driver_state_save,
-    .state_load_extra = &snes_beam_frame_driver_state_load,
+    /* The beam driver's chunk, then the Field Guide's when it is on (src/bof2_fieldguide.c). */
+    .state_save_extra = &Bof2GuideStateSave,
+    .state_load_extra = &Bof2GuideStateLoad,
     .on_state_loaded = &snes_beam_frame_driver_state_loaded,
     .snapshot_guard_identity = &snes_beam_frame_driver_state_identity,
-    .snapshot_preflight = &snes_beam_frame_driver_state_preflight,
+    .snapshot_preflight = &Bof2GuideStatePreflight,
     .battery_has_save = &Bof2SystemHasSave,
 };

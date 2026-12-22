@@ -34,7 +34,7 @@ reported="$("$EXE" --version | tr -d '\r')"
 
 STAGE="$ROOT/dist/$NAME"
 rm -rf "$STAGE" "dist/$NAME.zip" "dist/$NAME.zip.sha256"
-mkdir -p "$STAGE/mods/preloaded/packages" "$STAGE/docs/images" "$STAGE/licenses"
+mkdir -p "$STAGE/archipelago" "$STAGE/mods/preloaded/packages" "$STAGE/docs/images" "$STAGE/licenses"
 
 echo "== game"
 # SDL3.dll is for the launcher's Controller page (CMakeLists.txt, "SDL3.dll for the launcher").
@@ -66,9 +66,12 @@ for dll in Path(sys.argv[1]).glob("*.dll"):
     dll.write_bytes(clean)
 PY
 
+echo "== archipelago/bof2.apworld (the launcher's Archipelago page installs it into Archipelago)"
+python -I tools/apworld/build_apworld.py --out "$STAGE/archipelago/bof2.apworld"
+
 echo "== docs and licences"
 cp README.md CHANGELOG.md LICENSE THIRD-PARTY.md "$STAGE/"
-cp docs/CONTROLS.md docs/RETROACHIEVEMENTS.md docs/FIXES.md docs/OPTIONS.md docs/LANGUAGES.md docs/WIDESCREEN.md docs/LAG.md docs/MUSIC.md docs/JUKEBOX.md docs/READ_ALOUD.md "$STAGE/docs/"
+cp docs/CONTROLS.md docs/RETROACHIEVEMENTS.md docs/FIXES.md docs/OPTIONS.md docs/LANGUAGES.md docs/WIDESCREEN.md docs/LAG.md docs/MUSIC.md docs/JUKEBOX.md docs/READ_ALOUD.md docs/STATS.md docs/MOUSE.md docs/SMOOTH_MOTION.md docs/PALETTE_PACKS.md docs/BATTLES_AND_MENUS.md docs/GBA.md docs/DEFINITIVE.md docs/FIELD_GUIDE.md docs/RANDOMIZER.md docs/ARCHIPELAGO.md "$STAGE/docs/"
 cp docs/images/*.png "$STAGE/docs/images/"
 cp launcher/README.md "$STAGE/docs/COMPANION.md"
 L="$STAGE/licenses"; SR=snesrecomp; SC=$SR/external/shared-cores
@@ -83,6 +86,7 @@ for core in audio diagnostics input mod persistence presentation; do
   done
 done
 cp $SC/recomp-persistence-core/third_party/zlib/LICENSE "$L/zlib-LICENSE.txt"
+cp "$BUILD"/licenses/*.txt "$L/"     # curl and yyjson, put there by cmake/archipelago.cmake
 TOOLCHAIN="$(cd "$(dirname "$(command -v clang)")/.." && pwd)"
 cp "$TOOLCHAIN/deps/share/licenses/SDL3/LICENSE.txt" "$L/SDL3-LICENSE.txt"
 cp "$TOOLCHAIN/LICENSE.TXT" "$L/llvm-mingw-LICENSE.txt"

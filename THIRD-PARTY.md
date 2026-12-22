@@ -13,12 +13,17 @@ Thank you to everyone below. The full texts are in the `licenses` folder of the 
 | [SDL3](https://github.com/libsdl-org/SDL) | window, input and sound; also `SDL3.dll` for the launcher | zlib |
 | [rcheevos](https://github.com/RetroAchievements/rcheevos) | RetroAchievements | MIT |
 | [zlib](https://zlib.net) | compression | zlib |
+| [curl](https://curl.se) (libcurl) | the connection to an Archipelago server | curl licence (MIT style) |
+| [yyjson](https://github.com/ibireme/yyjson) | Archipelago messages | MIT |
 | [stb_image](https://github.com/nothings/stb) | reading pictures | public domain or MIT |
 | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (mingw-w64, libc++, compiler-rt, winpthreads) | compiler runtime | Apache 2.0 with LLVM exception, MIT, Zope and others |
 | [librashader](https://github.com/SnowflakePowered/librashader) 0.12.0, `librashader.dll`, unchanged | runs the slang shaders | MPL 2.0; the source is at the link |
 | [slang-shaders](https://github.com/libretro/slang-shaders): CRT-Royale, crt-guest-advanced, crt-geom, crt-easymode, ScaleFX, Blargg NTSC | shaders, shipped as source | GPL 2 or later, MIT and others; stated in each file |
 | HQx and xBRZ shaders | shaders, shipped as source | LGPL 2.1; GPL 3 |
 | Companion Launcher | the launcher's shared code | MIT |
+
+**Archipelago** is not in the download. The world file `archipelago/bof2.apworld` is ours; the multiworld itself is made by
+the [Archipelago](https://github.com/ArchipelagoMW/Archipelago) team.
 
 **Translations** are not in the download; the game reads the patch you add. Thank you to their authors: Vegetal Gibber and
 CHRoNo of Vegetal Translations (Spanish), Ryusui and d4s (English), Dindo, denim, Taihen, Saty and Venom Snake (Brazilian

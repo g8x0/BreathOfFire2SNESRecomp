@@ -73,9 +73,11 @@ public sealed partial class GameAdapter : ILanguageGame
             : $" {entry.Name} needs its patch (Language page). Until then the game plays in English.";
     }
 
-    /// <summary>A translation turns achievements off; the game does the same (src/bof2_lang.c).</summary>
+    /// <summary>A translation, the randomizer and Archipelago turn achievements off, as the game does.</summary>
     public string? BlockedReason(ProfileDescriptor profile, IReadOnlyDictionary<string, JsonElement> values) =>
         Translations.Find(Chosen(values)) is { } entry
             ? $"Achievements need the original English game. {entry.Name} turns them off while you play in it. Choose English on the Language page to earn them."
+            : values.TryGetValue("ap.enabled", out var ap) && ap.GetString() == "on" ? "Achievements are off in an Archipelago game. Turn Archipelago off on its page to earn them."
+            : values.TryGetValue("rando.enabled", out var rando) && rando.GetString() == "on" ? "Achievements are off with the randomizer. Turn it off on its page to earn them."
             : null;
 }

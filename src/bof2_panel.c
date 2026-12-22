@@ -1,5 +1,6 @@
 /* See bof2_panel.h. */
 #include "bof2_panel.h"
+#include "bof2_motion.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -178,7 +179,9 @@ void Bof2PanelsDraw(void)
     s_width = 256 + 2 * s_left;
     const int dim = Bof2FlashDim();
     for (int y = 0; y < 224; y++) s_gain[y] = (uint8)(g_bof2_line[y].bright * dim * 255 / 225);
+    Bof2MotionBeforePanels();
     if (Bof2EnemyHpWanted()) Bof2EnemyHpDraw();
     if (Bof2MenuInfoWanted()) Bof2MenuInfoDraw();
     if (Bof2GbaUiWanted()) Bof2GbaUiDraw();
+    Bof2MotionAfterPanels();
 }

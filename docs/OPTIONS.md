@@ -21,6 +21,11 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 | `ConfirmButton` | 0 right button (Nintendo), 1 bottom button (Xbox) | 0 |
 | `ReduceFlashing` | 0, 1 | 0 |
 | `WaveEffects` | 0 hold still, 1 on | 1 |
+| `FieldGuide`, `GuideKey`, `GuideMonsters`, `GuideSpoilers`, `MissableNotices`, `GuideWindow` | docs/FIELD_GUIDE.md | 0 |
+| `Stats`, `Timer`, `TimerStart`, `TimerSplits`, `TimerCorner` | docs/STATS.md | 0 |
+| `Mouse`, `MousePointer` | docs/MOUSE.md | 0 |
+| `SmoothMotion` | docs/SMOOTH_MOTION.md | 0 |
+| `PalettePack` | docs/PALETTE_PACKS.md | off |
 | `EnemyHp` | 0 off, 1 bars, 2 bars and numbers | 0 |
 | `ShopCompare`, `ShopOwned`, `ClearNotes`, `SortBag` | 0, 1 | 0 |
 | `Portraits` | 0 SNES, 1 GBA (docs/GBA.md) | 0 |
@@ -93,6 +98,11 @@ windows are left alone. Seen in the heat haze of map `2A` and in some spells.
 
 Music packs and fast-forward sound: [MUSIC.md](MUSIC.md). Jukebox: [JUKEBOX.md](JUKEBOX.md). Text read aloud and
 captions: [READ_ALOUD.md](READ_ALOUD.md). Their keys are in `[Sound]`.
+
+## Randomizer and Archipelago
+
+Two pages of their own, in the launcher and under GAME in the Esc menu, kept in `randomizer.ini` and `archipelago.ini`:
+[RANDOMIZER.md](RANDOMIZER.md), [ARCHIPELAGO.md](ARCHIPELAGO.md). Both take effect at the next start.
 
 ## Checks
 

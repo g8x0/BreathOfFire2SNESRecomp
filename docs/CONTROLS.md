@@ -31,6 +31,7 @@ Every key and button can be changed in the Breath of Fire II Companion. You neve
 | F | Show the frame rate |
 | Ctrl+R | Reset |
 | E | Change party while you walk, when "Change party" is on (Definitive page) |
+| M | Field Guide, when it is on (docs/FIELD_GUIDE.md) |
 
 ## Controller
 
@@ -43,6 +44,7 @@ set **Confirm button** to "A (Xbox layout)" in the Companion or on the Gameplay 
 | Select+L | In-game settings |
 | Select+R | Save-state list |
 | Select+R3 | Rewind (R3 is the right stick, pressed) |
+| R3 alone | Field Guide, when it is on |
 
 L3 (the left stick, pressed) changes the party while you walk, when "Change party" is on. The game never sees this button. You can choose
 another one in the Companion, or have Start do it too.

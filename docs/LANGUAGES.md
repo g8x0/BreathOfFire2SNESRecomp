@@ -46,6 +46,7 @@ does not), show their own opening, which Start skips, and have their own dash: h
 | Read text aloud, captions | no: English only |
 | Run | no: the translation's own dash is there. The row is dimmed and says so |
 | Smooth battles | yes |
+| Randomizer, Archipelago | no: off there, with a message. In a text-only translation (Spanish) they are allowed |
 | Enemy HP, shop and menu information, sorted bag, GBA portraits and battle screen | no: they read the original game's memory and tables |
 | Options newer than this table | off and dimmed until they are checked there |
 

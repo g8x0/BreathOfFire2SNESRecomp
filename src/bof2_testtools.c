@@ -8,6 +8,7 @@
  *              guard, an endless loop for random battles on maps that have none (towns).
  *   Rewind     Lua's game.command("rewind", "20") goes 20 snapshots back, as the player's filmstrip does.
  *   Option     game.command("option", "Run=1") sets one of our options (docs/OPTIONS.md) for the session.
+ *   Stats      game.command("stat", "won") or "all.won"; game.command("timer") tells "state frames splits practice".
  *   Picture    game.command("shot", "<file.bmp>") writes the picture as drawn, side areas included;
  *              game.command("hud", "<file.bmp>") the same at twice the size with captions and other HUD parts.
  *              game.command("dump", "<file>") writes what it was drawn from (tools/widescreen/check.py).
@@ -23,9 +24,14 @@
 #include "bof2_gba.h"
 #include "bof2_panel.h"
 #include "bof2_party.h"
-#include "bof2_stats.h"
+#include "bof2_fieldguide.h"
+#include "bof2_lifetime.h"
 #include "desktop/config.h"
 #include "bof2_widescreen.h"
+#include "bof2_mouse.h"
+#include "bof2_palette.h"
+#include "bof2_stats.h"
+#include "bof2_timer.h"
 
 #if !BOF2_TEST_TOOLS
 
@@ -139,6 +145,10 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         snes_rewind_commit();
         return 1;
     }
+    if (!strcmp(name, "guide")) {   /* the Field Guide's record: Bof2GuideTest */
+        Bof2GuideTest(args, result, cap);
+        return 1;
+    }
     if (!strcmp(name, "option")) {   /* "Run=1" sets an option for this session, "Run" tells its value */
         const int v = Bof2OptionsTest(args);
         snprintf(result, cap, "%d", v);
@@ -157,6 +167,11 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         snprintf(result, cap, "%d %d %d %d", cmd[0], cmd[1], cmd[2], cmd[3]);
         return 1;
     }
+    if (!strcmp(name, "stat")) { snprintf(result, cap, "%d", Bof2StatsTest(args)); return 1; }   /* "won", "all.won" */
+    if (!strcmp(name, "mouse")) return Bof2MouseTest(args, result, cap);   /* "" tells the lit box: x y w h in cells */
+    if (!strcmp(name, "palette")) { snprintf(result, cap, "%d", Bof2PaletteTest(args)); return 1; }
+    if (!strcmp(name, "lifetime")) { Bof2StatsPanelShow(); return 1; }   /* the page; SNESRECOMP_PANEL_SCRIPT drives it */
+    if (!strcmp(name, "timer")) { Bof2TimerTest(result, cap); return 1; }
     if (!strcmp(name, "wide")) { Bof2WideReport(result, cap); return 1; }
     if (!strcmp(name, "shopstats")) {   /* "2 94": the shop notes' numbers for the third record, now and with item $94 */
         unsigned item = 0; int member = 0;

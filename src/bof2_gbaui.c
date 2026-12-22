@@ -511,3 +511,29 @@ void Bof2GbaUiDraw(void)
         if (plain) s_seen = "message", Band(21, 2, 3, 28); else List(1, 30);
     }
 }
+
+/* For the mouse: the cell of the SNES game's own box that this look draws at a place of the picture, or -1, -1 where it
+ * draws none of it. 0: the place needs no translation; 2: a list or the commands lie over the battle. */
+int Bof2GbaUiPoint(int px, int py, int *x, int *y)
+{
+    if (!Bof2GbaUiWanted() || !strcmp(s_seen, "none") || !strcmp(s_seen, "no box")) return 0;
+    *x = *y = -1;
+    if (!strcmp(s_seen, "commands") || !strcmp(s_seen, "form") || !strcmp(s_seen, "defend")) {
+        const int dx = px - CMD_X, dy = py - CMD_Y, k = dy < 16 ? 0 : (dy - 14) / 12;
+        if (dy < 0 || dy >= 72) return 1;
+        if (s_seen[0] == 'f' && dx >= -32 && dx < 16 && dy < 24) { *x = 13; *y = 20; return 1; }
+        if (s_seen[0] == 'd' && dx >= 64 && dx < 112 && dy < 24) { *x = 23; *y = 20; return 1; }
+        if (dx < 0 || dx >= 80) return 1;
+        *x = dx < 20 ? 16 : dx < 60 ? 18 : 23;
+        *y = 20 + 2 * (k > 3 ? 3 : k);
+    } else if (py >= PANEL_Y - 8 && !strcmp(s_seen, "party")) {
+        const int m = (px - PANEL_X) / PANEL_STEP;
+        if (px >= PANEL_X && m < 4 && There(m)) { *x = 3; *y = 20 + 2 * m; }
+    } else if (!strcmp(s_seen, "targets")) {
+        if (py >= BAND_Y && py < BAND_Y + BAND_H) { *x = px >> 3; *y = py < BAND_Y + 18 ? 20 : 24; }
+    } else if (!strcmp(s_seen, "list")) {
+        if (py >= 60 && py < 60 + 48) { *x = px >> 3; *y = 20 + 2 * ((py - 60) / 12); }
+        return 2;
+    }
+    return 1;
+}

@@ -18,14 +18,14 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 /// validation, a fresh config.ini and the tests all go through the table.
 ///
 /// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen ([Widescreen] Enabled
-/// decides) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1 and Action3, SaveStateMenuPad
+/// decides), Mode7Enabled, Mode7Scale and Mode7Supersample (the game never shows Mode 7) and NewRenderer (set again every frame), [Rewind] Interval (kept as it is), [Controller] Action1Key (the guide has its own key row) and Action3, SaveStateMenuPad
 /// and LauncherGesture, [KeyMap] OpenLauncher, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
 public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
-    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad", LanguageId = "language";
+    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad", LanguageId = "language", PalettePackId = "video.palette_pack";
     public const string GbaPage = "GBA version", GbaRomId = "gba.rom", PatchId = "gba.patch", PortraitsId = "gba.portraits", BattleUiId = "gba.battle";
 
     /// <summary>One key of config.ini and its row.</summary>
@@ -104,6 +104,22 @@ public static partial class NativeConfig
         Bool("fixes.enemy_magic", "Gameplay", "Enemies mind their HP and AP", "Gameplay", "FixEnemyMagic", false,
             "Guardian cures himself when he is badly hurt, the old man helps every Guardeye, and some enemies drain AP or stop casting when theirs runs low. In the original these checks never work. On makes some fights harder."),
 
+        // ---- Stats and timer (src/bof2_lifetime.c, bof2_timer.c; docs/STATS.md)
+        Bool("stats.enabled", "Stats and timer", "Lifetime stats", "Gameplay", "Stats", false,
+            "Counts battles, enemies, the biggest hit, knock-outs, fish, steps, zenny and play time, for each save and for everything you have played. See them with Show stats in the in-game settings. Your saves are not touched.") with { NumberOnly = true },
+        Choice("timer.mode", "Stats and timer", "Speedrun timer", "Gameplay", "Timer", "0",
+            "Real time is the clock on the wall. Game time counts the game's own frames and stops while the settings are open. Times and splits are kept in the speedrun folder.",
+            ("0", "Off"), ("1", "Real time"), ("2", "Game time"), ("3", "Both")),
+        Choice("timer.start", "Stats and timer", "Timer starts with", "Gameplay", "TimerStart", "0",
+            "What starts a run: a new game, or any save file you choose.",
+            ("0", "A new game"), ("1", "Any save file")),
+        Choice("timer.splits", "Stats and timer", "Splits", "Gameplay", "TimerSplits", "0",
+            "All bosses, in any order, ending with the last battle. Your own list is splits.json in the speedrun folder; start from splits.example.json there.",
+            ("0", "All bosses"), ("1", "My own list")),
+        Choice("timer.corner", "Stats and timer", "Timer on screen", "Gameplay", "TimerCorner", "0",
+            "The corner it is shown in. Hidden, it still counts.",
+            ("0", "Top right"), ("1", "Top left"), ("2", "Bottom right"), ("3", "Bottom left"), ("4", "Hidden")),
+
         // ---- Battles and menus (docs/BATTLES_AND_MENUS.md)
         Choice("extra.enemy_hp", "Battles and menus", "Enemy HP", "Gameplay", "EnemyHp", "0",
             "In battle, shows a gauge under each enemy you can see. Bars and numbers also shows how many HP it has left.",
@@ -131,6 +147,24 @@ public static partial class NativeConfig
         Choice("gba.colors", GbaPage, "GBA colours", "Gameplay", "GbaColors", "1",
             "The pictures were made for the dark GBA screen and look glaring on yours. Corrected softens them. The patch keeps its own colours.",
             ("1", "Corrected"), ("0", "As on the GBA")),
+        // ---- Field Guide (src/bof2_options.c, src/bof2_fieldguide.c; docs/FIELD_GUIDE.md)
+        Bool("guide.enabled", "Field Guide", "Keep the Field Guide", "Gameplay", "FieldGuide", false,
+            "Records where you have been and what you have fought, from now on, and keeps it with each save: maps with their chests, the world map, monsters, shamans, your town and your own notes. Nothing in the game changes."),
+        Choice("guide.key", "Field Guide", "Key", "Gameplay", "GuideKey", "0",
+            "Opens the Field Guide while you walk. The game waits meanwhile. The same key, Esc or B closes it.",
+            ("0", "M"), ("1", "N"), ("2", "G"), ("3", "J"), ("4", "K"), ("5", "None")),
+        Choice("guide.pad", "Field Guide", "Controller button", "Controller", "Action1Pad", "9",
+            "Opens the Field Guide while you walk. L3 and R3 are the stick clicks. With Select held, R3 still opens rewind.",
+            ("9", "R3"), ("8", "L3"), ("17", "First right paddle"), ("18", "First left paddle"), ("19", "Second right paddle"), ("20", "Second left paddle"), ("0", "None")) with { Open = true },
+        Choice("guide.monsters", "Field Guide", "Monster details", "Gameplay", "GuideMonsters", "0",
+            "When the guide tells a monster's strength, weak spots and drops.",
+            ("0", "Once beaten"), ("1", "Once met")),
+        Bool("guide.spoilers", "Field Guide", "Spoilers", "Gameplay", "GuideSpoilers", false,
+            "Also shows what you have not found: chests, hidden items, and who can live in your town and what they do."),
+        Bool("guide.missable", "Field Guide", "Missable notices", "Gameplay", "MissableNotices", false,
+            "A short line when someone here could move to your town. Each house takes one person for good. Works without the Field Guide too."),
+        Bool("guide.window", "Field Guide", "Map window", "Gameplay", "GuideWindow", false,
+            "The guide's map in a second window beside the game. Tab in it turns the page. Needs the Field Guide."),
 
         // ---- Definitive: rules and balance from the Definitive Edition, each its own switch (docs/DEFINITIVE.md)
         Choice("de.party", "Definitive", "Change party", "Gameplay", "PartyChange", "0",
@@ -216,14 +250,14 @@ public static partial class NativeConfig
             "Fills the space beside the picture with a blurred copy of it instead of black."),
         Bool("video.sprites", "Display", "Remove sprite flicker", "Graphics", "NoSpriteLimits", true,
             "The console could draw only so many sprites on a line, so crowded scenes flickered. On draws them all.") with { Absent = OptionValue.From(false) },
-        Bool("video.mode7", "Display", "HD Mode 7", "Graphics", "Mode7Enabled", true,
-            "Draws turning and tilted backgrounds, such as the ground seen from the air, in finer detail."),
-        Choice("video.mode7_scale", "Display", "HD Mode 7 detail", "Graphics", "Mode7Scale", "8",
-            "How much finer than the SNES picture. Higher needs a faster graphics card.",
-            ("2", "2x"), ("3", "3x"), ("4", "4x"), ("6", "6x"), ("8", "8x"), ("12", "12x"), ("16", "16x")) with { Open = true },
-        Choice("video.mode7_smooth", "Display", "HD Mode 7 edge smoothing", "Graphics", "Mode7Supersample", "1",
-            "Averages several samples per pixel, which calms shimmering in the distance. Higher needs a faster graphics card.",
-            ("1", "Off"), ("2", "4 samples"), ("3", "9 samples"), ("4", "16 samples")),
+
+        // ---- Smooth motion (src/bof2_motion.c, docs/SMOOTH_MOTION.md)
+        Bool("video.motion", "Display", "Smooth motion", "Gameplay", "SmoothMotion", false,
+            "For screens faster than 60 Hz (75, 120, 144, 240 Hz or variable refresh). Draws pictures between the game's frames in which everything has moved part of the way, so walking glides. Nothing is blended. It adds one frame of input lag; set Run-ahead frames to 1 to take it away. Not used together with a shader.") with { NumberOnly = true },
+        // ---- Palette packs (src/bof2_palette.c, docs/PALETTE_PACKS.md); the packs folder fills the list
+        Choice(PalettePackId, "Display", "Palette pack", "Gameplay", "PalettePack", PalettePacks.Off,
+            "Other colours for characters and enemies, made by people. Only the picture changes; the game, its saves and achievements do not. None comes with the game: add one below.",
+            (PalettePacks.Off, "Off")) with { Open = true },
 
         // ---- Filters
         Bool("video.smooth", "Filters", "Smooth the picture", "Graphics", "LinearFiltering", false,
@@ -232,7 +266,7 @@ public static partial class NativeConfig
         Bool("video.shader_warmup", "Filters", "Prepare the shader before the game shows", "Graphics", "ShaderWarmup", true,
             "Avoids a stutter in the first seconds when a shader is on."),
         Bool("video.blend", "Filters", "Blend frames", "Graphics", "FrameBlend", false,
-            "Mixes each frame with the one before, so flickering effects look see-through as they did on a TV. Turns HD Mode 7 off while it is on."),
+            "Mixes each frame with the one before, so flickering effects look see-through as they did on a TV."),
         Choice("video.color_filter", "Filters", "Colour filter", "Graphics", "ColorFilter", "none",
             "Shifts colours that are hard to tell apart with a colour vision deficiency. The simulations show what others see.",
             ("none", "None"), ("protanopia", "Protanopia (red)"), ("deuteranopia", "Deuteranopia (green)"), ("tritanopia", "Tritanopia (blue)"),
@@ -242,7 +276,7 @@ public static partial class NativeConfig
 
         // ---- Performance
         Choice("video.renderer", "Performance", "Renderer", "Graphics", "Renderer", "auto",
-            "Which graphics system draws the picture. Automatic suits most computers. Shaders and HD Mode 7 need Automatic or OpenGL.",
+            "Which graphics system draws the picture. Automatic suits most computers. Shaders need Automatic or OpenGL.",
             ("auto", "Automatic"), ("opengl", "OpenGL"), ("direct3d11", "Direct3D 11"), ("direct3d12", "Direct3D 12"), ("vulkan", "Vulkan"), ("direct3d", "Direct3D 9"), ("software", "Software (no graphics card)")) with { Open = true, Spelling = Lower },
         Choice("video.vsync", "Performance", "Vertical sync", "Graphics", "VSync", "1",
             "Stops tearing. Adaptive lets a late frame tear rather than stutter, where the graphics driver supports it.",
@@ -322,6 +356,13 @@ public static partial class NativeConfig
         Choice("input.settings_gesture", "Input", "Open the in-game settings from the controller", "Controller", "SettingsGesture", "Select+L",
             "Buttons held together to open the settings menu while you play. L3 and R3 are the stick clicks.",
             ("Select+L", "Select + L"), ("Select+L3", "Select + L3"), ("L3+R3", "L3 + R3"), ("none", "None")) with { Open = true },
+
+        // ---- Mouse (src/bof2_mouse.c, docs/MOUSE.md)
+        Bool("mouse.enabled", "Input", "Mouse in the game's menus", "Gameplay", "Mouse", false,
+            "Point at a menu row, an item, an enemy or a letter and the game's own cursor goes there. Left click chooses, right click goes back, the wheel scrolls. In dialogue, a click turns the page.") with { NumberOnly = true },
+        Choice("mouse.pointer", "Input", "Show the mouse pointer", "Gameplay", "MousePointer", "0",
+            "Automatic shows it while you move the mouse and for three seconds after. Only counts with the mouse switched on.",
+            ("0", "Automatic"), ("1", "Always"), ("2", "Never")),
 
         // ---- Hotkeys
         Hotkey("key.settings", "In-game settings", "SettingsMenu", "Escape", "Opens the settings menu over the game."),
@@ -414,12 +455,15 @@ public static partial class NativeConfig
             if (option.Id == PadId && controllers is not null)
                 option = option with { Choices = option.Choices!.Concat(controllers.Where(c => PadGuid().IsMatch(c.Guid)).DistinctBy(c => c.Guid.ToLowerInvariant())
                     .Select(c => new ChoiceItem(c.Guid.ToLowerInvariant(), c.Name))).ToArray() };
+            if (option.Id == PalettePackId)   // a list that grows when a pack is added (GameAdapter.Palettes.cs)
+                option = option with { Choices = option.Choices!.Concat(PalettePacks.Installed(gameFolder).Select(PalettePacks.Choice)).ToList() };
             // A value the file has and the list has not.
             if (field.Open && option.Kind == OptionKind.Choice && document?.Get(field.Section, field.Key) is { } raw && Normalize(field, StripComment(raw)) is { Length: > 0 } text
                 && Accepts(option.Id, text) && !option.Choices!.Any(c => c.Value.Equals(text, StringComparison.OrdinalIgnoreCase)))
-                option = option with { Choices = option.Choices!.Append(new ChoiceItem(text, option.Id == PadId ? "The one saved before (not connected)" : text + " (set in the file)")).ToArray() };
+                option = option with { Choices = option.Choices!.Append(new ChoiceItem(text, option.Id == PadId ? "The one saved before (not connected)" : text + " (set in the file)")).ToList() };
             return option;
         }).ToList();
+        rows.InsertRange(rows.FindIndex(o => o.Section == "Language"), SideOptions);
         // Keyboard before Hotkeys, save states after them.
         rows.InsertRange(rows.FindIndex(o => o.Section == "Hotkeys"), PadKeyOptions.Append(PartyKey));
         rows.InsertRange(rows.FindLastIndex(o => o.Section == "Hotkeys") + 1, LoadSlots.Concat(SaveSlots));
@@ -433,7 +477,6 @@ public static partial class NativeConfig
         return id switch
         {
             "game.turbo_speed" => number is >= 2 and <= 16,
-            "video.mode7_scale" => number is >= 1 and <= 64,
             "audio.rate" => number is >= 11025 and <= 48000,
             "audio.buffer" => number is >= 64 and <= 32768 && (number & (number - 1)) == 0,
             PadId => PadGuid().IsMatch(text),
@@ -483,7 +526,7 @@ public static partial class NativeConfig
         for (var i = 0; i < PadKeys.Length; i++)
             values[PadKeyOptions[i].Id] = pad?.Get("player1", PadKeys[i].Key) is { } raw && KeyNames.Normalize(StripComment(raw), false) is { } key
                 ? OptionValue.From(key) : PadKeyOptions[i].DefaultValue.Clone();
-        return (values, configRevision + "+" + padRevision);
+        return (values, configRevision + "+" + padRevision + ReadSideFiles(gameFolder, values));
     }
 
     private static void ReadSlots(IniDocument? document, string key, OptionDefinition[] slots, Dictionary<string, JsonElement> values)
@@ -542,6 +585,7 @@ public static partial class NativeConfig
                 if (bytes is null || Changed(PadKeyOptions[i].Id)) document.Set("player1", PadKeys[i].Key, after[PadKeyOptions[i].Id].GetString()!);
             edits.Add(new(store.FilePath, bytes, revision, document.ToBytes()));
         }
+        edits.AddRange(PlanSideFiles(gameFolder, Changed, after));
         return edits;
     }
 

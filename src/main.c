@@ -30,14 +30,17 @@
 
 #include "host_main.h"
 #include "game_rtl.h"
+#include "bof2_ap.h"
 #include "bof2_lang.h"
 #include "bof2_options.h"
+#include "bof2_rando.h"
 #include "bof2_notes.h"
 #include "bof2_gba.h"
 #include "bof2_party.h"
+#include "bof2_fieldguide.h"
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
-#include "bof2_stats.h"
+#include "bof2_lifetime.h"
 #include "bof2_jukebox.h"
 #include "bof2_sound.h"
 #include "bof2_music.h"
@@ -45,6 +48,11 @@
 #include "bof2_tts.h"
 #include "bof2_system.h"
 #include "bof2_widescreen.h"
+#include "bof2_mouse.h"
+#include "bof2_motion.h"
+#include "bof2_palette.h"
+#include "bof2_stats.h"
+#include "bof2_timer.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -69,12 +77,17 @@ static int Bof2PrepareRom(uint8_t **rom, size_t *size, const char *path)
 
 static void Bof2OnMachineReady(void)
 {
+    Bof2GuideOnMachineReady();
     Bof2LangOnMachineReady();     /* first: which game this is, and its save folder */
     Bof2OptionsOnMachineReady();
     Bof2NotesStart();
     Bof2GbaStart();
-    Bof2RomEditStart();           /* the data edits of the options above */
+    Bof2ApOnMachineReady();       /* first of the two: with it on, the randomizer stands back */
+    Bof2RandoOnMachineReady();    /* after the options' own data edits: the tables it shuffles are its own */
+    Bof2RomEditStart();           /* the data edits of all of the above */
     Bof2WideOnMachineReady();
+    Bof2StatsOnMachineReady();
+    Bof2PaletteOnMachineReady();
     Bof2TestToolsOnMachineReady();
     Bof2SoundOnMachineReady();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
@@ -84,7 +97,10 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
 {
     (void)stats;
     Bof2OptionsAfterFrame();
+    Bof2StatsAfterFrame();
+    Bof2TimerAfterFrame();
     Bof2BagAfterFrame();
+    Bof2GuideAfterFrame();
     Bof2SystemAfterFrame();
     Bof2MusicAfterFrame();
     Bof2FfAudioAfterFrame();
@@ -96,36 +112,59 @@ static void Bof2BeforeRunFrame(void)
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
     Bof2DefinitiveBeforeFrame();
     Bof2StatsBeforeFrame();
+    Bof2ApBeforeFrame();
     Bof2MusicBeforeFrame();
 }
 
-/* Title actions: buttons of the port, never fed to the game. 1 is free, 2 changes the party. */
-static const char *const kTitleActions[] = { "(free)", "Change party" };
+/* Host actions the player can bind to any key or button; never seen by the game. */
+static const char *const kTitleActions[] = { "Field guide", "Change party" };
 
 static uint32_t Bof2TitleInputs(uint32_t human)
 {
     Bof2PartyInputs(human);
-    return 0;
+    const uint32_t extra = Bof2GuideTitleInputs(human);
+    return extra | Bof2MouseInputs(human);
 }
 
 static void Bof2AfterConfig(void)
 {
     Bof2WideAfterConfig();
     Bof2PartyAfterConfig();
+    Bof2GuideAfterConfig();
 }
 
 static void Bof2OnStateLoaded(int source)
 {
     Bof2SystemOnStateLoaded(source);
+    Bof2ApOnStateLoaded();
     Bof2MusicOnStateLoaded();
+    Bof2StatsOnStateLoaded();
     Bof2BagOnStateLoaded();
+    Bof2GuideOnStateLoaded();
 }
 
 static void Bof2OnShutdown(void)
 {
+    Bof2ApOnShutdown();
     Bof2TtsOnShutdown();
     Bof2FfAudioOnShutdown();
+    Bof2StatsOnShutdown();
+    Bof2TimerOnShutdown();
 }
+
+static void PrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *frame_h)
+{
+    Bof2WidePrepareFrame(drawable_w, drawable_h, frame_w, frame_h);
+    Bof2GuideFrameWidth(*frame_w);
+}
+
+/* The Field Guide first: its key opens it. */
+static int HandleEvent(const SDL_Event *event)
+{
+    return Bof2GuideHandleEvent(event) || Bof2MouseEvent(event);
+}
+
+static void Bof2OnReset(void) { Bof2StatsOnReset(); }
 
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Breath of Fire II",
@@ -147,8 +186,18 @@ static const SnesDesktopHostGame kGameHost = {
     .before_run_frame    = Bof2BeforeRunFrame,
     .after_run_frame     = Bof2AfterRunFrame,
     .on_state_loaded     = Bof2OnStateLoaded,
+    .on_reset            = Bof2OnReset,
     .on_shutdown         = Bof2OnShutdown,
+    .handle_event        = HandleEvent,
     .turbo_changed       = Bof2FfAudioTurboChanged,
+    /* Smooth motion (src/bof2_motion.c). */
+    .presentation_hz     = Bof2MotionPresentationHz,
+    .presentation_vsync  = Bof2MotionPresentationVsync,
+    .motion_record       = Bof2MotionRecord,
+    .motion_game_bytes   = BOF2_MOTION_GAME_BYTES,
+    .motion_capture      = Bof2MotionCapture,
+    .present_scale       = Bof2MotionPresentScale,
+    .draw_frame_scaled   = Bof2MotionDrawFrameScaled,
     /* [Rewind] in config.ini counts only with this; its rows are in src/bof2_system.c and the launcher. */
     .rewind_settings     = 1,
     /* The in-game settings (Esc, or Select+L on a pad) and the host's own rows in it. */
@@ -166,7 +215,9 @@ static const SnesDesktopHostGame kGameHost = {
     .input_action_count  = 2,
     .native_widescreen   = 1,
     .widescreen_mod      = Bof2WideMod,
-    .prepare_frame       = Bof2WidePrepareFrame,
+    .prepare_frame       = PrepareFrame,
+    /* The Field Guide (src/bof2_fieldguide.c). */
+    .secondary_view      = Bof2GuideSecondaryView,
 };
 
 #ifndef __ANDROID__

@@ -17,6 +17,7 @@ NEEDED = [
     GAME, "SDL3.dll", "librashader.dll", "config.default.ini", "recomplauncher.json",
     COMPANION + ".exe", COMPANION + ".dll", COMPANION + ".runtimeconfig.json", COMPANION + ".deps.json",
     "README.md", "docs/images/logo.png", "CHANGELOG.md", "LICENSE", "THIRD-PARTY.md", "docs/CONTROLS.md", "docs/RETROACHIEVEMENTS.md", "docs/COMPANION.md",
+    "docs/RANDOMIZER.md", "docs/ARCHIPELAGO.md", "archipelago/bof2.apworld", "licenses/curl-LICENSE.txt", "licenses/yyjson-LICENSE.txt",
     "licenses/snesrecomp-LICENSE.md", "licenses/snesrecomp-THIRD_PARTY_ATTRIBUTION.md", "licenses/rcheevos-LICENSE.txt",
     "licenses/SDL3-LICENSE.txt", "licenses/zlib-LICENSE.txt", "licenses/llvm-mingw-LICENSE.txt",
     "licenses/CompanionLauncher-LICENSE.txt", "assets/shaders/_licenses/librashader-MPL-2.0.md",
@@ -28,7 +29,7 @@ FORBIDDEN_NAMES = re.compile(
 FORBIDDEN_DIRS = {"saves", "logs", "music", "diagnostics", "gen", "playtest", "research", "i18n", "recomp-ui", ".git"}
 FORBIDDEN_TOP = {"src", "tools", "recomp", "scripts", "third_party"}      # crt-royale has a src folder of its own
 # Of a player build: neither the Lua bridge nor the test tools may be in it.
-TEST_ONLY = [b"SNESRECOMP_LUA_PORT", b"BOF2_HASH_LOG", b"BOF2_SIGNIN_TYPE", b"BOF2_RA_HOST"]
+TEST_ONLY = [b"SNESRECOMP_LUA_PORT", b"BOF2_HASH_LOG", b"BOF2_SIGNIN_TYPE", b"BOF2_RA_HOST", b"BOF2_RANDO", b"BOF2_AP"]
 ROM_SIZE = 3145728
 
 
