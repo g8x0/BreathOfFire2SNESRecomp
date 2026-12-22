@@ -26,6 +26,7 @@ public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
     public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad", LanguageId = "language";
+    public const string GbaPage = "GBA version", GbaRomId = "gba.rom", PatchId = "gba.patch", PortraitsId = "gba.portraits", BattleUiId = "gba.battle";
 
     /// <summary>One key of config.ini and its row.</summary>
     private sealed record Field(string Section, string Key, OptionDefinition Option)
@@ -99,6 +100,34 @@ public static partial class NativeConfig
             "Babaruku should choose his spells by how much HP he has left. In the original he looks at the HP of your first fighter instead. He also misjudges when to drain AP, and his own Shield spell weakens him."),
         Bool("fixes.enemy_magic", "Gameplay", "Enemies mind their HP and AP", "Gameplay", "FixEnemyMagic", false,
             "Guardian cures himself when he is badly hurt, the old man helps every Guardeye, and some enemies drain AP or stop casting when theirs runs low. In the original these checks never work. On makes some fights harder."),
+
+        // ---- Battles and menus (docs/BATTLES_AND_MENUS.md)
+        Choice("extra.enemy_hp", "Battles and menus", "Enemy HP", "Gameplay", "EnemyHp", "0",
+            "In battle, shows a gauge under each enemy you can see. Bars and numbers also shows how many HP it has left.",
+            ("0", "Off"), ("1", "Bars"), ("2", "Bars and numbers")),
+        Bool("extra.shop_compare", "Battles and menus", "Compare gear in shops", "Gameplay", "ShopCompare", false,
+            "When you buy gear, each portrait shows how it would change attack or defense, and V how it would change vigor. E means that member wears it now. In widescreen, a list beside the picture shows everyone who has joined."),
+        Bool("extra.shop_owned", "Battles and menus", "Show what you own in shops", "Gameplay", "ShopOwned", false,
+            "When you buy, shows how many you have in the bag and in storage, and how many are worn."),
+        Bool("extra.notes", "Battles and menus", "Clearer descriptions", "Gameplay", "ClearNotes", false,
+            "Attack spells tell their element, power and target. Accessories and gear with a hidden bonus tell what it is."),
+        Bool("extra.sort_bag", "Battles and menus", "Keep the bag in order", "Gameplay", "SortBag", false,
+            "Sorts the bag and joins stacks each time you open the menu, a shop or a battle, as Clean in the item menu does. Undoes an order you made by hand."),
+
+        // ---- GBA version
+        new("Gameplay", "GbaRom", OptionDefinition.FilePath(GbaRomId, GbaPage, "Your GBA ROM", "", PathPicker.File("GBA ROMs", "gba"),
+            "Your own Breath of Fire II (USA) GBA ROM. Never copied or changed.")),
+        new("Gameplay", "PortraitPatch", OptionDefinition.FilePath(PatchId, GbaPage, "Portrait patch", "", PathPicker.File("Portrait patch", "ips", "zip"),
+            "Without the ROM: GBA Portraits 1.2 by GoodLuckTrying, .ips or zip.")),
+        Choice(PortraitsId, GbaPage, "Portraits", "Gameplay", "Portraits", "0",
+            "GBA shows the faces of the Game Boy Advance version in the menus and shops. Needs one of the two files above.",
+            ("0", "SNES"), ("1", "GBA")),
+        Choice(BattleUiId, GbaPage, "Battle screen", "Gameplay", "BattleUi", "0",
+            "GBA draws battles with the panels, windows and letters of the Game Boy Advance version. Only the picture changes. Needs your GBA ROM.",
+            ("0", "SNES"), ("1", "GBA")),
+        Choice("gba.colors", GbaPage, "GBA colours", "Gameplay", "GbaColors", "1",
+            "The pictures were made for the dark GBA screen and look glaring on yours. Corrected softens them. The patch keeps its own colours.",
+            ("1", "Corrected"), ("0", "As on the GBA")),
 
         // ---- Language (src/bof2_lang.c, docs/LANGUAGES.md)
         Choice(LanguageId, "Language", "Language", "Language", "Language", Translations.English,

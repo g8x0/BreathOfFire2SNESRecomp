@@ -142,6 +142,8 @@ int Bof2FlashMeasure(void)
     return dim;
 }
 
+int Bof2FlashDim(void) { return g_bof2_opt[OPT_FLASH] ? s_last : 15; }
+
 void Bof2FlashReset(void)
 {
     s_have_ref = 0;

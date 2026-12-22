@@ -32,6 +32,8 @@
 #include "game_rtl.h"
 #include "bof2_lang.h"
 #include "bof2_options.h"
+#include "bof2_notes.h"
+#include "bof2_gba.h"
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
 #include "bof2_jukebox.h"
@@ -67,6 +69,8 @@ static void Bof2OnMachineReady(void)
 {
     Bof2LangOnMachineReady();     /* first: which game this is, and its save folder */
     Bof2OptionsOnMachineReady();
+    Bof2NotesStart();
+    Bof2GbaStart();
     Bof2RomEditStart();           /* the data edits of the options above */
     Bof2WideOnMachineReady();
     Bof2TestToolsOnMachineReady();
@@ -78,6 +82,7 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
 {
     (void)stats;
     Bof2OptionsAfterFrame();
+    Bof2BagAfterFrame();
     Bof2SystemAfterFrame();
     Bof2MusicAfterFrame();
     Bof2FfAudioAfterFrame();
@@ -94,6 +99,7 @@ static void Bof2OnStateLoaded(int source)
 {
     Bof2SystemOnStateLoaded(source);
     Bof2MusicOnStateLoaded();
+    Bof2BagOnStateLoaded();
 }
 
 static void Bof2OnShutdown(void)

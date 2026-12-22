@@ -162,6 +162,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         using var gate = new FileStream(Path.Combine(ProfileDirectory(profile), "game-files.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var current = ReadSettings(profile);
         if (current.Revision != expectedRevision) throw new SettingsConflictException();
+        if (GbaProblem(current.Values, values) is { } gba) throw new SettingsValidationException(new[] { gba });
 
         // The launcher's own file: its two keys, plus anything else a newer launcher saved there.
         var stored = base.ReadSettings(profile);
@@ -264,7 +265,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     public string MusicDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), "music");
     public string TrackFileName(int number) => $"bof2_msu-{number}.pcm";
     public IReadOnlyList<KnownMusicPack> KnownPacks => MusicTracks.Packs;
-    public IReadOnlyList<LauncherTool> Tools => new[] { MusicTracks.ByTitleTool(this) };
+    public IReadOnlyList<LauncherTool> Tools => new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() };
 
     // ---------------------------------------------------------------- jukebox (src/bof2_jukebox.c, docs/JUKEBOX.md)
     // The game's own --jukebox stdin mode: `rate`, `play`, PCM on stdout, loop/ended JSON on stderr, exit 2 = refusal.

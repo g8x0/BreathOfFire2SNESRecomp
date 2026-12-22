@@ -101,6 +101,21 @@ try
     // ---- refusals
     Check(Refusal(adapter, (NativeConfig.WindowSizeId, OptionValue.From("big"))).Contains("1280x960") && Refusal(adapter, (NativeConfig.WindowSizeId, OptionValue.From("10x10"))) != "", "a bad window size is refused");
     Check(Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\a#b\x.glslp"))).Contains('#') && Refusal(adapter, (NativeConfig.ShaderId, OptionValue.From(@"C:\x.txt"))).Contains(".glslp"), "a shader the game cannot read is refused");
+    var notGba = Path.Combine(root, "not.gba");
+    File.WriteAllBytes(notGba, new byte[4194304]);
+    Check(Refusal(adapter, (NativeConfig.GbaRomId, OptionValue.From(notGba))).Contains("USA") && Refusal(adapter, (NativeConfig.PatchId, OptionValue.From(notGba))).Contains("GoodLuckTrying"), "wrong GBA files are refused");
+    Check(Refusal(adapter, (NativeConfig.PortraitsId, OptionValue.From("1"))).Contains("first"), "GBA portraits need a file");
+    Check(Refusal(adapter, (NativeConfig.BattleUiId, OptionValue.From("1"))).Contains("GBA ROM"), "the GBA battle screen needs the ROM");
+    // The real files, when the tester has them: BOF2_GBA_ROM and BOF2_GBA_PATCH.
+    if (Environment.GetEnvironmentVariable("BOF2_GBA_ROM") is { } gbaRom && Environment.GetEnvironmentVariable("BOF2_GBA_PATCH") is { } gbaPatch)
+    {
+        Check(GbaFiles.CheckRom(gbaRom).Good && GbaFiles.CheckPatch(gbaPatch).Good && !GbaFiles.CheckPatch(gbaRom).Good, "the GBA ROM and the patch are recognised");
+        Save(adapter, (NativeConfig.GbaRomId, OptionValue.From(gbaRom)), (NativeConfig.PortraitsId, OptionValue.From("1")), (NativeConfig.BattleUiId, OptionValue.From("1")));
+        var saved = File.ReadAllText(Path.Combine(game, "config.ini"));
+        Check(Regex.IsMatch(saved, @"(?m)^GbaRom\s*=\s*" + Regex.Escape(gbaRom) + @"\s*$") && Regex.IsMatch(saved, @"(?m)^Portraits\s*=\s*1\s*$"), "and saved as a path only: " + saved[^200..]);
+        Save(adapter, (NativeConfig.GbaRomId, OptionValue.From("")), (NativeConfig.PortraitsId, OptionValue.From("0")), (NativeConfig.BattleUiId, OptionValue.From("0")));
+    }
+    else skipped.Add("GBA files (set BOF2_GBA_ROM and BOF2_GBA_PATCH)");
     var stale = adapter.ReadSettings(profile);
     File.AppendAllText(Path.Combine(game, "config.ini"), "# touched\n");
     var staleValues = Copy(stale);
@@ -123,6 +138,7 @@ try
     // ---- every row: changed, written, read back the same
     foreach (var option in freshAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId)))
     {
+        if (option.Id is NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId) continue;   // need the real files; checked above
         if (option.Id == NativeConfig.PadId) continue;   // its list needs a controller; checked below
         if (option.Id == GameAdapter.PatchZipId) continue;   // never saved; checked below
         var value = Other(option, freshAdapter.ReadSettings(profile).Values[option.Id]);
@@ -307,7 +323,7 @@ try
         var values = allAdapter.ReadSettings(profile).Values;
         var key = 0;
         var names = new[] { "F12", "Insert", "Home", "End", "PageUp", "PageDown", "Delete", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
-        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or GameAdapter.PatchZipId or NativeConfig.PadId or NativeConfig.ShaderId or "video.renderer" or NativeConfig.RetroAchievementsId))
+        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or GameAdapter.PatchZipId or NativeConfig.PadId or NativeConfig.ShaderId or NativeConfig.GbaRomId or NativeConfig.PatchId or NativeConfig.PortraitsId or NativeConfig.BattleUiId or "video.renderer" or NativeConfig.RetroAchievementsId))
             .Select(o => (o.Id, o.Kind == OptionKind.Key && o.KeyChords ? OptionValue.From((key / names.Length) switch { 0 => "", 1 => "Ctrl+", _ => "Shift+" } + names[key++ % names.Length])
                 : o.Kind == OptionKind.Key ? values[o.Id] : Other(o, values[o.Id]))).ToArray();
         Save(allAdapter, changes);
@@ -423,7 +439,7 @@ try
     }
     bool Complaint(string log, out string line)
     {
-        line = log.Split('\n').FirstOrDefault(l => Regex.IsMatch(l, "can't parse|unknown key|invalid|duplicate key|unknown button|not a usable", RegexOptions.IgnoreCase))?.Trim() ?? "";
+        line = log.Split('\n').FirstOrDefault(l => Regex.IsMatch(l, "can't parse|unknown key|invalid\\b|duplicate key|unknown button|not a usable", RegexOptions.IgnoreCase))?.Trim() ?? "";
         return line.Length > 0;
     }
 }

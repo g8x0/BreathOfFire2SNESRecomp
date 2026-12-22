@@ -25,6 +25,7 @@
 #include "bof2_options.h"
 #include "bof2_widescreen.h"
 #include "bof2_picture.h"
+#include "bof2_panel.h"
 
 #include "beam_frame_driver.h"
 #include "blur_borders.h"
@@ -883,7 +884,7 @@ static void WindowTint(unsigned line)
  * its sides, from the same registers. */
 static void Observe(const Ppu *ppu, unsigned line, void *context)
 {
-    (void)context;
+    Bof2PanelRecord(ppu, line, context);
     if (line >= 1 && line <= 224) s_ground[line - 1] = (uint8_t)GroundLine(ppu);
     WindowTint(line);
     if (line != kObserveLine) return;
@@ -897,7 +898,9 @@ void Bof2WideDrawPpuFrame(void)
     if (!g_ppu || !g_ppu->extraLeftRight) {
         Hooks(0);
         s_pic.show = kShow_Native; s_pic.left = s_pic.right = 0; s_pic.why = "off";
-        Bof2PictureDraw(NULL, NULL);
+        if (!Bof2PanelsWanted()) { Bof2PictureDraw(NULL, NULL); return; }
+        Bof2PictureDraw(Bof2PanelRecord, NULL);
+        Bof2PanelsDraw();
         return;
     }
     /* Frames run-ahead hides draw nothing and say nothing about the picture. */
@@ -920,6 +923,7 @@ void Bof2WideDrawPpuFrame(void)
     Bof2PictureDraw(Observe, NULL);
     BattleSides();
     BlackBelow();
+    Bof2PanelsDraw();
     s_cull_side = s_pic.show == kShow_Field ? (int)budget : 0;
 }
 

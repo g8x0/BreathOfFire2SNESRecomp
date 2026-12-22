@@ -47,6 +47,10 @@ in the environment sets options for a run, such as the whole route.
 | `text_pages` | a picture of each text page at one speed; `text_pages.py` beside this file compares the speeds |
 | `check_battles` | random battles |
 | `check_rewards` | experience and zenny |
+| `check_enemyhp` | a gauge under every enemy: all 256 random formations and the scripted battles |
+| `check_gba` | GBA portraits; needs `GBA_ROM` and `PORTRAIT_PATCH` set to the tester's own files |
+| `check_gbaui` | the GBA battle screen: every window, a whole fight, the random battles; needs `GBA_ROM` |
+| `check_menuinfo` | shop numbers against the game's own stats, descriptions, sorted bag; needs a late save |
 | `check_sound_off` | reading and captions change nothing in the game |
 | `check_magic` | casts the spells for the two picture options |
 | `check_keep_saves` | loading an old save-state slot keeps the newer statue save; run `check_keep_saves.py` beside this file |

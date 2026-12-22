@@ -4,7 +4,8 @@
 #include "mod_hook.h"
 
 enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_SLOWDOWN, OPT_CRASHES,
-       OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_CONFIRM, OPT_COUNT };
+       OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_CONFIRM,
+       OPT_ENEMY_HP, OPT_COMPARE, OPT_OWNED, OPT_NOTES, OPT_BAG, OPT_PORTRAITS, OPT_GBA_COLORS, OPT_BATTLE_UI, OPT_COUNT };
 
 /* Current values: an index into the option's choices (bof2_options.c). */
 extern uint8 g_bof2_opt[OPT_COUNT];
@@ -12,6 +13,8 @@ extern uint8 g_bof2_opt[OPT_COUNT];
 void Bof2OptionsBeforeConfig(void);     /* before snesrecomp_desktop_main: config.ini's [Gameplay] keys */
 void Bof2OptionsOnMachineReady(void);   /* hooks and menu rows */
 void Bof2OptionsAfterFrame(void);
+void Bof2BagAfterFrame(void);
+void Bof2BagOnStateLoaded(void);
 
 int Bof2OptionsTest(const char *args);  /* test builds: "Run=1" or "Run"; the value, or -1 */
 

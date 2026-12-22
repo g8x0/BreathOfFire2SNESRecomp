@@ -7,6 +7,8 @@
 #include "bof2_lang.h"
 #include "bof2_sound.h"
 #include "bof2_widescreen.h"
+#include "bof2_romedit.h"
+#include "bof2_gba.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,6 +32,9 @@ static const char *const kRun[] = { "OFF", "HOLD B", "ALWAYS" };
 static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X", "4X", "8X", "16X" };
 static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X", "16X" };
 static const char *const kOnOff[] = { "OFF", "ON" };
+static const char *const kEnemyHp[] = { "OFF", "BARS", "BARS + NUMBERS" };
+static const char *const kLook[] = { "SNES", "GBA" };
+static const char *const kColors[] = { "AS ON THE GBA", "CORRECTED" };
 static const char *const kConfirm[] = { "B (NINTENDO)", "A (XBOX)" };
 
 /* Native Pace: a late frame gets the time it needs, uncounted. Only in battle: a shop's Sell list counts on one late
@@ -72,6 +77,24 @@ static const Option kOptions[OPT_COUNT] = {
         "He chooses spells by his own HP, not your first fighter's, and Shield no longer weakens him." },
     [OPT_ENEMY_MAGIC] = { "FixEnemyMagic", "ENEMIES MIND HP AND AP", kOnOff, 2, 0, 2, Bof2FixesApply,
         "Guardian cures himself, and some enemies drain or stop casting when low on AP." },
+    /* page 3: battle and menu extras */
+    [OPT_ENEMY_HP] = { "EnemyHp", "ENEMY HP", kEnemyHp, 3, 0, 3, NULL,
+        "In battle, a gauge under each enemy you can see. BARS + NUMBERS adds the HP it has left." },
+    [OPT_COMPARE] = { "ShopCompare", "COMPARE GEAR IN SHOPS", kOnOff, 2, 0, 3, NULL,
+        "When you buy gear, shows on each portrait what it would change. E: wears it now. V before the number: vigor. "
+        "A wide picture also lists everyone who has joined." },
+    [OPT_OWNED] = { "ShopOwned", "SHOW WHAT YOU OWN IN SHOPS", kOnOff, 2, 0, 3, NULL,
+        "When you buy, shows how many you have in the bag and in storage, and how many are worn." },
+    [OPT_NOTES] = { "ClearNotes", "CLEARER DESCRIPTIONS", kOnOff, 2, 0, 3, Bof2RomEditRequest,
+        "Attack spells tell their element, power and target. Accessories and gear with a hidden bonus tell it." },
+    [OPT_BAG] = { "SortBag", "KEEP THE BAG IN ORDER", kOnOff, 2, 0, 3, NULL,
+        "Does what Items, Clean does, each time you open the menu, a shop or a battle. Undoes an order made by hand." },
+    [OPT_PORTRAITS] = { "Portraits", "PORTRAITS", kLook, 2, 0, 4, Bof2RomEditRequest,
+        "GBA shows the faces of the Game Boy Advance version, read from your own GBA ROM or portrait patch above." },
+    [OPT_GBA_COLORS] = { "GbaColors", "GBA COLORS", kColors, 2, 1, 4, Bof2RomEditRequest,
+        "CORRECTED softens the colors, which were made for the dark GBA screen. A patch keeps its own colors." },
+    [OPT_BATTLE_UI] = { "BattleUi", "BATTLE SCREEN", kLook, 2, 0, 4, NULL,
+        "GBA draws the panels, windows and letters of the Game Boy Advance version in battle. Needs your GBA ROM." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];         /* in effect */
@@ -170,12 +193,14 @@ void Bof2OptionsOnMachineReady(void)
     for (int i = 0; i < OPT_COUNT; i++)
         if (kOptions[i].apply) kOptions[i].apply();
 
-    enum { PAGES = 3 };
-    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES" };
+    enum { PAGES = 5 };
+    static const char *const kPages[PAGES] = { "GAMEPLAY", "COMFORT", "FIXES", "BATTLES AND MENUS", "GBA VERSION" };
     static const char *const kPageHelp[PAGES] = {
         "Text speed, running, confirm button, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still.",
-        "Slowdown, crashes and bugs of the original game." };
+        "Slowdown, crashes and bugs of the original game.",
+        "Enemy HP and extra notes in the menus.",
+        "Pictures from your own copy of the Game Boy Advance version." };
     const int before = snes_settings_menu_count();
     int wanted = 1;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });
@@ -186,6 +211,7 @@ void Bof2OptionsOnMachineReady(void)
         snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Page, .label = kPages[p], .target = page,
                                                    .help = kPageHelp[p] });
         wanted++;
+        if (p == 4) wanted += Bof2GbaRows(page);
         for (int i = 0; i < OPT_COUNT; i++) {
             if (kOptions[i].page != p) continue;
             snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = kOptions[i].label,
