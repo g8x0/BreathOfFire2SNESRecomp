@@ -3,7 +3,7 @@
  * One text engine writes all dialogue, battle messages and shop talk (src/bof2_text.c). Every letter it draws passes
  * $C0:75CD with its code in A (the text itself, dictionary words, and names and numbers put into it), whatever the
  * text speed; codes below $13 go through $C0:7581: 02 new line, 04 wait for a button
- * (end of a page), 01 end of the message. The hooks copy each page into a host buffer and never change the game. When
+ * (end of a page), 01 end of the message. A question's end is seen in the engine's state. The hooks copy each page into a host buffer and never change the game. When
  * a page is complete its plain text goes to a worker thread, which owns the voice and speaks it, cutting off the page
  * before; the game never waits for speech.
  *
@@ -63,7 +63,8 @@ static unsigned char s_unknown_logged[256];
 
 /* Drawn next to words in the game's own font. */
 static const struct { uint8_t code; const char *text; } kSigns[] = {
-    { 0x3A, "\"" }, { 0x3B, "," }, { 0x3C, "'" }, { 0x3D, "." }, { 0x3E, "!" }, { 0x3F, "?" },
+    { 0x29, "-" }, { 0x2A, "\"" }, { 0x2B, "\"" }, { 0x2D, "." }, { 0x2E, ":" }, { 0x3B, "," }, { 0x3C, "'" },
+    { 0x3D, "." }, { 0x3E, "!" }, { 0x3F, "?" },
 };
 
 static int same_ci(const char *a, const char *b)
@@ -90,7 +91,13 @@ static void put_text(const char *t)
 /* One letter. Returns 0 when the code is not known. */
 static int put_glyph(unsigned c)
 {
-    if (c == 0xFF || c == 0x7F) { put(' '); return 1; }
+    if (c == 0xFF || c == 0x7E || c == 0x0D) { put(' '); return 1; }   /* 7E joins two words of a choice */
+    if (c == 0x3D && s_len >= 3 && !memcmp(s_line + s_len - 3, "...", 3)) return 1;   /* a long row of dots */
+    if (c == 0x3A) {                                /* the opening mark: after the speaker's name, or first of all */
+        while (s_len && s_line[s_len - 1] == ' ') s_len--;
+        if (s_len) put_text(": ");
+        return 1;
+    }
     if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) { put((int)c); return 1; }
     for (size_t i = 0; i < sizeof kSigns / sizeof kSigns[0]; i++) if (kSigns[i].code == c) { put_text(kSigns[i].text); return 1; }
     return 0;
@@ -303,6 +310,12 @@ uint32 Bof2TtsGlyph(CpuState *cpu, uint32 pc24)
     const unsigned c = cpu->A & 0xFF;
     if (!put_glyph(c) && !s_unknown_logged[c]) { s_unknown_logged[c] = 1; fprintf(stderr, "[tts] character code %02X is not mapped; left out\n", c); }
     return 0;
+}
+
+/* A question ends in a choice, not in a page or message end: the engine then waits in state $0C ($7E:1C80). */
+void Bof2TtsAfterFrame(void)
+{
+    if (s_len && !RtlSpeculativeFrame() && g_ram[0x1C80] == 0x0C) flush_page();
 }
 
 uint32 Bof2TtsCode(CpuState *cpu, uint32 pc24)

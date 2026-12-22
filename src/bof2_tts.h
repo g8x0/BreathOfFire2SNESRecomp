@@ -5,6 +5,7 @@
 
 void Bof2TtsOnMachineReady(void);
 void Bof2TtsApply(void);
+void Bof2TtsAfterFrame(void);
 void Bof2TtsOnShutdown(void);
 int Bof2TtsVoices(const char *const **choices);   /* the Esc menu's VOICE row: DEFAULT and the voices found */
 int Bof2TtsVoiceGet(void *ud);

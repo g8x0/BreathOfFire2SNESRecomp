@@ -72,6 +72,7 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
     Bof2SystemAfterFrame();
     Bof2MusicAfterFrame();
     Bof2FfAudioAfterFrame();
+    Bof2TtsAfterFrame();
 }
 
 static void Bof2BeforeRunFrame(void)
