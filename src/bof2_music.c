@@ -341,6 +341,9 @@ void Bof2MusicOnMachineReady(void)
         setenv("SNESRECOMP_MSU1", dir, 1);
 #endif
     }
+    /* Only this file drives the chip. The game reads $2000-$2007 as the open bus they are on its own cartridge (tiles of
+     * map 1F4), so the chip must not answer there. */
+    msu1_set_guest_port(false);
     msu1_init();
     s_found = 0;
     memset(s_present, 0, sizeof s_present);
@@ -352,8 +355,6 @@ void Bof2MusicOnMachineReady(void)
             s_found += s_present[song];
         }
         msu1_write(0x2007, 0);
-        /* Without a pack the chip must not be there: it answers reads of $2000-$2007, which are open bus on the
-         * game's own cartridge, and the game reads there (the tiles of map 1F4 came out different). */
         if (!s_found && (!env || !*env)) {
 #ifdef _WIN32
             _putenv_s("SNESRECOMP_MSU1", "");

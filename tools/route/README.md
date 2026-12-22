@@ -49,6 +49,7 @@ in the environment sets options for a run, such as the whole route.
 | `check_rewards` | experience and zenny |
 | `check_sound_off` | reading and captions change nothing in the game |
 | `check_magic` | casts the spells for the two picture options |
+| `check_keep_saves` | loading an old save-state slot keeps the newer statue save; run `check_keep_saves.py` beside this file |
 
 Sound is checked by measuring recordings, never by playing: `tools/sound/check_music.py`, `check_jukebox.py`,
 `check_fastforward.py` and `check_read.py`. They need numpy and run the Lua scripts `check_music` and `check_read`.
