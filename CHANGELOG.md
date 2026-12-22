@@ -9,6 +9,8 @@
 - Jukebox with all 47 songs, in the Companion and in the Esc menu.
 - Dialogue, shop talk and battle messages read aloud by a Windows voice, and large captions.
 - Fast-forward keeps the music at its normal speed. You can also have it sped up or muted.
+- A Definitive page: rules, numbers and names of the Definitive Edition hack as switches on the original game, shared
+  experience, changing the party while you walk, damage up to 9999, and playing on after the ending (docs/DEFINITIVE.md).
 
 ## 0.1.1
 
