@@ -16,8 +16,6 @@ public sealed partial class GameAdapter : ILanguageGame
     public string LanguageOptionId => NativeConfig.LanguageId;
     public string? PatchDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), Translations.Folder);
 
-    private string? CurrentRom(ProfileDescriptor profile) => ReadSettings(profile).Values[RomId].GetString();
-
     public IReadOnlyList<LanguageInfo> Languages(ProfileDescriptor profile)
     {
         var installed = Translations.Installed(PatchDirectory(profile)!, CurrentRom(profile));
@@ -32,7 +30,7 @@ public sealed partial class GameAdapter : ILanguageGame
     public LanguagePatchMatch IdentifyPatch(ProfileDescriptor profile, string path)
     {
         var rom = CurrentRom(profile);
-        if (rom is null || RomCheck.Check(rom).Kind != RomCheck.Kind.Usa) throw new InvalidDataException(NoRom);
+        if (RomCheck.Check(rom).Kind != RomCheck.Kind.Usa) throw new InvalidDataException(NoRom);
         var entry = Translations.Identify(RomCheck.ReadData(rom), File.ReadAllBytes(path))
             ?? throw new InvalidDataException("The game does not know this patch. " + Translations.Accepted);
         return new(entry.Code, entry.Name);
