@@ -221,7 +221,7 @@ try
     if (haveRom && Directory.Exists(patches))
     {
         var files = Directory.EnumerateFiles(patches, "*", SearchOption.AllDirectories).Where(Translations.IsPatchName).ToList();
-        var got = new HashSet<string>();
+        var taken = new HashSet<string>();
         foreach (var file in files)
         {
             var zip = Path.Combine(root, "download.zip");
@@ -233,10 +233,10 @@ try
             }
             Save(adapter, (GameAdapter.PatchZipId, OptionValue.From(zip)));
             Check(adapter.ReadSettings(profile).Values[GameAdapter.PatchZipId].GetString() == "", "the zip is taken once and not remembered");
-            got.Add(adapter.IdentifyPatch(profile, file).Code);
+            taken.Add(adapter.IdentifyPatch(profile, file).Code);
         }
         var ready = adapter.Languages(profile).Where(l => l.Ready && l.Code != "en").Select(l => l.Code).ToHashSet();
-        Check(got.Count > 0 && ready.SetEquals(got), $"{got.Count} real patches taken from a zip and ready: {string.Join(", ", ready)}");
+        Check(taken.Count > 0 && ready.SetEquals(taken), $"{taken.Count} real patches taken from a zip and ready: {string.Join(", ", ready)}");
         var direct = Path.Combine(root, "direct");
         Directory.CreateDirectory(direct);
         var second = NewGame("game2", Config);
