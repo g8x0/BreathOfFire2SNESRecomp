@@ -187,6 +187,7 @@ void Bof2OptionsOnMachineReady(void)
                 .choices = kOptions[i].choices, .count = kOptions[i].count, .get = OnGet, .set = OnSet,
                 .ud = (void *)(intptr_t)i, .dimmed = OnDimmed, .page = page,
                 .help = Bof2LangOptionWorks(kOptions[i].key) ? kOptions[i].help
+                    : i == OPT_RUN ? "This translation has its own dash: hold B. Your setting is kept for the other languages."
                     : "Not in this language: the translation has its own code here. Your setting is kept for the others." });
             wanted++;
         }

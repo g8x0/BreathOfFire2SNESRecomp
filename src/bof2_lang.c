@@ -54,7 +54,10 @@ static const Lang kLangs[] = {
 enum { kLangCount = sizeof kLangs / sizeof kLangs[0], kHeader = 0x200, kMaxPatch = 16 << 20 };
 
 /* Options proven in the translations with their own code (docs/LANGUAGES.md has the checks). */
-static const char *const kProven[] = { "ConfirmButton", "ReduceFlashing", "WaveEffects", "TextSpeed" };
+static const char *const kProven[] = {
+    "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
+    "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
+};
 
 static const Lang *s_lang;         /* playing now; NULL: English */
 static uint8_t *s_stock;           /* the original image, kept only for a translation with its own code */

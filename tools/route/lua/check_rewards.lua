@@ -45,7 +45,7 @@ local function win(f, e, z, speed)
   print(string.format("formation %02X, %dx EXP %dx zenny: shown %s and %s, given %d and %d;%s", f, e, z, tostring(exp), tostring(money), gained, r24(A_ZENNY) - purse, line))
   -- Translations with their own code keep the digits elsewhere: look at the picture there.
   check("shown is given", OWN_CODE or (exp == gained and money == r24(A_ZENNY) - purse))
-  return gained, money, after
+  return gained, OWN_CODE and r24(A_ZENNY) - purse or money, after
 end
 -- Strong enough to win anything, whatever the level.
 for i = 0, 3 do

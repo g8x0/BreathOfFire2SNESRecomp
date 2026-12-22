@@ -33,7 +33,17 @@ without and with a 512-byte copier header. Read the readme that comes with each 
 Spanish changes only text, tables and the font. Every option works as in English.
 
 The other three have their own text engine, start-up and pictures. They check the ROM once at the first start (Portuguese
-does not), show their own opening, which Start skips, and have their own dash: hold B. @@TABLE@@
+does not), show their own opening, which Start skips, and have their own dash: hold B. Options there:
+
+| Option | In the three with their own code |
+|---|---|
+| Text speed, random battles, experience, zenny, confirm button | yes |
+| Fixes | yes, all of them |
+| Widescreen | yes. The German world map is a tilted picture of its own and stays 4:3 |
+| Reduce flashing, wave effects, picture, shaders, rewind, save states, fast-forward | yes |
+| Run | no: the translation's own dash is there. The row is dimmed and says so |
+| Smooth battles | @@SMOOTH@@ |
+| Options newer than this table | off and dimmed until they are checked there |
 
 ## How it works (`src/bof2_lang.c`)
 
