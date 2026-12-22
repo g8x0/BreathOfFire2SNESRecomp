@@ -8,6 +8,8 @@
  *              guard, an endless loop for random battles on maps that have none (towns).
  *   Mark       The B key saves a save state, the picture and a line with map and position to
  *              <data dir>/diagnostics. Play is not paused. BOF2_MARK_AT=<frame> marks once, for headless tests.
+ *   Hashes     BOF2_HASH_LOG=<file> writes "frame hash" of work RAM at the start of every frame, to compare a
+ *              build with the interpreter. BOF2_HASH_DUMP=<frame>:<file> writes work RAM itself at one frame.
  */
 #include "bof2_testtools.h"
 
@@ -34,6 +36,7 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24) { (void)cpu; (void)pc24; re
 
 #include "desktop/sdl_compat.h"
 #include "common_rtl.h"
+#include "cpu_state.h"
 #include "host_paths.h"
 #include "lua_bridge.h"
 #include "snes/ppu.h"
@@ -126,6 +129,57 @@ static void Mark(void)
     s_picture = 1;
 }
 
+/* ---- memory fingerprints ---- */
+
+/* The four tasks and the main loop each have a stack below these addresses. What lies at or below a stack's
+   pointer is dead: the interrupt pushes its return address there, so it says where the CPU was, not what the game
+   knows. Those bytes are blanked in the copy that is hashed; everything the game can still read is compared. */
+static void BlankDeadStack(uint8_t *ram)
+{
+    static const uint16_t top[5] = { 0x1EFF, 0x1F3F, 0x1F7F, 0x1FBF, 0x1FFF };
+    uint16_t cpu_s = g_cpu.S;
+    for (int i = 0; i < 5; i++) {
+        int low = i ? top[i - 1] + 1 : 0x1E00, sp;
+        if (cpu_s >= low && cpu_s <= top[i]) sp = cpu_s;                 /* running now */
+        else if (i == 4) sp = ram[0x3A] | ram[0x3B] << 8;                /* the main loop, while a task runs */
+        else {
+            uint8_t state = ram[0x40 + 16 * i];
+            if (state == 0 || (state >= 5 && state < 0x80)) sp = top[i]; /* no task, or not started yet */
+            else sp = ram[0x42 + 16 * i] | ram[0x43 + 16 * i] << 8;
+        }
+        if (sp >= low && sp <= top[i]) memset(ram + low, 0, (size_t)(sp - low + 1));
+    }
+    ram[0x39] = 0;       /* the main loop's count of the tasks it has looked at while it waits */
+}
+
+static void HashFrame(void)
+{
+    static FILE *log, *dump;
+    static long frame, dump_at = -1;
+    if (frame++ == 0) {
+        const char *e = getenv("BOF2_HASH_LOG"), *d = getenv("BOF2_HASH_DUMP");
+        const char *colon = d ? strchr(d, ':') : NULL;
+        if (e && *e) log = fopen(e, "w");
+        if (colon) { dump_at = atol(d); dump = fopen(colon + 1, "wb"); }
+    }
+    if (log) {
+        static uint8_t copy[0x20000];
+        uint64_t h = 0xcbf29ce484222325u, v;
+        memcpy(copy, g_ram, sizeof copy);
+        BlankDeadStack(copy);
+        for (size_t i = 0; i < 0x20000; i += 8) {
+            memcpy(&v, copy + i, 8);
+            h = (h ^ v) * 0x100000001b3u;
+            h ^= h >> 29;
+        }
+        /* "busy": a task was in the middle of its work when the frame ended, so the two builds can be a few
+           instructions apart in it. "idle" frames must match exactly. */
+        fprintf(log, "%ld %016llx %s %04X\n", frame, (unsigned long long)h, g_cpu.S > 0x1FBF ? "idle" : "busy", g_cpu.S);
+        if (frame % 600 == 0) fflush(log);
+    }
+    if (dump && frame == dump_at) { fwrite(g_ram, 1, 0x20000, dump); fclose(dump); dump = NULL; }
+}
+
 void Bof2TestToolsOnMachineReady(void)
 {
     const char *dir = snesrecomp_data_dir();
@@ -141,6 +195,7 @@ void Bof2TestToolsOnMachineReady(void)
 void Bof2TestToolsBeforeFrame(void)
 {
     static int at = -2, frame;
+    HashFrame();
     if (at == -2) { const char *e = getenv("BOF2_MARK_AT"); at = e && *e ? atoi(e) : -1; }
 #if SNESRECOMP_SDL3
     const bool *keys = SDL_GetKeyboardState(NULL);
