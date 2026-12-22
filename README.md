@@ -72,6 +72,11 @@ You never have to edit a file. Only one option starts switched on: crashes of th
 - **Fixes:** a crash at the weapon shop is fixed. Bugs that change battles, such as the Ag-Up spell doing nothing, each
   have a switch ([docs/FIXES.md](docs/FIXES.md)), and slowdown in busy battles can be removed.
 - **Comfort:** less flashing, and wavy pictures held still.
+- **Music packs:** choose a downloaded MSU-1 pack in the Companion and play. Songs it lacks play the original music
+  ([docs/MUSIC.md](docs/MUSIC.md)).
+- **Jukebox:** all 47 songs from your own ROM, in the Companion and in the Esc menu.
+- **Read aloud:** a Windows voice reads dialogue, shop talk and battle messages, with or without large captions.
+- **Fast-forward** keeps the music at its normal speed.
 
 - **Save anywhere:** ten save-state slots with pictures, and **Resume on start** to go on where you quit.
 - **Rewind:** step back through the last 6, 12 or 24 seconds, also out of a battle.

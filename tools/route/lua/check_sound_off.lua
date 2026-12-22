@@ -8,7 +8,10 @@ local function run(before)
   savestate.loadslot(9) emu.frameadvance()
   press("A", 3, 200) press("A", 3, 200) press("A", 3, 200) press("A", 3, 200) press("B", 3, 200)
   local sum = 0
-  for a = 0x0200, 0xFEFE, 2 do sum = (sum * 31 + rd16(a)) & 0xFFFFFFFF end
+  for a = 0x0200, 0xFEFE, 2 do
+    sum = (sum * 31 + rd16(a)) & 0xFFFFFFFF
+    if a % 0x1000 == 0 then emu.frameadvance() end   -- a script may only do so much in one frame
+  end
   return sum
 end
 local function opt(s) game.command("option", s) end
