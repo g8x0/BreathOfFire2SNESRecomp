@@ -21,6 +21,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bof2_lang.h"
+#include "bof2_options.h"
 #include "bof2_widescreen.h"
 #include "bof2_picture.h"
 
@@ -70,6 +72,9 @@ static const struct { const char *key, *const *words; int count; } kSet[kSetCoun
 };
 static int s_set[kSetCount] = {0, SNES_WIDESCREEN_FIT, kSides_Art};
 
+/* Held at the original picture in a translation it is not proven in (src/bof2_lang.c). The setting is kept. */
+static int On(void) { return s_set[kSet_Enabled] && Bof2LangOptionWorks("Widescreen"); }
+
 static int Parse(void *data, const char *value)
 {
     const int k = (int)((int *)data - s_set);
@@ -110,7 +115,7 @@ void Bof2WideAfterConfig(void)
 static void ModGet(void *context, SnesWidescreenSettings *out)
 {
     (void)context;
-    out->enabled = s_set[kSet_Enabled];
+    out->enabled = On();
     out->aspect = s_set[kSet_Shape];
     out->hud_anchored = 0;
 }
@@ -118,6 +123,7 @@ static void ModGet(void *context, SnesWidescreenSettings *out)
 static int ModApply(void *context, const SnesWidescreenSettings *settings)
 {
     (void)context;
+    if (!Bof2LangOptionWorks("Widescreen")) return 0;   /* ModError says why */
     s_set[kSet_Enabled] = settings->enabled != 0;
     if (settings->aspect >= 0 && settings->aspect < 4) s_set[kSet_Shape] = settings->aspect;
     g_config.widescreen = s_set[kSet_Enabled] != 0;
@@ -130,7 +136,12 @@ static int ModSave(void *context)
     return Save(kSet_Enabled) & Save(kSet_Shape);
 }
 
-static const char *ModError(void *context) { (void)context; return "The widescreen setting could not be saved"; }
+static const char *ModError(void *context)
+{
+    (void)context;
+    return Bof2LangOptionWorks("Widescreen") ? "The widescreen setting could not be saved"
+                                             : "Widescreen does not work in this language";
+}
 
 const struct SnesWidescreenMod *Bof2WideMod(void)
 {
@@ -172,7 +183,7 @@ void Bof2WidePrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *fra
     static const double kRatio[4] = {0, 16.0 / 9.0, 21.0 / 9.0, 32.0 / 9.0};
     *frame_h = 224;
     *frame_w = 256;
-    if (!s_set[kSet_Enabled]) return;
+    if (!On()) return;
     double ratio = kRatio[s_set[kSet_Shape]];
     if (s_set[kSet_Shape] == SNES_WIDESCREEN_FIT)
         ratio = drawable_w > 0 && drawable_h > 0 ? (double)drawable_w / drawable_h : 4.0 / 3.0;
@@ -601,9 +612,9 @@ static void Hooks(int wide)
     if (wide == s_hooks) return;
     s_hooks = wide;
     if (!wide) s_cull_side = 0;
-    snes_mod_hook_arm(kCullPc, wide != 0);
-    snes_mod_hook_arm(kPiecePc, wide != 0);
-    snes_mod_hook_arm(kPiecePc2, wide != 0);
+    Bof2Arm(kCullPc, wide != 0);
+    Bof2Arm(kPiecePc, wide != 0);
+    Bof2Arm(kPiecePc2, wide != 0);
 }
 
 /* ---- the field ---------------------------------------------------------------------------------------------- */

@@ -21,7 +21,7 @@ local function letter(col, row)
   end
   fail("letter cursor")
 end
-if OWN_CODE then letter(4, 1) letter(11, 3) letter(7, 3)   -- R y u on its 13-letter rows
+if OWN_CODE and OWN_CODE ~= "de" then letter(4, 1) letter(11, 3) letter(7, 3)   -- R y u on its 13-letter rows
 else letter(2, 3) letter(9, 4) letter(5, 4) end
 check("name typed", rd8(NAME) == 0x52 and rd8(NAME + 1) == 0x79 and rd8(NAME + 2) == 0x75)
 press("Start", 4, 90)

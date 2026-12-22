@@ -72,6 +72,8 @@ You never have to edit a file. Only one option starts switched on: crashes of th
 - **Fixes:** a crash at the weapon shop is fixed. Bugs that change battles, such as the Ag-Up spell doing nothing, each
   have a switch ([docs/FIXES.md](docs/FIXES.md)), and slowdown in busy battles can be removed.
 - **Comfort:** less flashing, and wavy pictures held still.
+- **Languages:** Spanish, Brazilian Portuguese, German and a new English translation, each from the fan patch you
+  download yourself ([docs/LANGUAGES.md](docs/LANGUAGES.md)). Every language has its own saves.
 
 - **Save anywhere:** ten save-state slots with pictures, and **Resume on start** to go on where you quit.
 - **Rewind:** step back through the last 6, 12 or 24 seconds, also out of a battle.
@@ -101,6 +103,9 @@ release page.
 
 **No controller is listed in the Companion.** `SDL3.dll` must be beside the game; unzip the whole download again. On a
 handheld, switch the controls to gamepad mode.
+
+**Can I play a translation?** Yes, the ones in [docs/LANGUAGES.md](docs/LANGUAGES.md). Do not patch your ROM: give the
+patch, also as a zip, to the Companion's Language page.
 
 ## ROM identity
 
@@ -160,6 +165,7 @@ The release zip is made with `scripts/package_release.sh` and tested with `scrip
   [rcheevos](https://github.com/RetroAchievements/rcheevos).
 - [librashader](https://github.com/SnowflakePowered/librashader) and the authors of the
   [libretro shaders](https://github.com/libretro/slang-shaders), named in each shader file.
+- The authors of the translations the game can use, named in [docs/LANGUAGES.md](docs/LANGUAGES.md).
 - All other libraries and their licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Breath of Fire II is © Capcom. This project is not affiliated with or endorsed by Capcom.

@@ -20,7 +20,7 @@ local function mean(v, n)
   for i = 1, n do savestate.loadslot(9) emu.frameadvance() mainmemory.write_u8(A_STEPS, 0) frames(7 * i) sum = sum + steps(300) end
   return sum / n
 end
-local N = 12
+local N = BATTLES or 12   -- a script with BATTLES = 5 before this one is quicker
 local m = {}
 for v = 1, 8 do m[v] = mean(v, N) end
 print(string.format("steps to a battle: 1/4 %.1f, 1/2 %.1f, normal %.1f, 2x %.1f, 3x %.1f, 4x %.1f, 8x %.1f, 16x %.1f", table.unpack(m)))

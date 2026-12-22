@@ -43,6 +43,7 @@ in the environment sets options for a run, such as the whole route.
 |---|---|
 | `check_text`, `check_text_town` | text speed: pages and choices; selling, the inn, using an item |
 | `check_run` | run; put a script with `FOUR = true` before it for four members |
+| `0_own_intro` | before `1_newgame` or `8_load` in a translation with its own code; `check_lang.py` is beside this file |
 | `check_battles` | random battles |
 | `check_rewards` | experience and zenny |
 | `check_magic` | casts the spells for the two picture options |

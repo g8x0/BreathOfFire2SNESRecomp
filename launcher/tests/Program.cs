@@ -268,6 +268,8 @@ try
         foreach (var (name, text) in new[] { ("config.ini", "mine"), ("keybinds.ini", "keys"), ("rom.cfg", "path"), ("retroachievements.token", "made up"), (GameProcess.ExeName, "old game"), ("Breath of Fire II Companion.exe", "old launcher") })
             File.WriteAllText(Path.Combine(old, name), text);
         File.WriteAllBytes(Path.Combine(old, "saves", "save.srm"), new byte[] { 1, 2, 3 });
+        Directory.CreateDirectory(Path.Combine(old, "languages"));
+        File.WriteAllText(Path.Combine(old, "languages", "mine.ips"), "PATCHEOF");
         var zip = Path.Combine(root, asset);
         using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
             foreach (var (name, text) in new[] { ("Breath of Fire II Companion.exe", "new launcher"), (GameProcess.ExeName, "new game") })
@@ -277,7 +279,8 @@ try
         Directory.CreateDirectory(work);
         var next = UpdateInstaller.Install(new InstallAt(adapter, old, "0.1.0", Path.Combine(root, "updates")), release, zip, work, new UpdateInstallOptions { ShortcutDirectories = Array.Empty<string>() }).NewDirectory;
         Check(File.ReadAllText(Path.Combine(next, GameProcess.ExeName)) == "new game" && Directory.Exists(old), "the update installs beside the old version");
-        Check(new[] { "config.ini", "keybinds.ini", "rom.cfg", "retroachievements.token" }.All(name => File.Exists(Path.Combine(next, name))) && new FileInfo(Path.Combine(next, "saves", "save.srm")).Length == 3, "settings, sign-in and saves come along");
+        Check(new[] { "config.ini", "keybinds.ini", "rom.cfg", "retroachievements.token" }.All(name => File.Exists(Path.Combine(next, name))) && new FileInfo(Path.Combine(next, "saves", "save.srm")).Length == 3
+            && File.Exists(Path.Combine(next, "languages", "mine.ips")), "settings, sign-in, saves and translation patches come along");
     }
 
     // ---- look: readable text, and pictures that draw
