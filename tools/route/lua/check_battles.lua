@@ -3,8 +3,10 @@ local function opt(v) game.command("option", v) end
 opt("RandomBattles=3")
 tp(0x23)
 local x0, y0 = pos()
+encounters(false)                                       -- at level 1 he would not survive every walk there
 walk(function(x, y, t) return math.abs(x - x0) + math.abs(y - y0) >= 8 and t ~= 4 and t ~= 5 and open_right(x, y) end, "an inner tile")
 frames(20)
+encounters(true)
 savestate.saveslot(9) emu.frameadvance()
 local function steps(cap)
   for i = 1, cap do
