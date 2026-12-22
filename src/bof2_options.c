@@ -26,8 +26,8 @@ typedef struct Option {
 
 static const char *const kText[] = { "ORIGINAL", "FAST", "INSTANT" };
 static const char *const kRun[] = { "OFF", "HOLD B", "ALWAYS" };
-static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X", "4X" };
-static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X" };
+static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X", "4X", "8X", "16X" };
+static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X", "16X" };
 static const char *const kOnOff[] = { "OFF", "ON" };
 static const char *const kConfirm[] = { "B (NINTENDO)", "A (XBOX)" };
 
@@ -44,13 +44,13 @@ static const Option kOptions[OPT_COUNT] = {
         "How fast dialogue appears. Pauses, choices and scenes that play by themselves keep their timing." },
     [OPT_RUN] = { "Run", "RUN", kRun, 3, 0, 0, Bof2RunApply,
         "Walk at twice the speed. With ALWAYS, hold B to walk. Slow ground stays slow." },
-    [OPT_BATTLES] = { "RandomBattles", "RANDOM BATTLES", kBattles, 7, 3, 0, Bof2BattlesApply,
+    [OPT_BATTLES] = { "RandomBattles", "RANDOM BATTLES", kBattles, 9, 3, 0, Bof2BattlesApply,
         "How often enemies attack while you walk. Story and boss battles always happen." },
     [OPT_CONFIRM] = { "ConfirmButton", "CONFIRM BUTTON", kConfirm, 2, 0, 0, Bof2ConfirmApply,
         "On a controller. B: the right button confirms, the bottom one cancels. A: the other way round." },
-    [OPT_EXP] = { "ExpRate", "EXPERIENCE", kTimes, 8, 0, 0, Bof2RewardsApply,
+    [OPT_EXP] = { "ExpRate", "EXPERIENCE", kTimes, 9, 0, 0, Bof2RewardsApply,
         "Multiplies the experience each battle gives." },
-    [OPT_ZENNY] = { "ZennyRate", "ZENNY", kTimes, 8, 0, 0, Bof2RewardsApply,
+    [OPT_ZENNY] = { "ZennyRate", "ZENNY", kTimes, 9, 0, 0, Bof2RewardsApply,
         "Multiplies the money each battle gives, up to 65535 a battle." },
     [OPT_FLASH] = { "ReduceFlashing", "REDUCE FLASHING", kOnOff, 2, 0, 1, Bof2FlashReset,
         "Dims the picture when it flashes, so it brightens slowly. Lowers the risk for photosensitive players but "

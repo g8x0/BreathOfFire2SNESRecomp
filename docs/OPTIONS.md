@@ -12,8 +12,8 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 |---|---|---|
 | `TextSpeed` | 0 original, 1 fast, 2 instant | 0 |
 | `Run` | 0 off, 1 hold B, 2 always (B walks) | 0 |
-| `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x | 3 |
-| `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x | 0 |
+| `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x, 7 8x, 8 16x | 3 |
+| `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x, 8 for 16x | 0 |
 | `ConfirmButton` | 0 right button (Nintendo), 1 bottom button (Xbox) | 0 |
 | `ReduceFlashing` | 0, 1 | 0 |
 | `WaveEffects` | 0 hold still, 1 on | 1 |
@@ -48,7 +48,7 @@ R change the leader, Select shows the map on the world map. B and Start do nothi
 
 The game asks at `$C3:2701`, once at the end of each step, whether a battle starts. The chance grows with the steps
 since the last one: none for four steps, certain at 64. Off answers no at once. At 1/2 and 1/4 only that share of the
-steps is counted (`$C3:274A`). At 2x to 4x the count and the roll run again after a no (`$C3:279E`). Battles started by
+steps is counted (`$C3:274A`). At 2x to 16x the count and the roll run again after a no (`$C3:279E`). Battles started by
 the story never come here, so they still happen when random battles are off.
 
 Average steps to a battle in the test cave: 65 at 1/4, 30 at 1/2, 14.5 normal, 7.8 at 2x, 5.7 at 3x, 4.7 at 4x.
