@@ -307,7 +307,7 @@ try
         var values = allAdapter.ReadSettings(profile).Values;
         var key = 0;
         var names = new[] { "F12", "Insert", "Home", "End", "PageUp", "PageDown", "Delete", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
-        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or NativeConfig.PadId or NativeConfig.ShaderId or "video.renderer" or NativeConfig.RetroAchievementsId))
+        var changes = allAdapter.Definition.Options.Where(o => o.Id is not (GameAdapter.FolderId or GameAdapter.RomId or GameAdapter.PatchZipId or NativeConfig.PadId or NativeConfig.ShaderId or "video.renderer" or NativeConfig.RetroAchievementsId))
             .Select(o => (o.Id, o.Kind == OptionKind.Key && o.KeyChords ? OptionValue.From((key / names.Length) switch { 0 => "", 1 => "Ctrl+", _ => "Shift+" } + names[key++ % names.Length])
                 : o.Kind == OptionKind.Key ? values[o.Id] : Other(o, values[o.Id]))).ToArray();
         Save(allAdapter, changes);

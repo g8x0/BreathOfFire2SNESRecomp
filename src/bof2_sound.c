@@ -61,12 +61,6 @@ static int Parse(void *data, const char *value)
     return 1;
 }
 
-static int ParseVoice(void *data, const char *value)
-{
-    snprintf((char *)data, sizeof g_bof2_voice, "%s", value);
-    return 1;
-}
-
 int Bof2SoundBindings(SnesConfigBinding *out)
 {
     for (int i = 0; i < SND_COUNT; i++) {
@@ -74,8 +68,8 @@ int Bof2SoundBindings(SnesConfigBinding *out)
         out[i] = (SnesConfigBinding){ .section = "Sound", .key = kRows[i].key, .type = SNES_CONFIG_U8,
                                       .data = &g_bof2_sound[i], .parse = Parse };
     }
-    out[SND_COUNT] = (SnesConfigBinding){ .section = "Sound", .key = "Voice", .type = SNES_CONFIG_U8,
-                                          .data = g_bof2_voice, .parse = ParseVoice };
+    out[SND_COUNT] = (SnesConfigBinding){ .section = "Sound", .key = "Voice", .type = SNES_CONFIG_STRING,
+                                          .data = g_bof2_voice, .capacity = sizeof g_bof2_voice };
     return SND_COUNT + 1;
 }
 
@@ -84,7 +78,7 @@ int Bof2SoundTest(const char *args)
 {
     const char *eq = strchr(args, '=');
     const size_t n = eq ? (size_t)(eq - args) : strlen(args);
-    if (eq && n == 5 && !strncmp(args, "Voice", 5)) { ParseVoice(g_bof2_voice, eq + 1); Bof2TtsApply(); return 0; }
+    if (eq && n == 5 && !strncmp(args, "Voice", 5)) { snprintf(g_bof2_voice, sizeof g_bof2_voice, "%s", eq + 1); Bof2TtsApply(); return 0; }
     for (int i = 0; i < SND_COUNT; i++) {
         if (strlen(kRows[i].key) != n || strncmp(args, kRows[i].key, n)) continue;
         if (eq && !Parse(&g_bof2_sound[i], eq + 1)) return -1;

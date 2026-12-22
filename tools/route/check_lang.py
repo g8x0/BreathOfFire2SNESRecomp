@@ -33,7 +33,7 @@ def setup(work, name, code, patches=()):
     data = work / name
     (data / "languages").mkdir(parents=True)
     for p in patches: shutil.copy(p, data / "languages")
-    text = "[General]\nAutosave = 1\nRetroAchievements = 0\n"
+    text = "[General]\nAutosave = 1\nRetroAchievements = 0\n[Sound]\nVoice = SOME_VOICE\n"
     if code: text += f"[Language]\nLanguage = {code}\n"
     (data / "config.ini").write_text(text)
     return data
@@ -81,6 +81,8 @@ def main():
         got = [f for f in files(shared) if f.startswith(f"saves/{code}/")]
         check(f"{code}: its own save and save state", any(f.endswith(".srm") for f in got) and any(f.endswith(".sav") for f in got), got)
         check(f"{code}: achievements off, with the reason", "need the original English game" in log)
+        kept = cfg.read_text()   # the game writes the file again when it ends
+        check(f"{code}: the choice is still in config.ini", re.search(rf"^Language *= *{code}\s*$", kept, re.M) and "SOME_VOICE" in kept)
         m = re.search(r"menu rows (\d+) of (\d+)", log)
         check(f"{code}: all menu rows", m and m[1] == m[2])
         check(f"{code}: no hook armed on other code", "stays off" not in log)

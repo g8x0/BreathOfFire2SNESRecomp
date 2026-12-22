@@ -92,11 +92,10 @@ int Bof2LangOptionWorks(const char *key)
 }
 
 /* The value is read again where it is needed (Wanted); this makes the section one the host accepts. */
-static char s_key[32];
-static int ParseKey(void *data, const char *value) { snprintf(data, sizeof s_key, "%s", value); return 1; }
+static char s_key[32] = "en";
 int Bof2LangBindings(SnesConfigBinding *out)
 {
-    out[0] = (SnesConfigBinding){ .section = "Language", .key = "Language", .type = SNES_CONFIG_U8, .data = s_key, .parse = ParseKey };
+    out[0] = (SnesConfigBinding){ .section = "Language", .key = "Language", .type = SNES_CONFIG_STRING, .data = s_key, .capacity = sizeof s_key };
     return 1;
 }
 
