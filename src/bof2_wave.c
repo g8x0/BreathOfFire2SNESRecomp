@@ -3,15 +3,16 @@
  * Every wavy picture in the game is a table of scroll values that HDMA writes to a layer's BGnHOFS or BGnVOFS line
  * by line; the tables are set up through one allocator ($C0:5073, 42 descriptors at $C0:5104), by maps, story scenes
  * and spells. The same descriptors also split the screen or slide bands, so the cause does not tell which is a wave:
- * the lines do. A layer's scroll is a wave when, down the 224 lines, it takes many values within kSpan pixels,
- * changes by a few pixels at a time and turns back at least twice.
+ * the lines do. The picture is cut where a layer's scroll jumps; a part is a wave when its scroll changes a few
+ * pixels at a time, stays within kSpan pixels and turns back at least twice.
  *
- * Off draws such a layer with one value on every line: the scroll the interrupt gave the layer for this picture
+ * Off draws such a part with one value on every line: the scroll the interrupt gave the layer for this picture
  * ($C9-$D4, read before the frame runs), or the middle of the wave when that lies outside it.
  *
  * Display only: the lines are drawn as the framework's beam driver draws them, with the layer's scroll set between
  * a line's register writes and its pixels; ppu_rasterRenderEnd puts the game's registers back. Saves, rewind and
- * run-ahead see the same game. BOF2_WAVE_LOG=1 (test builds) prints every wave found. */
+ * run-ahead see the same game. BOF2_WAVE_LOG=1 (test builds) prints every
+ * wave, 2 every other moving part too. */
 #include "bof2_options.h"
 #include "bof2_picture.h"
 
@@ -39,16 +40,24 @@ void Bof2WaveBeforeFrame(void)
 }
 
 static uint16_t *Axis(int a) { return a & 1 ? &g_ppu->vScroll[a >> 1] : &g_ppu->hScroll[a >> 1]; }
-static int Diff(unsigned a, unsigned b) { return (int)((a - b + 512) & 0x3FF) - 512; }
+/* A scroll value repeats with the tile map: a map one screen wide shows 255 as -1, and the tables rely on it. */
+static int s_size = 1024;
+static int Diff(unsigned a, unsigned b) { return (int)((a - b + s_size / 2) & (s_size - 1)) - s_size / 2; }
+static int MapSize(int a)
+{
+    const int two = a & 1 ? PPU_bgTilemapHigher(g_ppu, a >> 1) : PPU_bgTilemapWider(g_ppu, a >> 1);
+    return (two ? 512 : 256) * (PPU_bigTiles(g_ppu, a >> 1) ? 2 : 1);
+}
 
-/* The value to hold a waving layer at, or -1. */
-static int Still(const uint16_t *v, int axis)
+static int16_t s_hold[kAxes][kLines];   /* the value to draw each line with, or -1 */
+
+/* Lines from..to-1, without a jump among them: hold them if they wave. */
+static int Still(const uint16_t *v, int axis, int from, int to)
 {
     int lo = 0, hi = 0, at = 0, turns = 0, dir = 0, changes = 0;   /* relative to the first line */
-    for (int i = 1; i < kLines; i++) {
+    for (int i = from + 1; i < to; i++) {
         const int d = Diff(v[i], v[i - 1]);
         if (!d) continue;
-        if (d > kStep || d < -kStep) return -1;
         changes++;
         if (dir && (d > 0) != (dir > 0)) turns++;
         dir = d;
@@ -56,38 +65,51 @@ static int Still(const uint16_t *v, int axis)
         if (at < lo) lo = at;
         if (at > hi) hi = at;
     }
-    if (turns < kTurns || changes < kChanges || hi - lo > kSpan) return -1;
-    const int base = Diff(s_scroll[axis], v[0]);
-    return (v[0] + (base >= lo && base <= hi ? base : (lo + hi) / 2)) & 0x3FF;
+#if BOF2_TEST_TOOLS
+    static int log = -1;   /* BOF2_WAVE_LOG: 1 waves, 2 every moving part of a layer */
+    if (log < 0) log = getenv("BOF2_WAVE_LOG") ? atoi(getenv("BOF2_WAVE_LOG")) : 0;
+    const int wave = turns >= kTurns && changes >= kChanges && hi - lo <= kSpan;
+    if (log > !wave && changes)
+        fprintf(stderr, "[%s] f=%d map=%X BG%d%c lines=%d..%d changes=%d turns=%d range=%d..%d first=%d scroll=%d\n",
+                wave ? "wave" : "split", snes_frame_counter, g_ram[0x0C99] | g_ram[0x0C9A] << 8, axis / 2 + 1,
+                axis & 1 ? 'V' : 'H', from, to - 1, changes, turns, lo, hi, v[from], s_scroll[axis]);
+#endif
+    if (turns < kTurns || changes < kChanges || hi - lo > kSpan) return 0;
+    const int base = Diff(s_scroll[axis], v[from]);
+    const int still = (v[from] + (base >= lo && base <= hi ? base : (lo + hi) / 2)) & 0x3FF;
+    for (int i = from; i < to; i++) s_hold[axis][i] = (int16_t)still;
+    return 1;
 }
 
-static int FindWaves(int hold[kAxes])
+static int FindWaves(void)
 {
     static uint16_t v[kAxes][kLines];
-    int found = 0;
+    int found = 0, size[kAxes];
     ppu_rasterRenderBegin(g_ppu);
     for (int line = 0; line < kLines; line++) {
         ppu_rasterApplyLine(g_ppu, line);
         for (int a = 0; a < kAxes; a++) v[a][line] = *Axis(a) & 0x3FF;
+        for (int a = 0; line == kLines / 2 && a < kAxes; a++) size[a] = MapSize(a);
     }
     ppu_rasterRenderEnd(g_ppu);
-    for (int a = 0; a < kAxes; a++) found += (hold[a] = Still(v[a], a)) >= 0;
-#if BOF2_TEST_TOOLS
-    static int log = -1;
-    if (log < 0) log = getenv("BOF2_WAVE_LOG") != NULL;
-    for (int a = 0; log && a < kAxes; a++)
-        if (hold[a] >= 0) fprintf(stderr, "[wave] f=%d map=%X BG%d%c held=%d scroll=%d\n", snes_frame_counter,
-                                  g_ram[0x0C99] | g_ram[0x0C9A] << 8, a / 2 + 1, a & 1 ? 'V' : 'H', hold[a], s_scroll[a]);
-#endif
+    memset(s_hold, 0xFF, sizeof s_hold);
+    for (int a = 0; a < kAxes; a++) {
+        int from = 0;
+        s_size = size[a];
+        for (int i = 1; i <= kLines; i++) {
+            if (i < kLines && abs(Diff(v[a][i], v[a][i - 1])) <= kStep) continue;
+            found += Still(v[a], a, from, i);
+            from = i;
+        }
+    }
     return found;
 }
 
 void Bof2WaveDraw(int dim, SnesBeamRasterObserver *observer, void *context)
 {
-    int hold[kAxes];
     const int look = !g_bof2_opt[OPT_WAVES] && g_snesrecomp_last_hdmaen && g_ppu && PpuPixelsRequested()
                   && ppu_rasterReplayReady();
-    const int waves = look ? FindWaves(hold) : 0;
+    const int waves = look ? FindWaves() : 0;
     if (!waves && dim == 15) {
         snes_beam_frame_driver_draw_ppu_frame_observed(observer, context);
         return;
@@ -99,7 +121,7 @@ void Bof2WaveDraw(int dim, SnesBeamRasterObserver *observer, void *context)
         uint16_t was[kAxes];
         for (int a = 0; waves && a < kAxes; a++) {
             was[a] = *Axis(a);
-            if (hold[a] >= 0) *Axis(a) = (uint16_t)hold[a];
+            if (s_hold[a][line - 1] >= 0) *Axis(a) = (uint16_t)s_hold[a][line - 1];
         }
         if (dim < 15 && (bright & 15)) {
             const int b = (bright & 15) * dim / 15;

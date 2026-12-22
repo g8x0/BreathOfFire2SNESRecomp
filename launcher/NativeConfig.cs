@@ -19,7 +19,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 ///
 /// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen (this game has no widescreen
 /// yet) and NewRenderer (set again every frame), [Rewind], [Controller] Action1-3, SaveStateMenuPad, LauncherGesture and
-/// SettingsGesture, [KeyMap] OpenLauncher, ToggleWidescreen and the debug keys, [General] SkipLauncher and
+/// SettingsGesture, [KeyMap] OpenLauncher, SettingsMenu, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
 public static partial class NativeConfig
@@ -181,7 +181,6 @@ public static partial class NativeConfig
         // ---- Hotkeys
         Hotkey("key.turbo", "Fast-forward (hold)", "Turbo", "Tab", "Hold to run the game faster."),
         Hotkey("key.rewind", "Rewind", "Rewind", "Backspace", "Opens the rewind strip, to step back a few seconds."),
-        Hotkey("key.settings", "Settings menu", "SettingsMenu", "Escape", "Opens the settings menu over the game."),
         Hotkey("key.statemenu", "Save-state menu", "SaveStateMenu", "F11", "Opens the save-state menu, with a picture of each slot."),
         Hotkey("key.pause", "Pause", "Pause", "Shift+P", "Pauses the game."),
         Hotkey("key.pausedim", "Pause and dim", "PauseDimmed", "P", "Pauses and darkens the picture."),

@@ -34,6 +34,24 @@ The first run needs an empty data folder. `--state <dir>/cp/<segment>.sav` start
 | `7_save` | saving at the Dragon God statue |
 | `8_load` | the save loads in a new process with the same hero, purse and bag |
 
+## Checks for the options
+
+Each starts from the `7_save` checkpoint and needs a build with `-DBOF2_TEST_TOOLS=ON`. `BOF2_OPTIONS="Run=2,TextSpeed=1"`
+in the environment sets options for a run, such as the whole route.
+
+| Script | Option |
+|---|---|
+| `check_text`, `check_text_town` | text speed: pages and choices; selling, the inn, using an item |
+| `check_run` | run; put a script with `FOUR = true` before it for four members |
+| `check_battles` | random battles |
+| `check_rewards` | experience and zenny |
+| `check_magic` | casts the spells for the two picture options |
+
+The picture options are judged from logs. For flashing, run once with `BOF2_OPTIONS=ReduceFlashing=0` and once with
+`=1`, with `BOF2_FLASH_LOG=<file>`, then `python tools/route/flash_meter.py <file>...`: "over" must be 0. For waves,
+`BOF2_OPTIONS=WaveEffects=0 BOF2_WAVE_LOG=1` prints a `[wave]` line in `game.log` for each part held still, and `=2`
+also prints what was left alone.
+
 `lua/bof2.lua` is the library: memory addresses, a walker that reads the map's own terrain and door
 tables, and helpers for talking and fighting. Things that are easy to get wrong:
 

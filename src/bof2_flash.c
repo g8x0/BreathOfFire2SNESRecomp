@@ -9,7 +9,8 @@
  * every frame does not turn into dimming that alternates. A small step (walking from dark to bright ground) is left
  * alone until the third within 60 pictures.
  *
- * A cell may brighten at once by 0.08 of full relative luminance, below the 0.10 that WCAG 2 counts as a flash.
+ * A cell may brighten at once by 0.08 of full relative luminance, below the 0.10 that WCAG 2 counts as a flash;
+ * from the second flash in a second on it is 0.06 and the climb is slower, or the two together pass 0.10.
  * Strong red counts as brighter than it looks, because red flashes are the more dangerous kind.
  *
  * This lowers the risk; it is not a guarantee. Small flashing areas (an eighth of the picture or less) stay, and
@@ -39,6 +40,7 @@ enum { kSize = 16, kCells = 256 / kSize * (224 / kSize), kSpare = kCells / 8 };
 enum { kBig = 11, kRepeat = 3, kSecond = 60 };
 static const float kStep = 0.08f;      /* a cell may brighten this much at once */
 static const float kRise = 0.5f / 60;  /* and its reference climbs this much a picture */
+static const float kStepAgain = 0.06f, kRiseAgain = 0.12f / 60;   /* both, while it keeps flashing */
 
 static FILE *s_log;
 static float s_lin[256];
@@ -108,11 +110,12 @@ int Bof2FlashMeasure(void)
     int dim = 15;
     if (on) {
         float rgb[kCells][3], lv[kCells], gain[kCells];
+        const int again = s_picture - s_step[1] < kSecond;   /* the second flash within a second, or a later one */
         Cells(rgb);
         for (int i = 0; i < kCells; i++) {
             lv[i] = Level(rgb[i]);
             if (!s_have_ref) s_ref[i] = lv[i];
-            const float top = s_ref[i] + kStep;
+            const float top = s_ref[i] + (again ? kStepAgain : kStep);
             gain[i] = lv[i] > top ? top / lv[i] : 1.0f;
         }
         s_have_ref = 1;
@@ -131,7 +134,7 @@ int Bof2FlashMeasure(void)
         s_last = dim;
         const float shown = powf((float)dim / 15.0f, 2.2f);
         for (int i = 0; i < kCells; i++) {
-            const float now = lv[i] * shown, up = s_ref[i] + kRise;
+            const float now = lv[i] * shown, up = s_ref[i] + (again ? kRiseAgain : kRise);
             s_ref[i] = now < up ? now : up;
         }
     }

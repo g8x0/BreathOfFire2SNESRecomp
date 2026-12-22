@@ -124,7 +124,8 @@ void Bof2OptionsOnMachineReady(void)
         "Text speed, running, random battles, experience and zenny.",
         "Reduce flashing and hold wavy pictures still." };
     const int before = snes_settings_menu_count();
-    int wanted = 0;
+    int wanted = 1;
+    snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Header, .label = "GAME" });
     for (int p = 0; p < 2; p++) {
         const int page = snes_settings_menu_new_page();
         snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Page, .label = kPages[p], .target = page,
