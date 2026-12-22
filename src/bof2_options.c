@@ -80,6 +80,23 @@ static const Option kOptions[OPT_COUNT] = {
         "A hit can do up to 9999 instead of 999." },
     [OPT_UNCAP_STATS] = { "UncapStats", "UNCAPPED STATS", kOnOff, 2, 0, 3, Bof2UncapApply,
         "Attack, defence, agility and AP of your members go up to 999 instead of 511." },
+    /* The Definitive Edition's numbers (bof2_balance.c) */
+    [OPT_DE_ENEMIES] = { "DeEnemies", "ENEMIES", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Some enemies are weaker, others stronger, and several have a different weakness." },
+    [OPT_DE_ITEMS] = { "DeItems", "ITEMS AND GEAR", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "New prices, strengths and elements. Two swords hit twice. Three new items." },
+    [OPT_DE_SPELLS] = { "DeSpells", "SPELLS", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Attack spells hit harder. Dragons cost a fixed amount of AP instead of all of it." },
+    [OPT_DE_LEARN] = { "DeLearn", "SPELL LEARNING", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Members learn some spells at other levels. Nina gets Warp and Jean gets Exit." },
+    [OPT_DE_START] = { "DeStart", "STARTING STATS", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Members join with other stats and gear. Only for those who have not joined yet." },
+    [OPT_DE_LEVELS] = { "DeLevels", "LEVELS", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Levels need less experience and give steadier stats. Enemies leave twice as much." },
+    [OPT_DE_DROPS] = { "DeDrops", "TREASURE FROM ENEMIES", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "Some enemies leave other items, or leave them more often." },
+    [OPT_DE_SHOPS] = { "DeShops", "SHOPS", kOnOff, 2, 0, 3, Bof2BalanceApply,
+        "One shop sells another helmet." },
 };
 
 uint8 g_bof2_opt[OPT_COUNT];

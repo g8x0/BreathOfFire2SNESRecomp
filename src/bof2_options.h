@@ -5,7 +5,9 @@
 
 enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_SLOWDOWN, OPT_CRASHES,
        OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_CONFIRM,
-       OPT_SHARE, OPT_PARTY, OPT_UNCAP_DAMAGE, OPT_UNCAP_STATS, OPT_COUNT };
+       OPT_SHARE, OPT_PARTY, OPT_UNCAP_DAMAGE, OPT_UNCAP_STATS,
+       OPT_DE_ENEMIES, OPT_DE_ITEMS, OPT_DE_SPELLS, OPT_DE_LEARN, OPT_DE_START, OPT_DE_LEVELS, OPT_DE_DROPS, OPT_DE_SHOPS,
+       OPT_COUNT };
 
 /* Current values: an index into the option's choices (bof2_options.c). */
 extern uint8 g_bof2_opt[OPT_COUNT];
@@ -27,6 +29,7 @@ void Bof2ConfirmApply(void);
 void Bof2ShareApply(void);
 void Bof2PartyApply(void);
 void Bof2UncapApply(void);
+void Bof2BalanceApply(void);
 void Bof2Arm(uint32 pc24, int on);      /* arms one hook; says so in the log when it is missing */
 
 /* mod_hook callbacks, declared in recomp/bankc0.cfg, bankc2.cfg and bankc3.cfg. */

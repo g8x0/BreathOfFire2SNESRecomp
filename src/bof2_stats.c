@@ -8,6 +8,7 @@
  * It is compared while the player stands on the field, so nothing changes inside a battle, a menu or a scene, and with
  * every switch off a save from the original is never written to. */
 #include "bof2_stats.h"
+#include "bof2_balance.h"
 #include "bof2_options.h"
 
 #include <stdio.h>
@@ -57,10 +58,26 @@ void Bof2StatsOf(const uint8 *ram, const uint8 *r, Bof2Stats *s)
     *s = (Bof2Stats){ (uint16)atk, (uint16)def, (uint16)agi, (uint8)wis, (uint8)luck };
 }
 
+/* The other curve asks for other sums: a member stays at the same level and the same way along it. */
+static void MoveExp(uint8 *r, int definitive)
+{
+    const int level = r[7];
+    if (level < 1 || level > 98) return;
+    const uint32 now = r[0x2E] | (uint32)r[0x2F] << 8 | (uint32)r[0x30] << 16;
+    const uint32 lo = level > 1 ? Bof2BalanceExp(!definitive, r[6], level - 1) : 0, hi = Bof2BalanceExp(!definitive, r[6], level);
+    const uint32 to = level > 1 ? Bof2BalanceExp(definitive, r[6], level - 1) : 0, end = Bof2BalanceExp(definitive, r[6], level);
+    uint32 e = now <= lo ? to : now >= hi ? end : to + (uint32)(((uint64)(now - lo) * (end - to) + (hi - lo) / 2) / (hi - lo));
+    if (now < hi && e >= end && end > to) e = end - 1;
+    for (int i = 0; i < 3; i++) r[0x2E + i] = (uint8)(e >> 8 * i);
+}
+
+enum { UNCAPPED = 1, CURVE = 2, GEAR = 4 };
+
 /* Which rules are on, as far as stats go; 0 for the original. */
 static unsigned Rules(void)
 {
-    return g_bof2_opt[OPT_UNCAP_STATS] ? 1 : 0;
+    return (g_bof2_opt[OPT_UNCAP_STATS] ? UNCAPPED : 0) | (Bof2BalanceOn(BALANCE_LEVELS) ? CURVE : 0) |
+           (Bof2BalanceOn(BALANCE_ITEMS) ? GEAR : 0);
 }
 
 void Bof2StatsBeforeFrame(void)
@@ -77,6 +94,7 @@ void Bof2StatsBeforeFrame(void)
             Put(r + 0x0E, Least(Get(r + 0x0E), 511));
             Put(r + 0x0C, Least(Get(r + 0x0C), Get(r + 0x0E)));
         }
+        if ((ram[RULES] ^ want) & CURVE) MoveExp(r, (want & CURVE) != 0);
         Bof2StatsOf(ram, r, &s);
         Put(r + 0x22, s.attack);
         Put(r + 0x24, s.defence);
