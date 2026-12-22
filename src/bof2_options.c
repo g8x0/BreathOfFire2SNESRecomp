@@ -1,0 +1,144 @@
+/* The options table: config.ini [Gameplay], the Esc menu's GAMEPLAY and COMFORT pages, and switching the features.
+ *
+ * Every option is a number in config.ini, written by the launcher (launcher/NativeConfig.cs) and by the menu. The
+ * default of each is the original game, and then none of its hooks is armed. Test builds also read BOF2_OPTIONS,
+ * e.g. "TextSpeed=2,Run=1", which wins over config.ini and is never saved. */
+#include "bof2_options.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "desktop/config.h"
+#include "host_main.h"
+#include "snes_settings_menu.h"
+
+typedef struct Option {
+    const char *key, *label, *const *choices;
+    uint8 count, normal, comfort;
+    void (*apply)(void);
+    const char *help;
+} Option;
+
+static const char *const kText[] = { "ORIGINAL", "FAST", "INSTANT" };
+static const char *const kRun[] = { "OFF", "HOLD B", "ALWAYS" };
+static const char *const kBattles[] = { "OFF", "1/4", "1/2", "NORMAL", "2X", "3X", "4X" };
+static const char *const kTimes[] = { "1X", "2X", "3X", "4X", "5X", "6X", "7X", "8X" };
+static const char *const kOnOff[] = { "OFF", "ON" };
+
+static const Option kOptions[OPT_COUNT] = {
+    [OPT_TEXT] = { "TextSpeed", "TEXT SPEED", kText, 3, 0, 0, Bof2TextApply,
+        "How fast dialogue appears. Pauses, choices and scenes that play by themselves keep their timing." },
+    [OPT_RUN] = { "Run", "RUN", kRun, 3, 0, 0, Bof2RunApply,
+        "Walk at twice the speed. With ALWAYS, hold B to walk. Slow ground stays slow." },
+    [OPT_BATTLES] = { "RandomBattles", "RANDOM BATTLES", kBattles, 7, 3, 0, Bof2BattlesApply,
+        "How often enemies attack while you walk. Story and boss battles always happen." },
+    [OPT_EXP] = { "ExpRate", "EXPERIENCE", kTimes, 8, 0, 0, Bof2RewardsApply,
+        "Multiplies the experience each battle gives." },
+    [OPT_ZENNY] = { "ZennyRate", "ZENNY", kTimes, 8, 0, 0, Bof2RewardsApply,
+        "Multiplies the money each battle gives, up to 65535 a battle." },
+    [OPT_FLASH] = { "ReduceFlashing", "REDUCE FLASHING", kOnOff, 2, 0, 1, Bof2FlashReset,
+        "Dims the picture when it flashes, so it brightens slowly. Lowers the risk for photosensitive players but "
+        "cannot promise the game is safe." },
+    [OPT_WAVES] = { "WaveEffects", "WAVE EFFECTS", kOnOff, 2, 1, 1, NULL,
+        "Ripples in some places, spells and scenes. OFF holds the picture still." },
+};
+
+uint8 g_bof2_opt[OPT_COUNT];
+static SnesConfigBinding s_bindings[OPT_COUNT];
+
+static int Parse(void *data, const char *value)
+{
+    char *end;
+    const long v = strtol(value, &end, 10);
+    while (*end == ' ' || *end == '\t') end++;
+    if (end == value || (*end && *end != '#' && *end != ';')) return 0;
+    if (v < 0 || v >= kOptions[(uint8 *)data - g_bof2_opt].count) return 0;
+    *(uint8 *)data = (uint8)v;
+    return 1;
+}
+
+void Bof2OptionsBeforeConfig(void)
+{
+    for (int i = 0; i < OPT_COUNT; i++) {
+        g_bof2_opt[i] = kOptions[i].normal;
+        s_bindings[i] = (SnesConfigBinding){ .section = "Gameplay", .key = kOptions[i].key, .type = SNES_CONFIG_U8,
+                                             .data = &g_bof2_opt[i], .parse = Parse };
+    }
+    ConfigSetBindings(s_bindings, OPT_COUNT);
+}
+
+void Bof2Arm(uint32 pc24, int on)
+{
+    if (!snes_mod_hook_arm(pc24, on != 0) && on)
+        fprintf(stderr, "[options] the hook at %06X is missing: regenerate\n", (unsigned)pc24);
+}
+
+static int OnGet(void *ud) { return g_bof2_opt[(intptr_t)ud]; }
+
+static void OnSet(void *ud, int v)
+{
+    const int i = (int)(intptr_t)ud;
+    char text[8];
+    if (v < 0 || v >= kOptions[i].count) return;
+    g_bof2_opt[i] = (uint8)v;
+    snprintf(text, sizeof text, "%d", v);
+    snesrecomp_desktop_config_set("Gameplay", kOptions[i].key, text);
+    if (kOptions[i].apply) kOptions[i].apply();
+}
+
+#if BOF2_TEST_TOOLS
+int Bof2OptionsTest(const char *args)
+{
+    const char *eq = strchr(args, '=');
+    const size_t n = eq ? (size_t)(eq - args) : strlen(args);
+    for (int i = 0; i < OPT_COUNT; i++) {
+        if (strlen(kOptions[i].key) != n || strncmp(args, kOptions[i].key, n)) continue;
+        if (eq && !Parse(&g_bof2_opt[i], eq + 1)) return -1;
+        if (eq && kOptions[i].apply) kOptions[i].apply();
+        return g_bof2_opt[i];
+    }
+    return -1;
+}
+
+static void ReadTestOptions(void)
+{
+    const char *e = getenv("BOF2_OPTIONS");
+    char word[256];
+    snprintf(word, sizeof word, "%s", e ? e : "");
+    for (char *p = strtok(word, ","); p; p = strtok(NULL, ","))
+        fprintf(stderr, "[options] %s %s\n", p, Bof2OptionsTest(p) >= 0 ? "set" : "IS NOT AN OPTION");
+}
+#endif
+
+void Bof2OptionsOnMachineReady(void)
+{
+#if BOF2_TEST_TOOLS
+    ReadTestOptions();
+#endif
+    for (int i = 0; i < OPT_COUNT; i++)
+        if (kOptions[i].apply) kOptions[i].apply();
+
+    static const char *const kPages[2] = { "GAMEPLAY", "COMFORT" };
+    static const char *const kPageHelp[2] = {
+        "Text speed, running, random battles, experience and zenny.",
+        "Reduce flashing and hold wavy pictures still." };
+    const int before = snes_settings_menu_count();
+    int wanted = 0;
+    for (int p = 0; p < 2; p++) {
+        const int page = snes_settings_menu_new_page();
+        snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Page, .label = kPages[p], .target = page,
+                                                   .help = kPageHelp[p] });
+        wanted++;
+        for (int i = 0; i < OPT_COUNT; i++) {
+            if (kOptions[i].comfort != p) continue;
+            snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = kOptions[i].label,
+                .choices = kOptions[i].choices, .count = kOptions[i].count, .get = OnGet, .set = OnSet,
+                .ud = (void *)(intptr_t)i, .help = kOptions[i].help, .page = page });
+            wanted++;
+        }
+    }
+    const int added = snes_settings_menu_count() - before;
+    fprintf(stderr, "[options] menu rows %d of %d\n", added, wanted);
+    if (added != wanted) fprintf(stderr, "[options] ERROR: the settings menu is full, rows are missing\n");
+}

@@ -92,6 +92,7 @@ local function copy(from, to, n)                       -- works on copies of the
   for i = 0, n - 1 do w8(to + i, rd8(from + i)) end
 end
 local function save_live() for i = 0, 3 do copy(LIVE + 0xA0 * i, ROSTER + 64 * i, 64) end end
+save_party = save_live
 local function load_live() for i = 0, 3 do copy(ROSTER + 64 * i, LIVE + 0xA0 * i, 64) end end
 function record(id)
   for i = 0, 8 do local a = 0x51E0 + 64 * i if rd8(a + 6) == id then return a end end

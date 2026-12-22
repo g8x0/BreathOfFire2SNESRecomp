@@ -1,0 +1,32 @@
+#ifndef BOF2_OPTIONS_H
+#define BOF2_OPTIONS_H
+/* The game's own options (docs/OPTIONS.md): one table for config.ini [Gameplay], the Esc menu and the features. */
+#include "mod_hook.h"
+
+enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_COUNT };
+
+/* Current values: an index into the option's choices (bof2_options.c). */
+extern uint8 g_bof2_opt[OPT_COUNT];
+
+void Bof2OptionsBeforeConfig(void);     /* before snesrecomp_desktop_main: config.ini's [Gameplay] keys */
+void Bof2OptionsOnMachineReady(void);   /* hooks and menu rows */
+
+int Bof2OptionsTest(const char *args);  /* test builds: "Run=1" or "Run"; the value, or -1 */
+
+/* Each feature arms its hooks for the current value; called at start and after every change. */
+void Bof2TextApply(void);
+void Bof2RunApply(void);
+void Bof2BattlesApply(void);
+void Bof2RewardsApply(void);
+void Bof2FlashReset(void);
+void Bof2Arm(uint32 pc24, int on);      /* arms one hook; says so in the log when it is missing */
+
+/* mod_hook callbacks, declared in recomp/bankc0.cfg, bankc2.cfg and bankc3.cfg. */
+uint32 Bof2TextStep(CpuState *cpu, uint32 pc24);
+uint32 Bof2RunStep(CpuState *cpu, uint32 pc24);
+uint32 Bof2BattlesCheck(CpuState *cpu, uint32 pc24);
+uint32 Bof2BattlesCount(CpuState *cpu, uint32 pc24);
+uint32 Bof2BattlesAgain(CpuState *cpu, uint32 pc24);
+uint32 Bof2RewardsTotal(CpuState *cpu, uint32 pc24);
+
+#endif

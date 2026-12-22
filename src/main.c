@@ -27,6 +27,7 @@
 
 #include "host_main.h"
 #include "game_rtl.h"
+#include "bof2_options.h"
 #include "bof2_testtools.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
@@ -43,6 +44,12 @@
 #define SNES_GAME_VERSION "dev"
 #endif
 
+static void OnMachineReady(void)
+{
+    Bof2OptionsOnMachineReady();
+    Bof2TestToolsOnMachineReady();
+}
+
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Breath of Fire II",
     .window_title        = "Breath of Fire II",
@@ -57,7 +64,14 @@ static const SnesDesktopHostGame kGameHost = {
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
-    .on_machine_ready    = Bof2TestToolsOnMachineReady,
+    .on_machine_ready    = OnMachineReady,
+    /* The Esc menu: our pages (src/bof2_options.c) between the host's own rows, with its picture filters. */
+    .settings_menu           = 1,
+    .settings_preview        = 1,
+    .display_aspect_supported = 1,
+    .shader_supported        = 1,
+    .smoothing_supported     = 1,
+    .color_filter_supported  = 1,
 };
 
 #ifndef __ANDROID__
@@ -65,5 +79,6 @@ static const SnesDesktopHostGame kGameHost = {
 #endif
 int main(int argc, char **argv)
 {
+    Bof2OptionsBeforeConfig();
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }

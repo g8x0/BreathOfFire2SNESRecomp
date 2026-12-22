@@ -19,7 +19,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 ///
 /// Keys config.c knows but this game's host does not use have no row: [Graphics] Widescreen (this game has no widescreen
 /// yet) and NewRenderer (set again every frame), [Rewind], [Controller] Action1-3, SaveStateMenuPad, LauncherGesture and
-/// SettingsGesture, [KeyMap] OpenLauncher, SettingsMenu, ToggleWidescreen and the debug keys, [General] SkipLauncher and
+/// SettingsGesture, [KeyMap] OpenLauncher, ToggleWidescreen and the debug keys, [General] SkipLauncher and
 /// EnableSnes9xOracle, [Netplay].
 /// </summary>
 public static partial class NativeConfig
@@ -49,6 +49,8 @@ public static partial class NativeConfig
     private static Field Hotkey(string id, string label, string key, string fallback, string help) =>
         new("KeyMap", key, OptionDefinition.KeyBinding(id, "Hotkeys", label, fallback, help + " Click, then press the key or key combination.", chords: true));
 
+    private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).ToArray();
+
     private static readonly Field[] Fields =
     {
         // ---- Game
@@ -58,8 +60,26 @@ public static partial class NativeConfig
             "How fast the game runs while you hold the fast-forward key (Tab). The fixed speeds are upper limits: a slower computer may not reach the higher ones.",
             ("0", "As fast as possible"), ("2", "2x"), ("3", "3x"), ("4", "4x"), ("6", "6x"), ("8", "8x"), ("16", "16x")) with { Open = true },
 
-        // ---- Gameplay: rows for the game's own features go here, one line each (the section and key are the game's), e.g.
-        // Bool("play.example", "Gameplay", "Label", "Gameplay", "KeyInConfigIni", false, "What it does."),
+        // ---- Gameplay and Comfort: the game's own options (src/bof2_options.c has the same table; docs/OPTIONS.md)
+        Choice("play.text", "Gameplay", "Text speed", "Gameplay", "TextSpeed", "0",
+            "How fast dialogue appears. Pauses, choices and scenes that play by themselves keep their timing.",
+            ("0", "Original"), ("1", "Fast"), ("2", "Instant")),
+        Choice("play.run", "Gameplay", "Run", "Gameplay", "Run", "0",
+            "Walk at twice the speed. With Always, hold B to walk. Slow ground stays slow.",
+            ("0", "Off"), ("1", "Hold B"), ("2", "Always")),
+        Choice("play.battles", "Gameplay", "Random battles", "Gameplay", "RandomBattles", "3",
+            "How often enemies attack while you walk. Story and boss battles always happen.",
+            ("0", "Off"), ("1", "1/4 as many"), ("2", "Half as many"), ("3", "Normal"), ("4", "2x"), ("5", "3x"), ("6", "4x")),
+        Choice("play.exp", "Gameplay", "Experience", "Gameplay", "ExpRate", "0",
+            "Multiplies the experience each battle gives.", Times),
+        Choice("play.zenny", "Gameplay", "Zenny", "Gameplay", "ZennyRate", "0",
+            "Multiplies the money each battle gives, up to 65535 a battle.", Times),
+        Choice("comfort.flash", "Comfort", "Reduce flashing", "Gameplay", "ReduceFlashing", "0",
+            "Dims the picture when it flashes, so it brightens slowly. Lowers the risk for photosensitive players but cannot promise the game is safe.",
+            ("0", "Off"), ("1", "On")),
+        Choice("comfort.waves", "Comfort", "Wave effects", "Gameplay", "WaveEffects", "1",
+            "Ripples in some places, spells and scenes. Off holds the picture still.",
+            ("1", "On"), ("0", "Off")),
 
         // ---- Widescreen: the same, e.g.
         // Choice("wide.shape", "Widescreen", "Label", "Widescreen", "KeyInConfigIni", "off", "What it does.", ("off", "Off"), ("16:9", "16:9")),
@@ -161,6 +181,7 @@ public static partial class NativeConfig
         // ---- Hotkeys
         Hotkey("key.turbo", "Fast-forward (hold)", "Turbo", "Tab", "Hold to run the game faster."),
         Hotkey("key.rewind", "Rewind", "Rewind", "Backspace", "Opens the rewind strip, to step back a few seconds."),
+        Hotkey("key.settings", "Settings menu", "SettingsMenu", "Escape", "Opens the settings menu over the game."),
         Hotkey("key.statemenu", "Save-state menu", "SaveStateMenu", "F11", "Opens the save-state menu, with a picture of each slot."),
         Hotkey("key.pause", "Pause", "Pause", "Shift+P", "Pauses the game."),
         Hotkey("key.pausedim", "Pause and dim", "PauseDimmed", "P", "Pauses and darkens the picture."),

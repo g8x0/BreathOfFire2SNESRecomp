@@ -97,6 +97,11 @@ local function walkable(t)
 end
 
 local DIRS = { { "Up", 0, -1 }, { "Right", 1, 0 }, { "Down", 0, 1 }, { "Left", -1, 0 } }
+-- Five free tiles to the right of x, y.
+function open_right(x, y)
+  for i = 1, 5 do local t = terrain(x + i, y) if t == 4 or t == 5 or not walkable(t) then return false end end
+  return true
+end
 local function key(x, y) return y * 256 + x end
 function occupied(first, last)
   local t = {}
