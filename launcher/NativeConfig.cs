@@ -66,6 +66,16 @@ public static partial class NativeConfig
         // ---- Gameplay: rows for the game's own features go here, one line each (the section and key are the game's), e.g.
         Bool("fixes.crashes", "Gameplay", "Fix crashes in the original game", "Fixes", "Crashes", true,
             "Stops crashes the original game has, like trading in a priceless item at a shop. Changes nothing else."),
+        Bool("fixes.agility_up", "Gameplay", "The Ag-Up spell works", "Fixes", "AgilityUp", false,
+            "In the original, the spell Ag-Up does nothing. On, it doubles the fighter's agility until the battle ends."),
+        Bool("fixes.shaman_luck", "Gameplay", "Shamans change luck", "Fixes", "ShamanLuck", false,
+            "In the original, the luck bonus of united shamans is never added. On, it is. You see it the next time the game works out that character's stats, for example when you change equipment."),
+        Bool("fixes.kuwadora", "Gameplay", "Kuwadora's last phase", "Fixes", "Kuwadora", false,
+            "Below a quarter of his HP, Kuwadora should start casting spells. In the original he never does. On makes that fight harder."),
+        Bool("fixes.babaruku", "Gameplay", "Babaruku's spells", "Fixes", "Babaruku", false,
+            "Babaruku should choose his spells by how much HP he has left. In the original he looks at the HP of your first fighter instead. He also misjudges when to drain AP, and his own Shield spell weakens him."),
+        Bool("fixes.enemy_magic", "Gameplay", "Enemies mind their HP and AP", "Fixes", "EnemyMagic", false,
+            "Guardian cures himself when he is badly hurt, the old man helps every Guardeye, and some enemies drain AP or stop casting when theirs runs low. In the original these checks never work. On makes some fights harder."),
         // Bool("play.example", "Gameplay", "Label", "Gameplay", "KeyInConfigIni", false, "What it does."),
 
         // ---- Widescreen: the same, e.g.

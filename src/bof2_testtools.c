@@ -15,6 +15,7 @@
  *              build with the interpreter. BOF2_HASH_DUMP=<frame>:<file> writes work RAM itself at one frame.
  */
 #include "bof2_testtools.h"
+#include "bof2_fixes.h"
 
 #if !BOF2_TEST_TOOLS
 
@@ -71,6 +72,12 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         long f = strtol(args, &end, 16);
         if (end == args || *end || f < 0 || f > 0xFF) { snprintf(result, cap, "formation wants 00-FF"); return 0; }
         s_formation = (int)f;
+        return 1;
+    }
+    if (!strcmp(name, "fix")) {      /* "AgilityUp 1": one of the fixes in bof2_fixes.c, for this run only */
+        char key[32];
+        int on;
+        if (sscanf(args, "%31s %d", key, &on) != 2 || !Bof2FixesTestSwitch(key, on)) { snprintf(result, cap, "fix wants a key and 0 or 1"); return 0; }
         return 1;
     }
     if (!strcmp(name, "rewind")) {   /* what the filmstrip does: open, step back, take that moment */
