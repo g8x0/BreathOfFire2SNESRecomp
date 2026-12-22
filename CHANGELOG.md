@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.1
+
+- The logo, in the launcher and on the project page. The launcher's colours now match it.
+- New icons for the game and for the Companion. They are no longer the same, so you can tell them apart in the taskbar.
+
 ## 0.1.0
 
 The first release: Breath of Fire II (USA) as a native Windows program, played from your own ROM.

@@ -9,17 +9,6 @@ using Companion.Launcher.Input;
 using Companion.Launcher.RetroAchievements;
 using Companion.Launcher.Updates;
 
-// "draw <folder>" writes the app icon and the Play page's picture for looking at (companion.ico is the committed icon).
-if (args is ["draw", var folder])
-{
-    Directory.CreateDirectory(folder);
-    File.WriteAllBytes(Path.Combine(folder, "companion.ico"), KeyArt.IconFile());
-    using (var picture = KeyArt.DrawPicture()) picture.Save(Path.Combine(folder, "gate.png"));
-    foreach (var size in new[] { 16, 32, 256 })
-        using (var icon = KeyArt.DrawIcon(size)) icon.Save(Path.Combine(folder, $"icon-{size}.png"));
-    return 0;
-}
-
 if (args is ["update", var releaseZip, var installed, var installedVersion, var newVersion, var updateData])
 {
     // scripts/test_release.py: the launcher's own updater, from a folder of an older version to a real release zip.
@@ -233,9 +222,11 @@ try
     foreach (var (text, on) in new[] { (KeyArt.Text, KeyArt.Background), (KeyArt.Text, KeyArt.Surface), (KeyArt.Muted, KeyArt.Background), (KeyArt.Muted, KeyArt.Surface), (KeyArt.Accent, KeyArt.Background), (KeyArt.Accent, KeyArt.Surface),
         (KeyArt.Rule, KeyArt.Background), (KeyArt.Title, KeyArt.Background), (KeyArt.Background, KeyArt.Accent) })
         Check(Contrast(text, on) >= 4.5, $"contrast {text} on {on}: {Contrast(text, on):0.0}");
-    Check(File.Exists(KeyArt.PicturePath(Path.Combine(root, "data-game"))), "the Play page's picture is drawn into the data folder");
-    var ico = KeyArt.IconFile();
-    using (var icon = new Icon(new MemoryStream(ico), 32, 32)) Check(icon.Width == 32, "the icon file loads");
+    var logo = KeyArt.LogoPath(Path.Combine(root, "data-game"));
+    using (var image = new Bitmap(logo)) Check(image.Width > 600 && image.GetPixel(0, 0).A == 0, "the logo is in the data folder, with its transparency");
+    File.WriteAllText(logo, "damaged");
+    KeyArt.EnsureLogo(Path.Combine(root, "data-game"));
+    using (var image = new Bitmap(logo)) Check(image.Width > 600, "a damaged logo is written again");
 
     // ---- the game reads what the launcher wrote
     if (exe is not null && File.Exists(exe) && haveRom)

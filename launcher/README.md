@@ -30,7 +30,7 @@ The Controller page lists and tests pads through `SDL3.dll` beside the game, and
 "Which controller" on the Input page. Without that file the buttons can still be changed, but
 no connected controller is shown.
 
-The Play page's picture and the icon are drawn in code (`KeyArt.cs`). No art from the game is used.
+The logo (`docs/images/logo.png`) is built into the launcher, and its colours come from it (`KeyArt.cs`).
 
 ## Adding a setting
 
@@ -79,4 +79,4 @@ variables add checks against your own files, which are read in place and never c
   `config.ini` and with the rows changed, and must accept every line.
 
 `"Breath of Fire II Companion.exe" --game <folder> --smoke-test <new folder>` renders
-every page to PNG. `dotnet run -c Release -- draw <folder>` writes the picture and the icon.
+every page to PNG.

@@ -1,4 +1,4 @@
-# Breath of Fire II Recomp
+<h1 align="center"><img src="docs/images/logo.png" alt="Breath of Fire II Recomp" width="720"></h1>
 
 A native recompilation of **Breath of Fire II** (SNES, USA) for Windows, built on
 [snesrecomp](https://github.com/rages4calm/snesrecomp).

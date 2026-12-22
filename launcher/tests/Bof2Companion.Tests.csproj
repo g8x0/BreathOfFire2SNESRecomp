@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Checks for the adapter, on a temporary game folder. Run from launcher/tests: dotnet run
        Optional (read in place, never copied into the repo):
-       BOF2_ROM=<your USA ROM>  BOF2_EXE=<built game, for the settings round trip>
-       "dotnet run", then "draw" and a new folder after two dashes, writes the app icon and the Play page's picture there. -->
+       BOF2_ROM=<your USA ROM>  BOF2_EXE=<built game, for the settings round trip> -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -14,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../*.cs" Exclude="../Program.cs" />
+    <EmbeddedResource Include="../../docs/images/logo.png" LogicalName="logo.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Companion.Launcher.Core" Version="[0.16.0]" />
