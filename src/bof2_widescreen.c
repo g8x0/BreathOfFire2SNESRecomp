@@ -845,6 +845,20 @@ static void BattleSides(void)
     }
 }
 
+/* A translation with its own code may show the ground behind a see-through battle window and cover the lines below it in
+ * black, but only as wide as the original screen. Those lines are black at the sides too. */
+static void BlackBelow(void)
+{
+    if (Bof2StockCode() || !InBattle() || !(s_pic.left || s_pic.right)) return;
+    const size_t side = g_ppu->extraLeftRight;
+    for (int y = 223; y > 160; y--) {
+        uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];
+        for (int x = 0; x < 256; x++) if (row[side + x] & 0xFFFFFF) return;
+        memset(row, 0, sizeof *row * side);
+        memset(row + side + 256, 0, sizeof *row * side);
+    }
+}
+
 /* ---- the frame ---------------------------------------------------------------------------------------------- */
 
 /* The translations with their own code tint the picture blue on the lines of a text window, and only there. The window is
@@ -905,6 +919,7 @@ void Bof2WideDrawPpuFrame(void)
     memset(s_ground, 0, sizeof s_ground);
     Bof2PictureDraw(Observe, NULL);
     BattleSides();
+    BlackBelow();
     s_cull_side = s_pic.show == kShow_Field ? (int)budget : 0;
 }
 
