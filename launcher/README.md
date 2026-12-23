@@ -64,6 +64,11 @@ To publish it into a release folder:
 dotnet publish launcher/Game.Companion.csproj -c Release -o <folder> --nologo -v quiet -p:DebugType=none
 ```
 
+## Linux
+
+`desktop/` is the same launcher for Linux, on the kit's Avalonia window. It shares every `.cs` file of this folder.
+`scripts/package_linux.sh` publishes it with .NET inside, next to the built game. It also builds and runs on Windows.
+
 ## Android
 
 `android/` is the same launcher as an Android app, with the game inside it. It shares every `.cs` file of this folder;

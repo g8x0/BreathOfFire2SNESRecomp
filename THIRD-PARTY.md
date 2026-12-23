@@ -14,10 +14,12 @@ Thank you to everyone below. The full texts are in the `licenses` folder of the 
 | [rcheevos](https://github.com/RetroAchievements/rcheevos) | RetroAchievements | MIT |
 | [zlib](https://zlib.net) | compression | zlib |
 | [curl](https://curl.se) (libcurl) | the connection to an Archipelago server | curl licence (MIT style) |
-| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 3.6 | secure connections on Android | Apache 2.0 or GPL 2 or later |
+| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 3.6 | secure connections on Linux and Android | Apache 2.0 or GPL 2 or later |
 | [yyjson](https://github.com/ibireme/yyjson) | Archipelago messages | MIT |
 | [stb_image](https://github.com/nothings/stb) | reading pictures | public domain or MIT |
-| [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (mingw-w64, libc++, compiler-rt, winpthreads) | compiler runtime | Apache 2.0 with LLVM exception, MIT, Zope and others |
+| [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (mingw-w64, libc++, compiler-rt, winpthreads) | compiler runtime (Windows) | Apache 2.0 with LLVM exception, MIT, Zope and others |
+| GCC's libgcc and libstdc++ | compiler runtime (Linux) | GPL 3 with the GCC Runtime Library Exception |
+| [AppImage type 2 runtime](https://github.com/AppImage/type2-runtime) | starts the AppImage (Linux) | MIT |
 | [librashader](https://github.com/SnowflakePowered/librashader) 0.12.0, `librashader.dll`, unchanged | runs the slang shaders | MPL 2.0; the source is at the link |
 | [slang-shaders](https://github.com/libretro/slang-shaders): CRT-Royale, crt-guest-advanced, crt-geom, crt-easymode, ScaleFX, Blargg NTSC | shaders, shipped as source | GPL 2 or later, MIT and others; stated in each file |
 | HQx and xBRZ shaders | shaders, shipped as source | LGPL 2.1; GPL 3 |
@@ -37,8 +39,8 @@ research reference for where things are in the original program; none of its fil
 names; their code was written new. **GBA Portraits** by GoodLuckTrying, with Zarby89 and abyssonym, is not in the download either; the
 game can read the patch you add.
 
-The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the Windows download. The Android app carries
-.NET for Android (MIT) and [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT) with SkiaSharp and HarfBuzz (MIT),
-the Inter font (SIL OFL 1.1), and AndroidX and Kotlin (Apache 2.0).
+The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the Windows download. The Linux
+download carries .NET 8 itself (MIT), the Android app .NET for Android (MIT), and both [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT) with SkiaSharp and HarfBuzz (MIT),
+the Inter font (SIL OFL 1.1), and the Android app AndroidX and Kotlin (Apache 2.0).
 
 None of these cover the game. Breath of Fire II is © Capcom, and no part of it is in this repository or the download.

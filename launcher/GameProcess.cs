@@ -9,7 +9,7 @@ using System.Text;
 /// </summary>
 public static class GameProcess
 {
-    public const string ExeName = "BreathOfFire2SNESRecomp.exe";
+    public static readonly string ExeName = OperatingSystem.IsWindows() ? "BreathOfFire2SNESRecomp.exe" : "BreathOfFire2SNESRecomp";
     /// <summary>The file that marks a game folder. On Android the game is inside the app and the folder holds only its files.</summary>
     public static readonly string Marker = HostPlatform.Mobile ? "config.default.ini" : ExeName;
 
@@ -21,7 +21,9 @@ public static class GameProcess
     public static bool IsRunning(string gameFolder)
     {
         if (HostPlatform.Mobile) return HostPlatform.PackageGameRunning?.Invoke() == true;
-        if (!OperatingSystem.IsWindows() || string.IsNullOrEmpty(gameFolder)) return false;
+        if (string.IsNullOrEmpty(gameFolder)) return false;
+        if (OperatingSystem.IsLinux()) return HostPlatform.RunsOnLinux(Path.GetFullPath(Path.Combine(gameFolder, ExeName)));
+        if (!OperatingSystem.IsWindows()) return false;
         var expected = Path.GetFullPath(Path.Combine(gameFolder, ExeName));
         foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExeName)))
             using (process)

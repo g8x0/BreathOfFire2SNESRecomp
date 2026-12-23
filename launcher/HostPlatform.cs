@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using Companion.Launcher.Core;
 
 /// <summary>
-/// What differs between the systems this one adapter serves: Windows (WinForms shell) and Android (android\, the kit's
-/// Avalonia shell). Options a system has no use for are not shown there; their values stay in the game's files untouched.
+/// What differs between the systems this one adapter serves: Windows (WinForms shell), Linux (desktop\) and Android
+/// (android\, both on the kit's Avalonia shell). Options a system has no use for are not shown there; their values stay in
+/// the game's files untouched, so a folder moved between systems keeps every setting.
 /// </summary>
 public static class HostPlatform
 {
@@ -11,8 +13,9 @@ public static class HostPlatform
     public const string PackageRoute = "game";
     /// <summary>Set by the Android host: whether the game's own process is alive.</summary>
     public static Func<bool>? PackageGameRunning { get; set; }
-    /// <summary>Set by the Android host: the system's file picker, for a tool that asks for a ZIP. It gets the tool's
-    /// owner and a title, and gives a private copy the caller deletes, or null when the player cancels.</summary>
+    /// <summary>Set by the Android and Linux hosts: the system's file picker, for a tool that asks for a music pack. It gets
+    /// the tool's owner and a title, and gives a path (on Android a private copy the caller deletes), or null when the
+    /// player cancels.</summary>
     public static Func<object?, string, Task<string?>>? PickZip { get; set; }
 
     /// <summary>Reading aloud uses the voices of Windows. The captions work everywhere.</summary>
@@ -36,4 +39,16 @@ public static class HostPlatform
         (windows || !WindowsVoice.Contains(option.Id)) && !(mobile && (DesktopOnly.Contains(option.Id) || KeyboardSections.Contains(option.Section)));
     public static bool Offers(LauncherTool tool) => Offers(tool, Mobile);
     public static bool Offers(LauncherTool tool, bool mobile) => !(mobile && DesktopTools.Contains(tool.Id));
+
+    /// <summary>Linux: whether any process runs the program at this path (one of another user's cannot be read and is not ours).</summary>
+    public static bool RunsOnLinux(string program)
+    {
+        foreach (var process in Process.GetProcesses())
+            using (process)
+            {
+                try { if (new FileInfo($"/proc/{process.Id}/exe").LinkTarget == program) return true; }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            }
+        return false;
+    }
 }

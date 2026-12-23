@@ -1,4 +1,4 @@
-/* Windows C runtime names the game's own files use, for Android. CMakeLists.txt force-includes it there;
+/* Windows C runtime names the game's own files use, for Linux and Android. CMakeLists.txt force-includes it there;
  * Windows builds never see it. */
 #ifndef BOF2_PORT_H
 #define BOF2_PORT_H

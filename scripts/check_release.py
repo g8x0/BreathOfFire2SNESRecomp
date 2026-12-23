@@ -1,6 +1,7 @@
 """check_release.py FOLDER: refuse a release folder that misses a file or holds one that must not ship.
 
-Used by package_release.sh on the staged folder and by test_release.py on the unzipped one. Exit 1 with every problem
+Used by package_release.sh and package_linux.sh on the staged folder (a Linux one is known by its game file) and by
+test_release.py on the unzipped one. Exit 1 with every problem
 listed. Checks: the files every release needs (SDL3.dll among them), forbidden kinds of file, personal paths and the
 builder's user name in any file, programs included, test tools in the exe, and the version the exe reports.
 """
@@ -22,6 +23,13 @@ NEEDED = [
     "licenses/SDL3-LICENSE.txt", "licenses/zlib-LICENSE.txt", "licenses/llvm-mingw-LICENSE.txt",
     "licenses/CompanionLauncher-LICENSE.txt", "assets/shaders/_licenses/librashader-MPL-2.0.md",
     "assets/shaders/slang-shaders/README.md", "assets/shaders/crt-soft.glslp", "assets/shaders/crt-royale.slangp",
+]
+# A Linux folder: one launcher file with .NET inside, SDL for its Controller page, no slang shaders.
+WINDOWS_ONLY = re.compile(r"\.(dll|exe)$|\.exe|runtimeconfig|deps\.json|librashader|llvm-mingw|slang")
+LINUX_GAME = GAME.removesuffix(".exe")
+NEEDED_LINUX = [n for n in NEEDED if not WINDOWS_ONLY.search(n)] + [
+    LINUX_GAME, COMPANION, "libSDL3.so.0", "VERSION", "docs/LINUX.md", "licenses/mbedtls-LICENSE.txt", "licenses/Avalonia-LICENSE.txt",
+    "licenses/Inter-OFL.txt", "licenses/SkiaSharp-LICENSE.txt", "licenses/HarfBuzzSharp-LICENSE.txt", "licenses/dotnet-LICENSE.txt",
 ]
 FORBIDDEN_NAMES = re.compile(
     r"\.(sfc|smc|swc|fig|ips|bps|ups|srm|sav|state|spc|gba|pcm|msu|token|pdb|log|lua|7z|c|obj|o|a|lib|pdf)$"
@@ -47,7 +55,8 @@ def personal(data, user):
 def problems(folder):
     user = getpass.getuser().encode()
     user = user if len(user) > 3 and user.lower() not in (b"runner", b"root", b"user", b"admin") else b""
-    for name in NEEDED:
+    linux = (folder / LINUX_GAME).is_file()
+    for name in NEEDED_LINUX if linux else NEEDED:
         if not (folder / name).is_file() or not (folder / name).stat().st_size:
             yield f"missing: {name}"
     for path in sorted(folder.rglob("*")):
@@ -58,12 +67,15 @@ def problems(folder):
         if FORBIDDEN_NAMES.search(path.name): yield f"must not ship: {rel.as_posix()}"
         if path.stat().st_size in (ROM_SIZE, ROM_SIZE + 512): yield f"the size of the ROM: {rel.as_posix()}"
         for text in personal(path.read_bytes(), user): yield f"personal path or name in {rel.as_posix()}: {text}"
-    exe = folder / GAME
+    exe = folder / (LINUX_GAME if linux else GAME)
     if exe.is_file():
         data = exe.read_bytes()
         for word in TEST_ONLY:
-            if word in data: yield f"a test build: {GAME} contains {word.decode()}"
+            if word in data: yield f"a test build: {exe.name} contains {word.decode()}"
         version = (ROOT / "VERSION").read_text().strip()
+        if linux:     # this may be a Windows PC: read, not run
+            if f"Breath of Fire II Recomp {version}\0".encode() not in data: yield f"{exe.name} is not version {version}"
+            return
         said = subprocess.run([str(exe), "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
         if said != f"Breath of Fire II Recomp {version}": yield f"{GAME} reports '{said}', VERSION is {version}"
 

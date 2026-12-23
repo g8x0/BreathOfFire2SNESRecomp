@@ -443,7 +443,7 @@ public static partial class NativeConfig
     // ---------------------------------------------------------------- the rows for one game folder
 
     /// <summary>Every row, in page order. The folder decides three things: the shaders beside the game, the controllers
-    /// connected (through the game's SDL3.dll), and values in config.ini that no list has.</summary>
+    /// connected (through the game's SDL3 library), and values in config.ini that no list has.</summary>
     public static IReadOnlyList<OptionDefinition> Options(string gameFolder, IEnumerable<ControllerDeviceInfo>? controllers = null)
     {
         IniDocument? document = null;
@@ -455,6 +455,8 @@ public static partial class NativeConfig
             if (option.Id == ShaderId && Shaders(gameFolder) is { Length: > 0 } shaders)
                 option = new(ShaderId, option.Section, option.Label, OptionKind.Choice, option.DefaultValue, "A look for the picture, such as an old TV or smoother pixel art.",
                     Choices: shaders.Prepend(new ChoiceItem("", "None")).ToArray());
+            if (option.Id == "video.renderer" && !OperatingSystem.IsWindows())
+                option = option with { Choices = option.Choices!.Where(c => !c.Value.StartsWith("direct3d", StringComparison.Ordinal)).ToArray() };
             if (option.Id == PadId && controllers is not null)
                 option = option with { Choices = option.Choices!.Concat(controllers.Where(c => PadGuid().IsMatch(c.Guid)).DistinctBy(c => c.Guid.ToLowerInvariant())
                     .Select(c => new ChoiceItem(c.Guid.ToLowerInvariant(), c.Name))).ToArray() };

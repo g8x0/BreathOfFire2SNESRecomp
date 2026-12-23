@@ -14,7 +14,7 @@ Breath of Fire II can join an [Archipelago](https://archipelago.gg) multiworld r
 - **Save player YAML** writes your YAML into Archipelago's `Players` folder.
 
 Rows: Archipelago on/off, Server, Port, Slot name, Password, DeathLink, and two that only go into the YAML: **Key items** and
-**Other games' progression items in Breath of Fire II**. The password is stored encrypted for your Windows account
+**Other games' progression items in Breath of Fire II**. On Windows the password is stored encrypted for your account
 (`PasswordProtected`), never shown again and never written to a log.
 
 In the Esc menu: GAME, **ARCHIPELAGO**: status, items taken, on/off, DeathLink.

@@ -25,7 +25,7 @@
     <PackageReference Include="Companion.Launcher.Updates" Version="[0.17.1]" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="tests/**;android/**" />
+    <Compile Remove="tests/**;android/**;desktop/**" />
     <EmbeddedResource Include="../docs/images/logo.png" LogicalName="logo.png" />
   </ItemGroup>
 </Project>

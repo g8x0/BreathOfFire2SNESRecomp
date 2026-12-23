@@ -67,9 +67,10 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         return saved is { Length: > 0 } && Path.IsPathFullyQualified(saved) ? saved : "";
     }
 
-    // ---- Updates: GitHub releases of this repository, one zip per platform (scripts/package_release.sh). ----
+    // ---- Updates: GitHub releases of this repository, one zip per platform (scripts/package_release.sh, package_linux.sh). ----
     public UpdateSource UpdateSource { get; } = new("rages4calm", "BreathOfFire2SNESRecomp",
-        new Dictionary<string, string> { ["windows-x64"] = "breathoffire2-{version}-windows-x64.zip" }, "Breath of Fire II Companion.exe");
+        new Dictionary<string, string> { ["windows-x64"] = "breathoffire2-{version}-windows-x64.zip", ["linux-x64"] = "breathoffire2-{version}-linux-x64.zip" },
+        OperatingSystem.IsWindows() ? "Breath of Fire II Companion.exe" : "Breath of Fire II Companion");
     public string UpdateDataDirectory => Path.Combine(DataRoot, GameId);
 
     // No MigrateInstall hook: files the old package did not ship (config.ini, keybinds.ini, rom.cfg, the sign-in token,
@@ -97,10 +98,10 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options.Where(HostPlatform.Offers).ToList(), Branding: KeyArt.Theme(root) with { Sounds = sounds });
     }
 
-    /// <summary>The controllers connected now, as the game names them. Only asked when the game's own SDL3.dll is there.</summary>
+    /// <summary>The controllers connected now, as the game names them. Only asked when the game's own SDL3 library is there.</summary>
     private static IReadOnlyList<ControllerDeviceInfo> ConnectedControllers(string folder)
     {
-        if (!Usable(folder) || !File.Exists(Path.Combine(folder, "SDL3.dll"))) return Array.Empty<ControllerDeviceInfo>();
+        if (!Usable(folder) || !File.Exists(Path.Combine(folder, OperatingSystem.IsWindows() ? "SDL3.dll" : "libSDL3.so.0"))) return Array.Empty<ControllerDeviceInfo>();
         using var backend = new Sdl3ControllerBackend(new[] { folder });
         return backend.Available ? backend.Poll().ToArray() : Array.Empty<ControllerDeviceInfo>();
     }
@@ -225,6 +226,9 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
             foreach (var edit in edits)
             {
                 new NativeFileStore(edit.Path).Write(edit.Updated, edit.Revision);
+                // It can hold the room password, which only Windows encrypts (Dpapi.cs).
+                if (!OperatingSystem.IsWindows() && Path.GetFileName(edit.Path) == NativeConfig.ArchipelagoFile)
+                    File.SetUnixFileMode(edit.Path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
                 done.Add((edit, NativeFileStore.Revision(edit.Updated)));
             }
             last();
@@ -317,7 +321,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
 
     public string? JukeboxUnavailableReason(ProfileDescriptor profile)
     {
-        if (HostPlatform.Mobile) return "The jukebox runs in the Windows version. In the game itself, the music plays as always.";
+        if (HostPlatform.Mobile) return "The jukebox runs in the Windows and Linux versions. In the game itself, the music plays as always.";
         if (!HoldsGame(CurrentFolder(profile))) return "Choose the game folder on the Play page first.";
         var check = RomCheck.Check(CurrentRom(profile));
         return check.Kind == RomCheck.Kind.Usa ? null : check.Message;

@@ -1,4 +1,4 @@
-# TLS where there is no Schannel (Android): Mbed TLS 3.6 LTS (Apache-2.0), built in and pinned by SHA-256. Windows uses Schannel.
+# TLS where there is no Schannel (Linux, Android): Mbed TLS 3.6 LTS (Apache-2.0), built in and pinned by SHA-256. Windows uses Schannel.
 # Certificates are the system's own, read from the folder below; none ship with the game. Android keeps one file per
 # authority there; every common Linux distribution has the folder too (Fedora links it to its bundle).
 FetchContent_Declare(mbedtls

@@ -40,11 +40,15 @@ endif()
 # Must precede the include: runner.cmake reads it to add the loader sources.
 set(SNESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Mod package loader + trusted plugins (required for every title)" FORCE)
-if(ANDROID)
-    # scripts/package_android.sh takes only a release build; the engine's own default is the shorter "quick" compile.
+if(NOT WIN32)
+    # scripts/package_android.sh and package_linux.sh take only a release build; the engine's own default is the shorter
+    # "quick" compile. The engine's find_package(CURL) is skipped: the libcurl of cmake/archipelago.cmake serves both, and
+    # a Linux player's distribution need not match the builder's.
     set(SNESRECOMP_BUILD_PROFILE release CACHE STRING "quick: shorter compile; release: optimized player build")
     include(cmake/portable_deps.cmake)
     set(CMAKE_DISABLE_FIND_PACKAGE_CURL ON)
+    # libGL.so.1 is on every desktop; libOpenGL.so.0 is a package of its own that Debian and Ubuntu may lack.
+    set(OpenGL_GL_PREFERENCE LEGACY)
 endif()
 include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 
@@ -249,6 +253,17 @@ if(WIN32 AND TARGET SDL3::SDL3-static AND NOT TARGET SDL3::SDL3-shared)
         ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/sdl3_dll)
     add_dependencies(BreathOfFire2SNESRecomp bof2_sdl3_dll)
 endif()
+# The same for Linux, where the Companion looks for libSDL3.so.0 in the game folder.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND TARGET SDL3::SDL3-static AND NOT TARGET SDL3::SDL3-shared)
+    add_library(bof2_sdl3_so SHARED ${CMAKE_SOURCE_DIR}/cmake/sdl3_dll.c)
+    set_target_properties(SDL3-static PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    target_link_options(bof2_sdl3_so PRIVATE -Wl,--whole-archive $<TARGET_FILE:SDL3::SDL3-static> -Wl,--no-whole-archive -s
+        -Wl,-soname,libSDL3.so.0)
+    target_link_libraries(bof2_sdl3_so PRIVATE SDL3::SDL3-static)
+    set_target_properties(bof2_sdl3_so PROPERTIES OUTPUT_NAME SDL3 SUFFIX .so.0 NO_SONAME ON
+        LIBRARY_OUTPUT_DIRECTORY $<TARGET_FILE_DIR:BreathOfFire2SNESRecomp>)
+    add_dependencies(BreathOfFire2SNESRecomp bof2_sdl3_so)
+endif()
 
 # The desktop host: launcher flow, ROM resolution, config.ini + [KeyMap],
 # window + SDL/OpenGL presenters, audio, gamepads, the save-state browser and
@@ -274,7 +289,7 @@ if(BOF2_ARCHIPELAGO)
         target_link_libraries(BreathOfFire2SNESRecomp PRIVATE crypt32 bcrypt)
     else()
         # mbedcrypto: the SHA-1 upgrade check. The same libcurl carries RetroAchievements: the engine's own
-        # find_package(CURL) is skipped on Android.
+        # find_package(CURL) is skipped (above).
         target_link_libraries(BreathOfFire2SNESRecomp PRIVATE mbedcrypto)
         target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE SNESRECOMP_RA_CURL=1)
     endif()

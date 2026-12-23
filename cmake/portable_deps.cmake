@@ -1,5 +1,5 @@
-# Android: zlib built in, pinned by SHA-256. The engine's save-state store needs uncompress2 (zlib 1.2.9),
-# which Android's own libz only exports on newer systems.
+# Linux and Android: zlib built in, pinned by SHA-256. The engine's save-state store needs uncompress2 (zlib 1.2.9),
+# which Android's own libz only exports on newer systems, and a Linux player should not have to match our distro.
 # Windows keeps the toolchain's static libz.
 include(FetchContent)
 FetchContent_Declare(ZLIB

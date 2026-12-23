@@ -46,7 +46,7 @@ def main(default_ini, out):
             "dumps": [{"name": "USA", "size": ROM_SIZE, "crc32": crc32()}],
         }],
         "start": {
-            "program": ["BreathOfFire2SNESRecomp.exe"],
+            "program": ["BreathOfFire2SNESRecomp.exe", "BreathOfFire2-Linux-x64.AppImage", "BreathOfFire2SNESRecomp"],
             "args": ["--no-launcher", "--data-dir", "{data}", "--rom", "{input:game}"],
             "env": {"SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS": "0"},
         },

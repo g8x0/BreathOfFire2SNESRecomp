@@ -45,7 +45,7 @@ public static partial class NativeConfig
         (new("ap.port", "Archipelago", "Port", OptionKind.Integer, OptionValue.From(38281), "The room's port: the number after the colon in the room's address.", 1, 65535), "Port"),
         Row("Archipelago", "ap.slot", "Slot", "Slot name", "", "Your name in the room, exactly as in your player YAML. Capital letters count; at most 16 characters."),
         Row("Archipelago", ApPasswordId, "PasswordProtected", "Password", "",
-            "Only when the room has one. It is stored " + (HostPlatform.Mobile ? "in this app's private storage" : "encrypted for your Windows account") + " and never shown again. Clear the row to remove it."),
+            "Only when the room has one. It is stored " + (OperatingSystem.IsWindows() ? "encrypted for your Windows account" : HostPlatform.Mobile ? "in this app's private storage" : "in archipelago.ini, readable only by your account") + " and never shown again. Clear the row to remove it."),
         Row("Archipelago", "ap.deathlink", "DeathLink", "DeathLink", "off",
             "When your party falls in battle, everyone in the room with DeathLink falls too, and the other way round: at once if you are fighting, else in your next battle. Your player YAML gets the same choice, and the room's choice wins when the game connects. Also in the in-game settings.", OffOn),
     };
