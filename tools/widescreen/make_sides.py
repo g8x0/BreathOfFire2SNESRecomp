@@ -26,7 +26,7 @@ SET = {
 }
 GROUNDS = [k for k in range(0x2BB, 0x300) if k not in SKIP]
 LEFT = dict(zip(GROUNDS, "BTTTT"
-                         "TBCTBAADEBAABAAAABDBEAAAEADAABCAACCCAAACAAAAAAABAAAACABE"))
+                         "TBCTBAADEBAABAAAABBBEAAAEADAABCAACCCBAACAAAAAAABAAAACABE"))
 RIGHT = dict(zip(GROUNDS, "TDATT"
                           "AAAAEBAEAATAADEAAADAETCCABDDATCAAABADADDCDAADADCDADAETBE"))
 # (first column, last column, first row, last row) a side never copies: things there should be only one of.
@@ -34,6 +34,7 @@ KEEP = {
     (0x2C5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2C5, 1): [(1, 18, 0, 14)],
     (0x2F5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2F5, 1): [(1, 18, 0, 14)],
     (0x2D8, 0): [(3, 31, 9, 19), (0, 31, 12, 19)],
+    (0x2E6, 1): [(0, 25, 0, 16)],                                          # the water ends at the rock
 }
 
 
@@ -114,6 +115,15 @@ def by_hand(k, left, right, done):
                 left[y, x] = at(col, row) if y > 8 and not (col in range(1, 19) and row < 15) else at(0, 0)
             if k in (0x2C0, 0x2D1) and x < 8:           # the far end goes on at the slope of the eight columns before it
                 left[y, x] = left[y + 2 if y + 2 < ROWS else y, x + 8]
+            if k == 0x2D3 and y >= 11 and left[y, x] < at(0, 12) and left[y, x] % COLS < 10: left[y, x] = at(2 + x % 4, 16)      # wall in the corn
+            if k == 0x2D3:                              # the wall and its foot, a row lower for every four columns, behind the corn
+                n = (out + 3) // 4; col = 4 * n - out; sy, sx = left[y, x] // COLS, left[y, x] % COLS
+                corn = sy >= (14 if sx < 2 else 15 if sx < 6 else 16 if sx < 10 else 17 if sx < 14 else 19)      # no soil between its leaves
+                if y - n <= 11 and not corn: left[y, x] = at(col, max(y - n, 7))
+            if k == 0x2C2 and y >= 16 and x >= 18:      # floor in front of the wall, and the pipe down to the box
+                n = (out + 7) // 8
+                if x >= 24 and y >= 17: left[y, x] = at(8 + 8 * n - out, y - 2 * n - 2)
+                elif x < 24: left[y, x] = left[y - 6, x]
             if k == 0x2D3 and x >= NEAR: right[y, x] = right[max(y - 2, 0), x - 8]
             if k == 0x2C9 and 10 <= x < 18 and 1 <= y < 7: left[y, x] = left[y, x + 8]      # half a statue: floor instead
             if k == 0x2F7 and x < 16 and y > 11: left[y, x] = left[ROWS - 3, 0]             # crumbs in the pit
@@ -149,6 +159,12 @@ def by_hand(k, left, right, done):
                 right[y, x] = (at(28 + x % 4, row) if row >= 9 else at(6 + x, y + 8) if row >= 5 and n == 1
                                else at(10 + x % 4, row + 10) if row >= 5 else at(24, 2) if x == y == 0
                                else at(20 + x % 12, 12 + y % 3))
+            if k == 0x2CC:                              # left of the gate the church wall goes on, a row lower for every four columns
+                n = (out + 3) // 4; col = 4 * n - out; row = y - n
+                if row <= 8: left[y, x] = at(24 + col, max(row, 4))
+            if k == 0x2DB:                              # the rug goes on along the kerb, a row lower for every four columns
+                n = (out + 3) // 4; col = 4 * n - out; row = y - n
+                if row <= 10: left[y, x] = at(col, row) if row >= 3 else at(0, 2)
             if k == 0x2CE:                              # a statue every eight columns, two rows lower each time
                 n, o = divmod(out - 1, 8); row = y - 2 * n
                 a = at(31 - o, row) if o < 2 and row < 12 else at(7 - o, row - 2)
@@ -156,7 +172,25 @@ def by_hand(k, left, right, done):
                 n, o = divmod(x, 8); row = y - 2 * n
                 a = at(o, row) if o < 2 and row < 12 else at(24 + o, row - 2)
                 right[y, x] = a if a >= 0 else at(28, 0)
+    if k == 0x2E7:                                      # the front of every pillar goes on up to the top
+        for x in range(SIDE):
+            for y in range(1, ROWS):
+                col, row = right[y, x] % COLS, right[y, x] // COLS
+                if row == 7 and 24 <= col < 28:
+                    for up in range(y): right[up, x] = at(col, max(7 - y + up, up % 4 if y - up > 7 else 0))
+        left[14:, 22:24] = left[8:14, 22:24]
     return left, right
+
+
+def cliff(left):
+    """2E2: the sunlit edge goes up a row for every three columns, and the light on the stone goes with it."""
+    for y in range(ROWS):
+        for x in range(SIDE):
+            n = (SIDE - x + 2) // 3; col = 3 * n - SIDE + x; row = y + n
+            lit = left[y, x] // COLS in range(4, 7) and left[y, x] % COLS < 7
+            if 4 <= row < 7: left[y, x] = row * COLS + col
+            elif row >= 7 and lit: left[y, x] = (7 + y % 2) * COLS + col
+    return left
 
 
 def toolkit(lib, ent, pic, left):
@@ -210,6 +244,7 @@ def main():
         if k in TALL:
             ent, pic, first = ground(states / f"{k:03X}.sav", 20, 64)
             side = [solve(high, pic, not i, TALL[k][i], []) for i in (0, 1)]
+            if k == 0x2E2: side[0] = cliff(np.array(side[0]))
             table.append((k, fnv(ent[:ROWS]), first, side))
             Image.fromarray(np.concatenate([draw(pic, side[0]), pic, draw(pic, side[1])], 1)).save(work / f"tall-{k:03X}.png")
             continue

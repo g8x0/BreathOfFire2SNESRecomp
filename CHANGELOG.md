@@ -11,6 +11,8 @@
   other backgrounds. Walls, ledges and floors there used to break off in straight blocks.
 - **Widescreen in the last chapter and the ending:** the run over the bridge before the last fight had pieces of the wrong picture at the side
   and even in the middle; the bridge goes on properly now. When the township comes down in the ending, the hill and the sky fill the whole width.
+- **Widescreen in battle, seven places redrawn:** the church gate, the ruined house, the water below the cliff, the hall with the carpet, the
+  factory, the corn field and the cliff no longer have pieces cut off at the sides.
 - **Widescreen at the Colosseum:** no more black box beside the building.
 - **Widescreen, two more:** the forest around the inn in the woods reaches the left edge, and no slices of stone blocks lie on the floor in the
   fights in the brick hall.
