@@ -40,7 +40,7 @@ names; their code was written new. **GBA Portraits** by GoodLuckTrying, with Zar
 game can read the patch you add.
 
 The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the Windows download. The Linux
-download carries .NET 8 itself (MIT), the Android app .NET for Android (MIT), and both [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT) with SkiaSharp and HarfBuzz (MIT),
+download carries .NET 10 itself (MIT), the Android app .NET for Android (MIT), and both [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT) with SkiaSharp and HarfBuzz (MIT),
 the Inter font (SIL OFL 1.1), and the Android app AndroidX and Kotlin (Apache 2.0).
 
 None of these cover the game. Breath of Fire II is © Capcom, and no part of it is in this repository or the download.

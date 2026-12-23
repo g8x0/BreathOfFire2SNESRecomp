@@ -27,7 +27,9 @@
   ],
   "start": {
     "program": [
-      "BreathOfFire2SNESRecomp.exe"
+      "BreathOfFire2SNESRecomp.exe",
+      "BreathOfFire2-Linux-x64.AppImage",
+      "BreathOfFire2SNESRecomp"
     ],
     "args": [
       "--no-launcher",

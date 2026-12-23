@@ -71,7 +71,7 @@ python -I tools/apworld/build_apworld.py --out "$STAGE/archipelago/bof2.apworld"
 
 echo "== docs and licences"
 cp README.md CHANGELOG.md LICENSE THIRD-PARTY.md "$STAGE/"
-cp docs/CONTROLS.md docs/RETROACHIEVEMENTS.md docs/FIXES.md docs/OPTIONS.md docs/LANGUAGES.md docs/WIDESCREEN.md docs/LAG.md docs/MUSIC.md docs/JUKEBOX.md docs/READ_ALOUD.md docs/STATS.md docs/MOUSE.md docs/SMOOTH_MOTION.md docs/PALETTE_PACKS.md docs/BATTLES_AND_MENUS.md docs/GBA.md docs/DEFINITIVE.md docs/FIELD_GUIDE.md docs/RANDOMIZER.md docs/ARCHIPELAGO.md docs/ANDROID.md "$STAGE/docs/"
+cp docs/*.md "$STAGE/docs/"
 cp docs/images/*.png "$STAGE/docs/images/"
 cp launcher/README.md "$STAGE/docs/COMPANION.md"
 L="$STAGE/licenses"; SR=snesrecomp; SC=$SR/external/shared-cores

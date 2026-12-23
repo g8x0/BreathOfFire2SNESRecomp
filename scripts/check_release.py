@@ -74,6 +74,9 @@ def problems(folder):
             if word in data: yield f"a test build: {exe.name} contains {word.decode()}"
         version = (ROOT / "VERSION").read_text().strip()
         if linux:     # this may be a Windows PC: read, not run
+            for name in (LINUX_GAME, "libSDL3.so.0"):     # see the end of cmake/linux_x64_toolchain.cmake
+                if any(b"lib" + lib + b".so\0" in (folder / name).read_bytes() for lib in (b"X11", b"pulse", b"asound", b"wayland-client")):
+                    yield f"{name} asks for libraries only developers have (libX11.so instead of libX11.so.6)"
             if f"Breath of Fire II Recomp {version}\0".encode() not in data: yield f"{exe.name} is not version {version}"
             return
         said = subprocess.run([str(exe), "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
