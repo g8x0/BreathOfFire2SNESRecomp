@@ -32,7 +32,7 @@ the hack does. None of the hack's code, text, music or pictures is here.
 | `DeSmoke` | Smoke stops battles | none for 128 steps (original: fewer, for 64) |
 | `DeWarp` | Warp to Dologany | once it has been visited; you land inside, as in the hack |
 | `DeBoombada` | Easier Boombada | twenty lessons |
-| `DeNames` | Definitive names | items, gear, monsters |
+| `DeNames` | Definitive names | items, gear with a sign for its kind, monsters |
 | `DeEnding` | Play on after the ending | a button at the last picture; Infinity's strength for Ryu |
 
 ## Numbers (`bof2_balance.c`, `bof2_balance_data.c`)
@@ -75,14 +75,18 @@ columns: bag, shops, equipment, battle and messages all read the same field. `to
 names shortened by hand to eight letters. Items that are counted have six, because the count stands in the last two
 columns; gear that the bag counts loses its last two there, as the original's own long names do. Most monster names are Ryusui's. People of the story keep their names.
 
+Gear has a sign for its kind first (sword, dagger, bow, claws, staff, ring, whip, armor, clothes, helmet, shield, gloves) and then up to
+seven letters. The signs were drawn for this port (`bof2_icons.c`). They use letter codes and font tiles the original leaves
+empty, in the tall letters of the menus and the small ones of a battle, so every window draws them by itself. Read aloud,
+the randomizer and Archipelago say the kind in words: "Riot staff". A translation with its own letters keeps its own names.
+
 ## Left out
 
 - The hack's script, its music changes and Patty's return.
 - Wind, Devil and Earth shamans earlier, all tenants at once, and keeping the Great Bird: the hack does these inside its
   own rewritten event script, which comes with its text.
-- Icons in front of the names: they need letters that the original's fonts do not have, one set for each font.
 
 ## Checks
 
 `tools/route/lua`: `check_share`, `check_party`, `check_uncap`, `check_balance`, `check_rules`, `check_spells`,
-`check_field`, `check_ending`.
+`check_field`, `check_ending`, `check_icons`.

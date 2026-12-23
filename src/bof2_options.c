@@ -172,7 +172,7 @@ static const Option kOptions[OPT_COUNT] = {
     [OPT_DE_BOOMBADA] = { "DeBoombada", "EASIER BOOMBADA", kOnOff, 2, 0, PAGE_DEFINITIVE, Bof2DefinitiveApply,
         "Twenty lessons are enough to learn the spell." },
     [OPT_DE_NAMES] = { "DeNames", "DEFINITIVE NAMES", kOnOff, 2, 0, PAGE_DEFINITIVE, Bof2BalanceApply,
-        "Items, gear and monsters. The story text keeps the old names." },
+        "Items, gear with a sign for its kind, and monsters. The story keeps the old names." },
     [OPT_DE_ENDING] = { "DeEnding", "PLAY ON AFTER THE END", kOnOff, 2, 0, PAGE_DEFINITIVE, NULL,
         "When the ending is over, a button takes you back to the world, with Infinity's strength for Ryu." },
     /* the Field Guide */

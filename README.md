@@ -95,6 +95,12 @@ can be changed in the Companion. More in [docs/CONTROLS.md](docs/CONTROLS.md).
   <img src="docs/images/field-guide.png" alt="The Field Guide's map of Windia and its page about the monster Devilkid" width="98%">
 </p>
 
+**Definitive names:** a small sign shows what kind of gear it is, in the bag, in shops and in battle.
+
+<p align="center">
+  <img src="docs/images/gear-signs.png" alt="The bag, the weapon shop and a battle's item list with a small sword, dagger, bow, claw, staff or armor sign in front of each piece of gear" width="98%">
+</p>
+
 **Archipelago:** the game tells you what you send and receive.
 
 <p align="center">
@@ -165,7 +171,8 @@ game plays as the original until you turn something on; only a crash of the orig
 - **From your own Game Boy Advance copy:** its portraits and its battle screen ([docs/GBA.md](docs/GBA.md)).
 
 ### Definitive Edition and party
-- **The hack's rules, numbers and names** as separate switches on the original game. The story keeps its original text.
+- **The hack's rules, numbers and names** as separate switches on the original game, with a sign for
+  each kind of gear in front of its name. The story keeps its original text.
 - **Shared experience,** and **changing the party** while you walk.
 - **Damage up to 9999, stats up to 999,** and playing on after the ending ([docs/DEFINITIVE.md](docs/DEFINITIVE.md)).
 

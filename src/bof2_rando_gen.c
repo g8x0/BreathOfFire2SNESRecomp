@@ -17,6 +17,7 @@
  *   because the catch code would put the money in the bag as a thing.
  * Key items are not in any chest, so the story cannot break (docs/RANDOMIZER.md, "What was proven"). */
 #include "bof2_rando_gen.h"
+#include "bof2_icons.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -212,11 +213,13 @@ void Bof2RandoItemName(const uint8_t *rom, size_t size, uint8_t item, char *out,
 {
     /* The money bags' own names are "1C", "100C" and so on. */
     size_t n = 0;
-    for (int i = 0; i < 8 && ITEMS + item * 16u + 8 <= size && n + 1 < cap; i++) {
+    const char *kind = ITEMS + item * 16u < size ? Bof2IconWord(rom[ITEMS + item * 16u]) : NULL;
+    for (int i = kind != NULL; i < 8 && ITEMS + item * 16u + 8 <= size && n + 1 < cap; i++) {
         const uint8_t c = rom[ITEMS + item * 16u + i];
         if (!c) break;
         out[n++] = c > 0x20 && c < 0x7F && c != '<' ? (char)c : c == '<' ? '\'' : '-';
     }
     out[n] = 0;
+    if (kind && n + strlen(kind) + 1 < cap) snprintf(out + n, cap - n, " %s", kind);
     if (!n) snprintf(out, cap, "#%02X", item);
 }

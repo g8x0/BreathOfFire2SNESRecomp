@@ -143,6 +143,11 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
         snprintf(result, cap, "%d", v);
         return v >= 0;
     }
+    if (!strcmp(name, "vram")) {   /* "8700": 16 bytes of picture memory from there */
+        const uint32 at = (uint32)strtoul(args, NULL, 16) & 0xFFF0;
+        for (int i = 0; i < 16; i++) snprintf(result + 2 * i, cap - 2 * (size_t)i, "%02X", ((const uint8 *)g_ppu->vram)[at + i]);
+        return 1;
+    }
     if (!strcmp(name, "stats")) {   /* "3": the fourth record's stats as src/bof2_stats.c works them out */
         Bof2Stats s;
         Bof2StatsOf(g_ram, g_ram + 0x51E0 + 64 * (atoi(args) % 9), &s);

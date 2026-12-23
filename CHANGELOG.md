@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.2
+
+- Definitive names: gear has a small sign for its kind in front (sword, dagger, bow, claws, staff, ring, whip, armor,
+  clothes, helmet, shield, gloves), in the bag, equipment, shops, battles and messages. The names got room for fuller words.
+  Read aloud, the randomizer and Archipelago say the kind in words.
+
 ## 0.2.1
 
 - Battle speed, 2x to 4x: attacks, spells and enemy turns play out faster. Menus, messages and the music keep their speed.

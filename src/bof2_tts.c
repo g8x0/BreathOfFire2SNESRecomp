@@ -18,6 +18,7 @@
  * Tests: BOF2_TTS_LOG=<file> writes each page as a line, and then no voice is made at all; with BOF2_TTS_WAV=<file> the
  * voice goes into a WAV file. With SDL_AUDIODRIVER=dummy nothing is ever spoken aloud. */
 #include "bof2_tts.h"
+#include "bof2_icons.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,14 +77,28 @@ static int same_ci(const char *a, const char *b)
     return *a == *b;
 }
 
+static const char *s_kind;   /* the sign in front of a piece of gear: read after its name, "Bowie dagger" */
+
+static void end_kind(void)
+{
+    if (!s_kind) return;
+    const char *kind = s_kind;
+    const int n = (int)strlen(kind), k = s_len - n;
+    s_kind = NULL;
+    if (k >= 0 && !_strnicmp(s_line + k, kind, (size_t)n)) return;   /* "Whip" is not a whip whip */
+    if (s_len + n + 1 < kLineCap) s_len += snprintf(s_line + s_len, kLineCap - (size_t)s_len, " %s", kind);
+}
+
 static void put(int ch)
 {
+    if (s_kind && !(ch >= '0' && ch <= '9') && !(ch >= 'A' && ch <= 'Z') && !(ch >= 'a' && ch <= 'z') && ch != '-') end_kind();
     if (ch == ' ' && (s_len == 0 || s_line[s_len - 1] == ' ')) return;
     if (s_len < kLineCap - 1) s_line[s_len++] = (char)ch;
 }
 
 static void put_text(const char *t)
 {
+    if (strcmp(t, "-")) end_kind();
     const size_t n = strlen(t);
     if (s_len + n < kLineCap) { memcpy(s_line + s_len, t, n); s_len += (int)n; }
 }
@@ -91,6 +106,7 @@ static void put_text(const char *t)
 /* One letter. Returns 0 when the code is not known. */
 static int put_glyph(unsigned c)
 {
+    if (Bof2IconWord((uint8)c)) { end_kind(); s_kind = Bof2IconWord((uint8)c); return 1; }
     if (c == 0xFF || c == 0x7E || c == 0x0D) { put(' '); return 1; }   /* 7E joins two words of a choice */
     if (c == 0x3D && s_len >= 3 && !memcmp(s_line + s_len - 3, "...", 3)) return 1;   /* a long row of dots */
     if (c == 0x3A) {                                /* the opening mark: after the speaker's name, or first of all */
@@ -296,6 +312,7 @@ static void enumerate_voices(void) {}
 
 static void flush_page(void)
 {
+    end_kind();
     while (s_len && s_line[s_len - 1] == ' ') s_len--;
     s_line[s_len] = 0;
     if (s_len && s_on) enqueue(s_line);

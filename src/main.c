@@ -41,6 +41,7 @@
 #include "bof2_playtest.h"
 #include "bof2_fieldguide.h"
 #include "bof2_romedit.h"
+#include "bof2_icons.h"
 #include "bof2_testtools.h"
 #include "bof2_lifetime.h"
 #include "bof2_jukebox.h"
@@ -113,6 +114,7 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
 static void Bof2BeforeRunFrame(void)
 {
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
+    Bof2IconsBeforeFrame();
     Bof2DefinitiveBeforeFrame();
     Bof2StatsBeforeFrame();
     Bof2ApBeforeFrame();

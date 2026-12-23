@@ -2,16 +2,18 @@
 import re, sys
 
 rom = open(sys.argv[1], 'rb').read()
+SIGN = {w: int(c, 16) for c, w in re.findall(r'\{ 0x(..), .*?"(\w+)",', open(__file__.replace('\\', '/').rsplit('/', 3)[0] + '/src/bof2_icons.c').read())}
 out = []
 for line in open(sys.argv[2], encoding='ascii'):
     if line[0] == '#' or not line.strip(): continue
     who, name = line.split()
-    assert re.fullmatch(r"[A-Za-z0-9.-]{1,8}", name), line
+    kind, _, name = name.rpartition(':')
+    assert re.fullmatch(r"[A-Za-z0-9.-]{1,%d}" % (7 if kind else 8), name), line
     enemy = who[0] == 'e'
     if not enemy and int(who, 16) < 0x40 and not rom[0x7000C + 16 * int(who, 16)] & 1: assert len(name) <= 6, line   # the count needs two
     at = 0x59000 + 32 * int(who[1:], 16) if enemy else 0x70000 + 16 * int(who, 16)
-    was, now = rom[at:at + 8], name.encode().ljust(8, b'\0')
-    if was != now: out.append((at, was, now, name))
+    was, now = rom[at:at + 8], ((bytes([SIGN[kind]]) if kind else b'') + name.encode()).ljust(8, b'\0')
+    if was != now: out.append((at, was, now, f'{kind} {name}'.strip()))
 assert len({o[0] for o in out}) == len(out), 'an id twice'
 c = lambda b: ','.join(f'0x{v:02X}' for v in b)
 with open(sys.argv[3], 'w', newline='\n') as f:

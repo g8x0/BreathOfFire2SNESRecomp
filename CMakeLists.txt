@@ -68,6 +68,7 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_balance.c
     src/bof2_balance_data.c
     src/bof2_names_data.c
+    src/bof2_icons.c
     src/bof2_definitive.c
     src/bof2_flash.c
     src/bof2_panel.c
@@ -118,7 +119,8 @@ endif()
 
 # The randomizer's self-test: every option combination over many seeds, on the player's own ROM (docs/RANDOMIZER.md):
 # cmake --build build --target bof2_rando_check && build/bof2_rando_check <rom> --seeds 5000
-add_executable(bof2_rando_check EXCLUDE_FROM_ALL tools/rando/check.c src/bof2_rando_gen.c)
+add_executable(bof2_rando_check EXCLUDE_FROM_ALL tools/rando/check.c src/bof2_rando_gen.c src/bof2_icons.c)
+target_compile_definitions(bof2_rando_check PRIVATE BOF2_NO_GAME)
 target_include_directories(bof2_rando_check PRIVATE src)
 
 # Exe icon (Explorer, taskbar and the SDL window; our own art, assets/icons/README.md) and the version number in the
