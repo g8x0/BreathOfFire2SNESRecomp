@@ -9,6 +9,7 @@
 #include <string.h>
 
 #ifndef BOF2_NO_GAME
+#include "bof2_lang.h"
 #include "snes/ppu.h"
 #include "snes/snes.h"
 
@@ -99,6 +100,8 @@ static void Bring(uint8_t *there, const uint8_t *rom, const uint8_t *mine)
 
 void Bof2IconsBeforeFrame(void)
 {
+    /* The translations with their own code write the enemies' names into these tiles, and the signs are off there. */
+    if (!Bof2StockCode()) return;
     if (!g_ppu || !g_snes || !g_snes->cart || g_snes->cart->romSize < FONT + 0x100 * 16) return;
     const uint8_t *rom = g_snes->cart->rom;
     const int tall = !memcmp(Tile(0x70), rom + FONT + 16 * 0x70, 256);            /* these letters are loaded now */

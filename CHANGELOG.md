@@ -9,6 +9,8 @@
   greyed-out settings names it. The translation stays added.
 - **Android: a CRT look.** The launcher's Filters page and the in-game settings (GAME, PICTURE) have **Scanlines** and **Old TV**. The Windows
   shaders need desktop OpenGL, so Android draws its own. Asked for in issue 3.
+- **Ryusui's English, German and the Definitive Edition:** no more solid block after an enemy's name when you choose a target. It was the
+  port's, not the translations'.
 - **German translation in widescreen:** no more stray pieces of rock beside its see-through battle box. The sides are black there, as beside
   every other box.
 - **The Companion moved to the Companion Launcher kit 0.19.0.** Greyed-out settings now also explain themselves to a screen reader and a
