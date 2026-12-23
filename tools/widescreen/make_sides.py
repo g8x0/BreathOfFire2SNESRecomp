@@ -165,6 +165,9 @@ def by_hand(k, left, right, done):
             if k == 0x2DB:                              # the rug goes on along the kerb, a row lower for every four columns
                 n = (out + 3) // 4; col = 4 * n - out; row = y - n
                 if row <= 10: left[y, x] = at(col, row) if row >= 3 else at(0, 2)
+            if k == 0x2DC:                              # the wall without its ivy, a row lower for every four columns
+                n = x // 4 + 1; col = 28 + x % 4; row = y - n
+                right[y, x] = at(20 + x % 6, y % 4) if row < 2 else at(col, row if row not in (3, 4, 5) else 8 - row % 2)
             if k == 0x2CE:                              # a statue every eight columns, two rows lower each time
                 n, o = divmod(out - 1, 8); row = y - 2 * n
                 a = at(31 - o, row) if o < 2 and row < 12 else at(7 - o, row - 2)
@@ -178,7 +181,9 @@ def by_hand(k, left, right, done):
                 col, row = right[y, x] % COLS, right[y, x] // COLS
                 if row == 7 and 24 <= col < 28:
                     for up in range(y): right[up, x] = at(col, max(7 - y + up, up % 4 if y - up > 7 else 0))
-        left[14:, 22:24] = left[8:14, 22:24]
+        for x in range(24):                             # the wall's foot goes on, a row lower for every four columns
+            n = (27 - x) // 4
+            left[:, x] = [left[y - n if y >= n else y, x + 4 * n] for y in range(ROWS)]
     return left, right
 
 
