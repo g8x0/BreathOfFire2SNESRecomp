@@ -61,6 +61,7 @@ in the environment sets options for a run, such as the whole route.
 | `check_magic` | casts the spells for the two picture options |
 | `check_rando` | randomizer: chests and dressers, with `BOF2_RANDO="Enabled=on,Seed=BOF2"` and without |
 | `check_gates` | the five key items that open the story, each without and with it; from a late save state |
+| `check_ws_camera` | widescreen: the sides fit the middle after battles and menus; from a state in Mt. Rocko (map 26), with `BOF2_WS=32:9` |
 | `check_keep_saves` | loading an old save-state slot keeps the newer statue save; run `check_keep_saves.py` beside this file |
 
 Sound is checked by measuring recordings, never by playing: `tools/sound/check_music.py`, `check_jukebox.py`,

@@ -2,6 +2,11 @@
 
 ## Next version
 
+- **Widescreen in caves:** after a battle in a mostly black cave such as Mt. Rocko, the wide sides could be drawn too high or too low until you
+  left the map, so walls and chests were cut at the edges of the middle picture. They fit again.
+- **Widescreen, smaller things:** the sides stay on during the earthquake on the world map after Trout; no strip of stone, black or
+  clearing in the forest beside three of the township's looks; no green bars beside the whale's throat; the forest at W-Cape reaches the
+  edge from the first picture on. All of these were found by the robot player, which now plays the story.
 - **Many more options work in the translations.** Ryusui's English, German and Portuguese now also have the Field Guide, enemy HP, battle
   speed, stats and timer, smooth motion, the sorted bag, the randomizer and the switches of the **Definitive** page, such as **Fusion lasts**.
   They were off there because nobody had tested them.
