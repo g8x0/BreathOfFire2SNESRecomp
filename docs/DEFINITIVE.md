@@ -12,7 +12,7 @@ the hack does. None of the hack's code, text, music or pictures is here.
 | Key | Row | What it does |
 |---|---|---|
 | `SharedExp` | Shared experience | 1 half, 2 full, 3 equal: members who stay out of the fight learn too |
-| `PartyChange` | Change party | 1 button, 2 button and Start: the party screen while walking (E, L3; docs/CONTROLS.md) |
+| `PartyChange` | Change party | 1 button, 2 button and Start: the party screen while walking (E, L3; docs/CONTROLS.md). Needs five members and a home in Township; when it stays shut, a message says why |
 | `UncapDamage` | Uncapped damage | up to 9999 a hit, four digits |
 | `UncapStats` | Uncapped stats | attack, defence, agility and AP of members up to 999 |
 | `DeEnemies` | Enemies | HP, attack, defence, agility, wisdom class and weaknesses |

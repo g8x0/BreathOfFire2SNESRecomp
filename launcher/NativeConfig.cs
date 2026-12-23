@@ -128,7 +128,7 @@ public static partial class NativeConfig
             "In battle, shows a gauge under each enemy you can see. Bars and numbers also shows how many HP it has left.",
             ("0", "Off"), ("1", "Bars"), ("2", "Bars and numbers")),
         Bool("extra.shop_compare", "Battles and menus", "Compare gear in shops", "Gameplay", "ShopCompare", false,
-            "When you buy gear, each portrait shows how it would change attack or defense, and V how it would change vigor. E means that member wears it now. In widescreen, a list beside the picture shows everyone who has joined."),
+            "When you buy gear, each portrait shows how it would change attack or defense, and V how it would change vigor. E means that member wears it now. In widescreen, a list beside the picture shows everyone who has joined. The equip page says \"same\" when a thing changes nothing."),
         Bool("extra.shop_owned", "Battles and menus", "Show what you own in shops", "Gameplay", "ShopOwned", false,
             "When you buy, shows how many you have in the bag and in storage, and how many are worn."),
         Bool("extra.notes", "Battles and menus", "Clearer descriptions", "Gameplay", "ClearNotes", false,
@@ -171,7 +171,7 @@ public static partial class NativeConfig
 
         // ---- Definitive: rules and balance from the Definitive Edition, each its own switch (docs/DEFINITIVE.md)
         Choice("de.party", "Definitive", "Change party", "Gameplay", "PartyChange", "0",
-            "Opens the game's own party screen while you walk, almost anywhere. The button is your own, not the game's: L3 (the left stick, pressed) on a controller and E on the keyboard. Change it under Controllers and Keyboard. Start does nothing while you walk in the original, so it can open the screen too. B leaves without a change. It stays closed until you have a home in Township and five members, and where the story needs certain members.",
+            "Opens the game's own party screen while you walk, almost anywhere. The button is your own, not the game's: L3 (the left stick, pressed) on a controller and E on the keyboard. Change it under Controllers and Keyboard. Start does nothing while you walk in the original, so it can open the screen too. B leaves without a change. It stays closed until you have a home in Township and five members, and where the story needs certain members; a message then says why.",
             ("0", "Off"), ("1", "Button"), ("2", "Button and Start")),
         Choice("de.share", "Definitive", "Shared experience", "Gameplay", "SharedExp", "0",
             "Members who stay out of the fight learn too. Half and Full give each of them that share of the battle's experience, and the fighters keep all of theirs. Equal gives everyone the full amount and first lifts everybody to the most experience anyone has. Members who are knocked out get nothing. Only fighters announce new levels.",

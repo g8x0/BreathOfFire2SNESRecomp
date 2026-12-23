@@ -24,6 +24,10 @@ This reading was compared cell by cell with VRAM on 315 maps.
 - **Rooms.** Most indoor maps hold several rooms with dark empty cells between. The sides show what is connected to the
   picture on screen; other rooms are drawn as empty floor and the people
   in them are not drawn.
+- **One circle of light.** In a dark cave the second layer is one light circle inside one plain colour. It does not repeat
+  like clouds or water: the sides get the plain colour (`RoomPicture()`, any layer whose whole outer frame is one flat tile).
+- **Shaking screens.** A falling rock or an earthquake moves the scroll by 8 pixels and more (`$0E57`, `$0E59`), and work RAM
+  is a frame ahead of the picture then. The distance between scroll and camera of the last proven picture decides.
 - **Edges.** On ten maps the ground (grass, water, sky, forest) stops in a straight line where the console's camera
   never comes. There the last four columns go on. The list is `RunsOn()`. Far backgrounds that scroll at another speed
   go on with their last block.
@@ -35,7 +39,9 @@ This reading was compared cell by cell with VRAM on 315 maps.
   tiles: walls, rims and rivers keep their slope, and nothing is ever mirrored. How each ground goes on was
   worked out ahead of time and looked at (`src/bof2_battle_sides.c`, made by `tools/widescreen/make_sides.py`); the
   toolkit's `ws_picture_extend.h` does it on the spot for a ground that a hack has changed. BLUR shows a blurred
-  copy, BLACK shows nothing. Ground 2C4 is one large boss and is always blurred. The box with names and commands, the
+  copy, BLACK shows nothing. On two grounds (2E1, 2E2) flying enemies take the fight to another height and the view travels
+  over the whole 64 rows of the map: their sides are made for all of it. Others hold a second and third picture for later in
+  the fight (cracked, burning, dry), each with its own entry. Ground 2C4 is one large boss and is always blurred. The box with names and commands, the
   party and the enemies stay where they are.
 
 ## Lit areas

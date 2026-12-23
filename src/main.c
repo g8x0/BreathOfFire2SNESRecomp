@@ -51,6 +51,7 @@
 #include "bof2_ffaudio.h"
 #include "bof2_tts.h"
 #include "bof2_system.h"
+#include "bof2_toast.h"
 #include "bof2_widescreen.h"
 #include "bof2_mouse.h"
 #include "bof2_motion.h"
@@ -90,6 +91,7 @@ static void Bof2OnMachineReady(void)
     Bof2RandoOnMachineReady();    /* after the options' own data edits: the tables it shuffles are its own */
     Bof2OldStatesConvert();       /* before the host resumes or loads one */
     Bof2RomEditStart();           /* the data edits of all of the above */
+    Bof2ToastStart();
     Bof2WideOnMachineReady();
     Bof2StatsOnMachineReady();
     Bof2PaletteOnMachineReady();

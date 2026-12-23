@@ -8,10 +8,11 @@
  * there writes 5, the party screen, the same way. $1CCE is 0 when the original opens that screen; 1 here means "ours",
  * so that B with nothing left to take back leaves the party as it was. The original has no way out of the screen.
  *
- * Refused where the story needs who is there: fewer than five members joined, a party of fewer than four or with a
+ * Refused, with a message that says why, where the story needs who is there: fewer than five members joined, a party of fewer than four or with a
  * guest, before Township has its first house, and the places the Definitive Edition refuses as well. */
 #include "bof2_party.h"
 #include "bof2_options.h"
+#include "bof2_toast.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,20 +30,26 @@ enum { HOOK_BUTTONS = 0xC324E9, TAKEN = 0x2529 /* SEC ; RTS */, HOOK_BACK = 0xC3
 
 static int s_wanted;   /* frames a press is still good for: a step takes 8 to 16 */
 
-int Bof2PartyAllowed(const uint8 *ram)
+/* Why the party screen stays shut now; NULL when it may open. */
+static const char *Refused(const uint8 *ram)
 {
+    static const char kStory[] = "Change party: not here, the story needs the members you have now";
     static const uint16 kNot[] = { 0x02, 0x0F, 0x17, 0x1D, 0x5D, 0x5E, 0x9E, 0x9F, 0xF5, 0x115, 0x1C1 };
     const unsigned map = ram[MAP] | ram[MAP + 1] << 8;
     int joined = 0;
-    for (size_t i = 0; i < sizeof kNot / sizeof kNot[0]; i++) if (map == kNot[i]) return 0;
-    for (int i = 0; i < 4; i++) if (ram[PARTY + i] >= MEMBERS) return 0;
+    for (size_t i = 0; i < sizeof kNot / sizeof kNot[0]; i++) if (map == kNot[i]) return kStory;
     for (int m = 0; m < MEMBERS; m++) {
         const uint8 *r = ram + RECORDS + RECORD * m;
         if (!(r[4] & 0x80)) joined++;
-        else if (m < 4) return 0;   /* the first four records are the party */
     }
-    return joined >= 5 && ram[TOWNSHIP] != 0;
+    if (joined < 5) return "Change party opens when five members have joined and you have a home in Township";
+    if (!ram[TOWNSHIP]) return "Change party opens when you have a home in Township";
+    for (int i = 0; i < 4; i++)     /* the first four records are the party */
+        if (ram[PARTY + i] >= MEMBERS || (ram[RECORDS + RECORD * i + 4] & 0x80)) return kStory;
+    return NULL;
 }
+
+int Bof2PartyAllowed(const uint8 *ram) { return !Refused(ram); }
 
 uint32 Bof2PartyButton(CpuState *cpu, uint32 pc24)
 {
@@ -51,7 +58,9 @@ uint32 Bof2PartyButton(CpuState *cpu, uint32 pc24)
     if (g_bof2_opt[OPT_PARTY] == BUTTON_AND_START && (ram[PRESSED] & START)) want = 1;
     if (!want) return 0;
     s_wanted = 0;
-    if ((ram[NO_MENU] & 0x10) || !Bof2PartyAllowed(ram)) return 0;
+    if (ram[NO_MENU] & 0x10) return 0;
+    const char *why = Refused(ram);
+    if (why) { Bof2Toast("%s", why); return 0; }
     ram[OPENED_BY] = OURS;
     ram[REQUEST] = PARTY_SCREEN;
     return (pc24 & 0xFF0000u) | TAKEN;

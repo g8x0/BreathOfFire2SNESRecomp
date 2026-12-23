@@ -51,6 +51,7 @@ enum {
     kBias = 0x20000,         /* added to world coordinates so they stay positive: a multiple of kMapPx */
     kObserveLine = 1,        /* the game's picture starts at the first line */
     kVoidMax = 24,           /* red + green + blue (0-31 each): darker than this is "nothing here" */
+    kShake = 64,             /* a hit or a falling rock moves the picture less than this, px */
     kCullPc = 0xC06202,      /* object window test */
     kPiecePc = 0xC05A47,     /* sprite piece about to be written, full X in A; and its twin for streamed sprites */
     kPiecePc2 = 0xC05B91,
@@ -409,8 +410,15 @@ static WsShadowSource EmptyProvide(void *context, uint32_t tx, uint32_t ty, uint
 
 static int RoomPicture(const Ppu *ppu)
 {
-    if (!s_rooms.have) return 0;
     const unsigned base = PPU_bgTilemapAdr(ppu, 1);
+    /* One shape in the middle of one plain colour, such as the light round the party in a dark cave: there is only one
+     * of it, and the sides are more of the colour. */
+    const uint16_t edge = ppu->vram[base & 0x7FFF];
+    unsigned n = 0;
+    while (n < 32 && ppu->vram[(base + n) & 0x7FFF] == edge && ppu->vram[(base + 992 + n) & 0x7FFF] == edge &&
+           ppu->vram[(base + n * 32) & 0x7FFF] == edge && ppu->vram[(base + n * 32 + 31) & 0x7FFF] == edge) n++;
+    if (n == 32 && Flat(ppu, 1, (uint16_t)(edge & 0x1FFF)) >= 0) { s_empty_entry = edge; return 1; }
+    if (!s_rooms.have) return 0;
     int empty = 0, drawn = 0;
     for (unsigned i = 0; i < 1024; i++) {
         const int c = Flat(ppu, 1, (uint16_t)(ppu->vram[(base + i) & 0x7FFF] & 0x1FFF));
@@ -511,12 +519,30 @@ static WsShadowSource Provide(void *context, uint32_t wtx, uint32_t wty, uint16_
 /* The layer's camera for this picture: work RAM's, moved to the phase of the scroll the picture really has (work
  * RAM can already be the next frame's). Only the last three bits compare: where a map's column 0 lies in the
  * tilemap ring depends on where the map was entered. */
-static void Camera(const Ppu *ppu, int layer)
+static struct { uint32_t scene; int known, x, y; } s_ring[2];   /* camera minus scroll, of the last proven picture */
+
+static void Camera(const Ppu *ppu, int layer, uint32_t scene)
 {
     const unsigned at = 0x0D34 + 8u * (unsigned)layer, off = 0x0E57 + 4u * (unsigned)layer;
     const int x = ((W(at) >> 4) - 0x78 + W(off)) & kMapMask, y = ((W(at + 2) >> 4) - 0x68 + W(off + 2)) & kMapMask;
     s_cam[layer][0] = (x + ((((int)ppu->hScroll[layer] - x) + 4) & 7) - 4) & kMapMask;
     s_cam[layer][1] = (y + ((((int)ppu->vScroll[layer] - y) + 4) & 7) - 4) & kMapMask;
+    /* A shaking screen moves the scroll by 8 pixels or more without the camera, and then the last three bits point to the
+     * wrong tile. Within one stay on a map the camera and the scroll keep their distance, so that one decides. */
+    if (!s_ring[layer].known || s_ring[layer].scene != scene) return;
+    const int dx = (((int)ppu->hScroll[layer] + s_ring[layer].x - x + 256) & 511) - 256;
+    const int dy = (((int)ppu->vScroll[layer] + s_ring[layer].y - y + 128) & 255) - 128;
+    if (dx < -kShake || dx > kShake || dy < -kShake || dy > kShake) return;
+    s_cam[layer][0] = (x + dx) & kMapMask;
+    s_cam[layer][1] = (y + dy) & kMapMask;
+}
+
+static void CameraProven(const Ppu *ppu, int layer, uint32_t scene, int proven)
+{
+    s_ring[layer].scene = scene;
+    s_ring[layer].known = proven;
+    s_ring[layer].x = s_cam[layer][0] - ppu->hScroll[layer];
+    s_ring[layer].y = s_cam[layer][1] - ppu->vScroll[layer];
 }
 
 /* ---- sprites ------------------------------------------------------------------------------------------------ */
@@ -647,8 +673,8 @@ static void FieldPolicy(const Ppu *ppu)
     const int second = (on & 2) && ppu->bgXsc[1] == 0x55 && (s_map.flags & 6) == 2;   /* BG2 is map too */
     int proof[2] = {0, 0};
     WsGuardStats st;
-    Camera(ppu, 0);
-    if (second) Camera(ppu, 1);
+    Camera(ppu, 0, scene);
+    if (second) Camera(ppu, 1, scene);
     RoomsUpdate(ppu, s_cam[0]);
     for (int layer = 0; layer <= second; layer++) {
         EndsUpdate(layer);
@@ -657,6 +683,7 @@ static void FieldPolicy(const Ppu *ppu)
         WsGuardGetStats(s_guard[layer], &st);
         /* 2: proven. 1: every cell agrees, but the layer is one tile all over, which proves nothing by itself. */
         proof[layer] = ok ? 2 : st.misses == 0;
+        CameraProven(ppu, layer, scene, ok);
         if (!layer) s_pic.misses = st.misses;
     }
     if (!proof[0]) { s_pic.why = "picture differs from the map"; return; }
@@ -705,7 +732,7 @@ static int GroundLine(const Ppu *ppu)
 
 /* The sides of this ground, from the table made ahead of time (bof2_battle_sides.c), or else from the toolkit's solver,
  * which draws a ground the table does not know (a hack's) well enough most of the time. */
-static uint16_t s_side[2][kBattleSideRows][kWsPictureMaxSide];   /* [left, right][row][columns from the picture out] */
+static uint16_t s_side[2][kBattleSideMaxRows][kWsPictureMaxSide];   /* [left, right][row][columns from the picture out] */
 
 static int GroundRows(const Ppu *ppu) { return (ppu->bgXsc[0] & 2) ? 64 : 32; }
 
@@ -715,7 +742,7 @@ static uint16_t GroundEntry(const Ppu *ppu, int col, int row)
     return ppu->vram[(((ppu->bgXsc[0] & 0xFC) << 8) + row * 32 + col) & 0x7FFF];
 }
 
-static int Digit(char c) { return c <= '9' ? c - '0' : c - 'A' + 10; }
+static int Digit(char c) { return c <= '9' ? c - '0' : c <= 'Z' ? c - 'A' + 10 : c - 'a' + 36; }
 
 static uint64_t GroundMap(const Ppu *ppu, int first)
 {
@@ -740,7 +767,7 @@ static const Bof2BattleSides *FindSides(const Ppu *ppu, int *first, uint64_t *ma
 
 static void ReadSides(const Ppu *ppu, const Bof2BattleSides *from)
 {
-    for (int y = 0; y < kBattleSideRows; y++)
+    for (int y = 0; y < from->rows; y++)
         for (int side = 0; side < 2; side++)
             for (int x = 0; x < kBattleSideCols; x++) {
                 const char *p = from->row[y][side] + 2 * (side ? x : kBattleSideCols - 1 - x);
@@ -749,16 +776,16 @@ static void ReadSides(const Ppu *ppu, const Bof2BattleSides *from)
             }
 }
 
-/* The side row for every map row, counted from the picture's first. Rows past the 20 the sides are made for use the side
+/* The side row for every map row, counted from the picture's first. Rows past those the sides are made for use the side
  * of the picture row they are a copy of (walls repeat), or of the nearest one. */
 static int s_side_row[64], s_side_rows;
 
-static void ReadRows(const Ppu *ppu, int first)
+static void ReadRows(const Ppu *ppu, int first, int made)
 {
     s_side_rows = GroundRows(ppu);
     for (int y = 0; y < s_side_rows; y++) {
-        s_side_row[y] = y < kBattleSideRows ? y : y < (kBattleSideRows + s_side_rows) / 2 ? kBattleSideRows - 1 : 0;
-        for (int r = 0; y >= kBattleSideRows && r < kBattleSideRows; r++) {
+        s_side_row[y] = y < made ? y : y < (made + s_side_rows) / 2 ? made - 1 : 0;
+        for (int r = 0; y >= made && r < made; r++) {
             int x = 0;
             while (x < 32 && GroundEntry(ppu, x, first + y) == GroundEntry(ppu, x, first + r)) x++;
             if (x == 32) { s_side_row[y] = r; break; }
@@ -782,11 +809,12 @@ static void BattlePolicy(const Ppu *ppu)
     static uint64_t key;
     static int first;
     static float score[2];
+    static int whole;                  /* the sides are made for the whole map: it may travel as far as it likes */
     const int budget = g_ppu->extraLeftRight;
     if (!InBattle() || s_set[kSet_Sides] != kSides_Art || !(ppu->inidisp & 15) || !(g_ram[0x0D20] & 8) || !GroundLine(ppu)) return;
     const int high = GroundRows(ppu) * 8, scroll = ppu->vScroll[0] & (high - 1);
     int y = ((scroll - first * 8 + high / 2) & (high - 1)) - high / 2;
-    if (!key || y < -16 || y > 16 || GroundMap(ppu, first) != key) {
+    if (!key || (!whole && (y < -16 || y > 16)) || GroundMap(ppu, first) != key) {
         first = ((scroll + 4) >> 3) & (GroundRows(ppu) - 1);
         uint64_t map = GroundMap(ppu, first);
         const Bof2BattleSides *made = FindSides(ppu, &first, &map);
@@ -801,7 +829,8 @@ static void BattlePolicy(const Ppu *ppu)
             }
             score[0] = s_ext.score[0]; score[1] = s_ext.score[1];
         }
-        ReadRows(ppu, first);
+        whole = made && made->rows == GroundRows(ppu);
+        ReadRows(ppu, first, made ? made->rows : kBattleSideRows);
         key = map;
         y = ((scroll - first * 8 + high / 2) & (high - 1)) - high / 2;
     }

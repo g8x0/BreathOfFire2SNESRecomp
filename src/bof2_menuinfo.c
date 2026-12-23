@@ -4,7 +4,12 @@
  * thing is for (attack for a weapon, defense for the rest) and, on top, of vigor when its weight costs some; E is
  * "wears it now". From 16:9 up a window beside the picture names every member who has joined, with every change.
  *
- * Shop screen: $0D96 = $263, $1CBC = $8F with $1CBB = 4 in a gear list and 7 in an item list, item $1CC3.
+ * Shop screen: $0D96 = $263, $1CBC = $8F with $1CBB = 4 in a gear shop's list and 7 in another shop's, item $1CC3.
+ * The second kind may sell gear too, beside the portraits; and item shops sell accessories, which have no portraits there
+ * but still get the window beside the picture.
+ *
+ * Equip page: the original puts the new numbers beside the old ones, but nothing at all for a thing that changes none,
+ * such as a fishing rod. Then each stat says "same".
  * Members: 64 bytes each from $51E0, the four who walk along first; +$04 bit 7 not joined, +$06 id, +$16 weapon,
  * shield, armour, helmet and two accessories (words). Bag $5060 and store $50D0: 48 and 126 pairs of id and count.
  *
@@ -26,7 +31,7 @@ extern Snes *g_snes;
 enum { ITEMS = 0x70000, WEARS = 0x1FE45, BONUS_ID = 0x3BAF9, BONUS = 0x3BB10, BONUSES = 22 };
 enum { PARTY = 0x51E0, MEMBERS = 9, UNITED = 0x5540, BAG = 0x5060, BAG_SLOTS = 48, STORE = 0x50D0, STORE_SLOTS = 126 };
 enum { OFF, DEF, VIG, WIS, LUCK, STATS };
-enum { GREEN = 0x23E8, RED = 0x211F, WHITE = 0x7FFF, GREY = 0x4210, YELLOW = 0x23FF, INK = 0, WOOD = 0x10C7 };
+enum { GREEN = 0x23E8, RED = 0x211F, WHITE = 0x7FFF, GREY = 0x4210, SOFT = 0x6318, YELLOW = 0x23FF, INK = 0, WOOD = 0x10C7 };
 
 static uint16 W(uint32 a) { return (uint16)(g_ram[a] | g_ram[a + 1] << 8); }
 static const uint8 *Item(unsigned id) { return g_snes->cart->rom + ITEMS + 16 * id; }
@@ -100,11 +105,35 @@ static void Count(unsigned id, int *bag, int *store, int *worn)
     }
 }
 
-static int Shop(void)   /* 1 a gear list, 2 an item list */
+/* The panel left of the list: the portraits, or how many places of the bag are free ("Empty", from column 2 of row 20). */
+static int BagPanel(void)
+{
+    const uint16 *map = g_ppu->vram + PPU_bgTilemapAdr(g_ppu, 2);
+    for (int x = 2; x < 6; x++) if (map[20 * 32 + x] == map[15 * 32 + 2]) return 0;
+    return 1;
+}
+
+static int Shop(void)   /* 1 a list beside the portraits, 2 beside the bag's panel */
 {
     enum { SCREEN = 0x0D96, STEP = 0x1CBB, PAGE = 0x1CBC };
     if (W(SCREEN) != 0x263 || g_ram[PAGE] != 0x8F) return 0;
-    return g_ram[STEP] == 4 ? 1 : g_ram[STEP] == 7 ? 2 : 0;
+    return g_ram[STEP] == 4 ? 1 : g_ram[STEP] != 7 ? 0 : BagPanel() ? 2 : 1;
+}
+
+/* The equip page's list is up with a thing highlighted, and the original shows no new number. Read from the tilemap it
+ * drew: stats in rows 8 to 17, a new number in columns 15 to 18, the frame in 19, the list from 21, highlighted in palette 1. */
+static int EquipSame(void)
+{
+    if (W(0x0D96) != 0x263 || g_ram[0x1CBC] != 0xC8 || g_ppu->bgXsc[2] != 0x5C) return 0;
+    const uint16 *map = g_ppu->vram + PPU_bgTilemapAdr(g_ppu, 2);
+    const uint16 blank = map[8 * 32 + 2];
+    int lit = 0;
+    for (int y = 8; y < 18; y++) {
+        for (int x = 15; x < 19; x++) if (map[y * 32 + x] != blank) return 0;
+        if (map[y * 32 + 1] == blank || map[y * 32 + 19] == blank) return 0;
+        for (int x = 21; x < 25; x++) lit |= map[y * 32 + x] >> 10 & 1;   /* an item's icon stays unlit */
+    }
+    return lit;
 }
 
 /* The bold letters in any colour, with a dark edge when they lie on a picture. */
@@ -208,15 +237,22 @@ static void Everyone(unsigned id)
     }
 }
 
-int Bof2MenuInfoWanted(void) { return (g_bof2_opt[OPT_COMPARE] || g_bof2_opt[OPT_OWNED]) && Shop(); }
+int Bof2MenuInfoWanted(void)
+{
+    return ((g_bof2_opt[OPT_COMPARE] || g_bof2_opt[OPT_OWNED]) && Shop()) || (g_bof2_opt[OPT_COMPARE] && EquipSame());
+}
 
 void Bof2MenuInfoDraw(void)
 {
+    static int same;                      /* pictures in a row: the original takes a few to write its numbers */
+    same = g_bof2_opt[OPT_COMPARE] && EquipSame() ? same + 1 : 0;
+    if (same > 6) for (int k = 0; k < STATS; k++) Write("same", 120, 68 + 16 * k, SOFT, 0);
     const int shop = Shop();
     const unsigned id = g_ram[0x1CC3];
     if (!shop || !id) return;
-    if (shop == 1 && g_bof2_opt[OPT_COMPARE]) {
-        Portraits(id);
+    static const uint8 none[6];
+    if (g_bof2_opt[OPT_COMPARE] && Slot(id, none) >= 0) {
+        if (shop == 1) Portraits(id);
         if (Bof2SideWidth() >= 40) Everyone(id);
     }
     if (!g_bof2_opt[OPT_OWNED]) return;

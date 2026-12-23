@@ -10,7 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <float.h>
-enum { C = 32, R = 20, N = C * R, MAXL = 400 };
+#ifndef ROWS
+#define ROWS 20      /* 64 for the grounds the view travels over */
+#endif
+enum { C = 32, R = ROWS, N = C * R, MAXL = 400 };
 static float *Dm; static int uniq; static int tof[N]; static float *Ea, *Ed; /* edge differences */
 static float g_pow, g_edge;
 #define D(a,b) Dm[(size_t)tof[a]*uniq+tof[b]]

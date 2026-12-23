@@ -24,7 +24,12 @@ picture lists every member who has joined, with all changes at 21:9 and the new 
 
 The numbers come from a copy of the game's own stat routine (`$C3:B3BA`), including bonuses of single items and of
 united shamans, so a united member is compared in the united form. The equip page and the shop's Swch page of the
-original compare already, so nothing was added there. Next-level experience is on the original's menu page too.
+original compare already. The equip page shows nothing for a thing that changes no number (fishing rods, charms), so there
+the option writes "same" beside each stat.
+
+Shops come in two kinds of list (`$1CBB` 4 and 7). Both can sell gear beside the portraits. Item shops show the bag's free
+places instead of portraits; for the accessories they sell, the window beside the picture has the changes (16:9 and up).
+Next-level experience is on the original's menu page too.
 
 ## Show what you own in shops
 

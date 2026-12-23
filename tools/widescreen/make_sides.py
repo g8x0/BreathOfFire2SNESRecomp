@@ -34,11 +34,14 @@ KEEP = {
 }
 
 
-# These move: their map holds three pictures, 21 rows apart, shown in turn. The sides are the same for all three.
-FRAMES = {0x2F7: (0, 21, 42), 0x2FB: (0, 21, 42)}
+# Their map holds more pictures, shown in turn or later in the fight (the ground cracks, the forest burns, the water
+# drains). A side copies the same places in each of them.
+FRAMES = {k: (0, 21, 42) for k in (0x2EE, 0x2F0, 0x2F2, 0x2F7, 0x2FB, 0x2FF)} | {0x2E6: (0, 32)}
+# The view travels over all 64 rows of these, from row 20 down and round to row 19: one tall picture.
+TALL = {0x2E1: ("A", "A"), 0x2E2: ("A", "A")}
 
 
-def ground(state, at=None):
+def ground(state, at=None, ROWS=ROWS):
     """The ground's 32x20 tilemap entries and its picture, from the picture memory in a save state."""
     b = state.read_bytes()
     i = b.index(b"PPU0") + 8
@@ -63,19 +66,21 @@ def ground(state, at=None):
 
 
 def cells(pic):
+    ROWS = len(pic) // 8
     lift = (pic.astype(np.float32) / 255) ** .6 * 255      # dark cuts show more than their numbers say
     f = lambda q: q.reshape(ROWS, 8, COLS, 8, 3).transpose(0, 2, 1, 3, 4).reshape(ROWS * COLS, 192)
     return np.ascontiguousarray(f(lift))
 
 
 def solve(lib, pic, left, how, keep):
+    ROWS = len(pic) // 8
     o, ban = SET[how], np.zeros(ROWS * COLS, np.uint8)
     for x0, x1, y0, y1 in keep:
         for r in range(y0, y1 + 1):
             for x in range(x0, x1 + 1): ban[r * COLS + (COLS - 1 - x if left else x)] = 1
     out, seam, F = np.zeros((ROWS, SIDE), np.int16), np.zeros((ROWS, SIDE), np.float32), ctypes.c_float
     pix = cells(pic[:, ::-1] if left else pic)
-    lib.solve(pix.ctypes.data_as(P), ban.ctypes.data_as(P), SIDE, o["want"], F(o["pw"]), F(o["edge"]), F(o["hold"]),
+    lib.solve(pix.ctypes.data_as(P), ban.ctypes.data_as(P), SIDE, min(o["want"], 200) if ROWS > 20 else o["want"], F(o["pw"]), F(o["edge"]), F(o["hold"]),
               out.ctypes.data_as(P), seam.ctypes.data_as(P))
     return (out // COLS * COLS + COLS - 1 - out % COLS)[:, ::-1] if left else out
 
@@ -117,6 +122,12 @@ def toolkit(lib, ent, pic, left):
     return np.array([first[v] for v in o.side[0 if left else 1][:ROWS * SIDE]]).reshape(ROWS, SIDE)
 
 
+def fnv(ent):
+    h = 0xCBF29CE484222325
+    for e in ent.flat: h = ((h ^ int(e)) * 0x100000001B3) & (1 << 64) - 1
+    return h
+
+
 def draw(pic, side):
     tile = lambda c: pic[c // COLS * 8:][:8, c % COLS * 8:][:, :8]
     return np.concatenate([np.concatenate([tile(int(c)) for c in r], 1) for r in side], 0)
@@ -144,20 +155,27 @@ def main():
     glue.write_text(f'#include "{(ROOT / "tools/widescreen/make_sides.c").as_posix()}"\n#undef D\n#include "snes/ws_picture_extend.c"\n'
                     '__declspec(dllexport) int toolkit(const uint16_t *e, const uint8_t *p, int c, int r, int s, WsPictureExtension *o)\n'
                     '{ return WsPictureExtend(e, p, c, r, s, o); }\n')
-    subprocess.run(["clang", "-O3", "-march=native", "-ffast-math", "-w", "-shared", f"-I{run}", f"-I{run / 'snes'}", "-o", str(dll), str(glue)], check=True)
-    lib = ctypes.CDLL(str(dll))
+    tall = work / "tall.dll"
+    for out, more in ((dll, []), (tall, ["-DROWS=64"])):
+        subprocess.run(["clang", "-O3", "-march=native", "-ffast-math", "-w", "-shared", *more, f"-I{run}", f"-I{run / 'snes'}", "-o", str(out), str(glue)], check=True)
+    lib, high = ctypes.CDLL(str(dll)), ctypes.CDLL(str(tall))
     table, shots, done = [], [], {}
     for k in want:
+        if k in TALL:
+            ent, pic, first = ground(states / f"{k:03X}.sav", 20, 64)
+            side = [solve(high, pic, not i, TALL[k][i], []) for i in (0, 1)]
+            table.append((k, fnv(ent[:ROWS]), first, side))
+            Image.fromarray(np.concatenate([draw(pic, side[0]), pic, draw(pic, side[1])], 1)).save(work / f"tall-{k:03X}.png")
+            continue
         ent, pic, first = ground(states / f"{k:03X}.sav", FRAMES.get(k, (None,))[0])
         side = [toolkit(lib, ent, pic, not i) if how == "T" else solve(lib, pic, not i, how, KEEP.get((k, i), []))
                 for i, how in enumerate((LEFT[k], RIGHT[k]))]
         side = done[k] = by_hand(k, *(np.array(q) for q in side), done)
         assert max(q.max() for q in side) < ROWS * COLS
         for at in FRAMES.get(k, (first,)):
-            h = 0xCBF29CE484222325
-            for e in ground(states / f"{k:03X}.sav", at)[0].flat: h = ((h ^ int(e)) * 0x100000001B3) & (1 << 64) - 1
-            table.append((k, h, at, side))
-        shots.append((f"{k:03X}", np.concatenate([draw(pic, side[0]), pic, draw(pic, side[1])], 1)[:152]))
+            ent, pic, _ = ground(states / f"{k:03X}.sav", at)
+            table.append((k, fnv(ent), at, side))
+            shots.append((f"{k:03X} {at}", np.concatenate([draw(pic, side[0]), pic, draw(pic, side[1])], 1)[:152]))
     for i in range(0, len(shots), 16):
         some = shots[i:i + 16]; w, high = some[0][1].shape[1] + 8, 166
         sheet = Image.new("RGB", (2 * w, high * ((len(some) + 1) // 2))); d = ImageDraw.Draw(sheet)
@@ -166,14 +184,14 @@ def main():
         sheet.save(work / f"sheet-{i // 16}.png")
     if a.only: return
     text = ["/* Made by tools/widescreen/make_sides.py. For each battle ground: a hash of its tilemap, the map row it starts at and, row by row, which cell",
-            " * of the picture each of the 28 cells to the left and to the right copies. Two letters a cell, base 36:",
-            " * row * 32 + column. Nothing is mirrored. Positions only; nothing of the game is in here. */",
+            " * of the picture each of the 28 cells to the left and to the right copies. Two letters a cell, 36 * a + b with",
+            " * 0-9 A-Z a-z for 0 to 61: row * 32 + column. Nothing is mirrored. Positions only; nothing of the game is in here. */",
             '#include "bof2_battle_sides.h"', "", "const Bof2BattleSides kBof2BattleSides[] = {"]
-    dig = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    dig = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     word = lambda r: "".join(dig[int(c) // 36] + dig[int(c) % 36] for c in r)
     for k, h, first, (l, r) in table:
-        text.append(f"    {{0x{h:016X}ull, {first}, /* {k:03X} */ {{")
-        text += [f'        {{"{word(l[y])}", "{word(r[y])}"}},' for y in range(ROWS)]
+        text.append(f"    {{0x{h:016X}ull, {first}, {len(l)}, /* {k:03X} */ (const char *const[][2]){{")
+        text += [f'        {{"{word(l[y])}", "{word(r[y])}"}},' for y in range(len(l))]
         text.append("    }},")
     text += ["};", f"const int kBof2BattleSidesCount = {len(table)};", ""]
     (ROOT / "src/bof2_battle_sides.c").write_text("\n".join(text), encoding="utf-8", newline="\n")

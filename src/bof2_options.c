@@ -114,7 +114,7 @@ static const Option kOptions[OPT_COUNT] = {
         "In battle, a gauge under each enemy you can see. BARS + NUMBERS adds the HP it has left." },
     [OPT_COMPARE] = { "ShopCompare", "COMPARE GEAR IN SHOPS", kOnOff, 2, 0, PAGE_BATTLES, NULL,
         "When you buy gear, shows on each portrait what it would change. E: wears it now. V before the number: vigor. "
-        "A wide picture also lists everyone who has joined." },
+        "A wide picture also lists everyone who has joined. The equip page says \"same\" when nothing changes." },
     [OPT_OWNED] = { "ShopOwned", "SHOW WHAT YOU OWN IN SHOPS", kOnOff, 2, 0, PAGE_BATTLES, NULL,
         "When you buy, shows how many you have in the bag and in storage, and how many are worn." },
     [OPT_NOTES] = { "ClearNotes", "CLEARER DESCRIPTIONS", kOnOff, 2, 0, PAGE_BATTLES, Bof2RomEditRequest,
@@ -130,7 +130,7 @@ static const Option kOptions[OPT_COUNT] = {
     [OPT_SHARE] = { "SharedExp", "SHARED EXPERIENCE", kShare, 4, 0, PAGE_DEFINITIVE, Bof2ShareApply,
         "Members who stay out of the fight learn too. EQUAL also lifts everyone to the most experience anyone has." },
     [OPT_PARTY] = { "PartyChange", "CHANGE PARTY", kParty, 3, 0, PAGE_DEFINITIVE, Bof2PartyApply,
-        "Opens the party screen while you walk: L3 or E, or Start as well. Not where the story needs certain members." },
+        "Opens the party screen while you walk: L3 or E, or Start as well. Needs five members and a home in Township, and not where the story needs certain members." },
     [OPT_UNCAP_DAMAGE] = { "UncapDamage", "UNCAPPED DAMAGE", kOnOff, 2, 0, PAGE_DEFINITIVE, Bof2UncapApply,
         "A hit can do up to 9999 instead of 999." },
     [OPT_UNCAP_STATS] = { "UncapStats", "UNCAPPED STATS", kOnOff, 2, 0, PAGE_DEFINITIVE, Bof2UncapApply,

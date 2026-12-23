@@ -1,5 +1,17 @@
 # Changes
 
+## 0.2.5
+
+- Widescreen, dark cave with a circle of light around the party: a piece of the circle no longer shows at the far left and right.
+- Widescreen battles on a cliff or a castle bridge, where flying enemies carry the fight to another height: the sides follow
+  the view all the way instead of turning into flat sky. Grounds that crack, burn or dry out during a fight have matching
+  sides too.
+- Widescreen: the sides no longer flash black when the screen shakes, for example while a rock rolls down.
+- Compare gear in shops: works in every shop that sells gear, also those that showed only "Own". Item shops that sell
+  accessories show the list beside the picture. "Own" no longer covers a portrait.
+- The equip page says "same" when a thing changes no number, such as a fishing rod. (With "Compare gear in shops" on.)
+- Change party: when the party screen cannot open yet, a message says why.
+
 ## 0.2.4
 
 - Places with lit and dark areas, such as the night grass field near the start: the black strip on the right side in
