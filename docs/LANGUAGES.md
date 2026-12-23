@@ -3,6 +3,35 @@
 English is the game's own language and the default. Other languages come from fan translations you download yourself:
 nothing translated ships with this project.
 
+## Ryusui's English translation, step by step
+
+It is optional, and it is not in the download of this game: you get it from its own page, and the Companion does the rest.
+
+1. **Use your plain, unpatched USA ROM.** Don't patch it yourself: the game does that in memory. A ROM that is already
+   patched is refused, so choose the original one on the **Game** page.
+2. In the Companion open **Tools** and press **Open** beside **Ryusui's English translation**. If you don't have the
+   translation yet, its [download page](https://www.romhacking.net/translations/1384/) opens. Download version **1.2b**; the file
+   is `bof2v1.2b.zip`. Leave it zipped.
+3. Press the same button again. It finds the zip in your **Downloads** folder, adds it and sets the language to
+   **English (Ryusui)**. On Android press **2. add it** and pick the zip.
+4. Press **Play**. The very first start shows a black screen, *First Startup*, that counts for about half a minute. When it
+   says *Press Start Button*, press **Start**: Enter on a keyboard, Start on a controller, the **START** button on Android.
+
+**By hand**, or when the zip is somewhere else: on the **Language** page press **Browse…** at **Add from a .zip**, pick the zip, and
+set **Language** to **English (Ryusui)** at the top. The other translations are added this way too.
+
+| It says or does | What to do |
+|---|---|
+| "The game does not know this patch" or "This zip holds no translation patch the game knows" | It is another version, or made for the Japanese ROM. Get 1.2b |
+| "Choose your Breath of Fire II (USA) ROM…" | The chosen ROM is missing, already patched, or not the USA one |
+| The game is still in the old English | The language was not switched, or the game was still running. Close it, set **Language** on the Language page, then start it again |
+| Your save is gone | It is safe. Each language has its own saves; a game started in the old English stays there |
+| It stands on a black screen with text | That is the first-start check. Wait for *Press Start Button*, then press Start |
+
+While you play in it, these are off: RetroAchievements, the randomizer, Archipelago, enemy HP, shop comparison, reading aloud and
+the GBA look. Widescreen, save states, rewind, text speed, battle and experience settings, fixes and music packs work.
+Running is the translation's own: hold **B**. The [whole list](#what-works-in-which-language) is below.
+
 ## For players
 
 1. Download the translation from the page in the table. You do not patch your ROM.
@@ -21,7 +50,7 @@ game plays in English and says so.
 | Code | Language | Translation | Where its authors or the community publish it |
 |---|---|---|---|
 | `es` | Spanish | Vegetal Translations (Vegetal Gibber and CHRoNo), v1.2 | [romhacking.net 3241](https://www.romhacking.net/translations/3241/) |
-| `en-ryusui` | English, a new translation | Ryusui (Watercrown Productions) and d4s, v1.2b | [watercrown.info](https://watercrown.info/category/breath-of-fire-2/), [romhacking.net 1384](https://www.romhacking.net/translations/1384/) |
+| `en-ryusui` | English, a new translation: **English (Ryusui)** | Ryusui (Watercrown Productions) and d4s, v1.2b | [watercrown.info](https://watercrown.info/category/breath-of-fire-2/), [romhacking.net 1384](https://www.romhacking.net/translations/1384/) |
 | `pt-BR` | Portuguese (Brazil) | Dindo, denim, Taihen, Saty and Venom Snake, v1.01, based on Ryusui and d4s | [romhacking.net.br](https://www.romhacking.net.br/index.php?topic=2636.0) |
 | `de` | German | Team BOF2 (d4s, Bredator, Reaper84; tests Flobo, Hydr0x), v1.0 | [Zophar's Domain](https://www.zophar.net/translations/snes/german/breath-of-fire-ii.html) |
 

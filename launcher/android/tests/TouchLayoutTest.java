@@ -35,6 +35,8 @@ public final class TouchLayoutTest {
         check(TouchLayout.shownIn(TouchLayout.X, TouchLayout.PANEL) && !TouchLayout.shownIn(TouchLayout.SYSTEM, TouchLayout.PANEL) && !TouchLayout.shownIn(TouchLayout.Y, TouchLayout.BATTLE), "buttons per screen");
         check(TouchLayout.label(TouchLayout.B, TouchLayout.FIELD, TouchLayout.RUN_HOLD).equals("Run") && TouchLayout.label(TouchLayout.B, TouchLayout.FIELD, TouchLayout.RUN_ALWAYS).equals("Walk")
                 && TouchLayout.label(TouchLayout.B, TouchLayout.FIELD, TouchLayout.RUN_OFF).equals("B"), "B says what the Run setting makes it do");
+        check(TouchLayout.bits(TouchLayout.MAP, TouchLayout.UNKNOWN) == TouchLayout.SNES_START && TouchLayout.label(TouchLayout.MAP, TouchLayout.UNKNOWN, 0).equals("START"), "START on the title");
+        for (int s = 1; s <= TouchLayout.GUIDE; s++) check(TouchLayout.bits(TouchLayout.MAP, s) == TouchLayout.SNES_SELECT && !TouchLayout.letters(TouchLayout.MAP, s).equals("START"), "Select everywhere else");
         System.out.println("TouchLayout: " + checks + " checks passed");
     }
 }

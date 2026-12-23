@@ -26,7 +26,7 @@
 #include "host_main.h"
 #include "runner_input.h"
 
-enum { B = 0x0001, UP = 0x0010, DOWN = 0x0020, LEFT = 0x0040, RIGHT = 0x0080, A = 0x0100 };
+enum { B = 0x0001, START = 0x0008, UP = 0x0010, DOWN = 0x0020, LEFT = 0x0040, RIGHT = 0x0080, A = 0x0100 };
 enum { COLS = 32, ROWS = 28, TEXT = 0x2000, BLANK = 3, BOXES = 12,
        HOLD = 2, GAP = 2, SETTLE = 14, AFTER_BUTTON = 12, CLICK_LIFE = 300, TOGETHER = 10, HIDE_MS = 3000 };
 enum { MODE = 0x0C80, MAP = 0x0C99, IN_FIELD = 2, IN_TEXT = 4, IN_MENU = 6, IN_BATTLE = 8, TITLE = 0x26C,
@@ -70,7 +70,7 @@ static unsigned text_sum(void)   /* changes when anything on the screen does */
 
 static struct { Box box; unsigned since; } s_box[BOXES];
 static int s_boxes;
-static unsigned s_frame;
+static unsigned s_frame, s_cursor_at;
 
 /* The lit boxes, and the one that is the cursor. Boxes that came within a few frames of each other were drawn together:
  * the cursor is then the one to the right, or below. */
@@ -332,15 +332,18 @@ uint32_t Bof2MouseInputs(uint32_t human)
 
     const int mode = g_ram[MODE], title = rd16(MAP) == TITLE && mode == IN_FIELD;
     Box cur = { 0, 0, 0, 0 };
+    if (mode == 0 && rd16(MAP) == 0 && s_click) { forget(); return press(START, NULL, 0); }   /* the logos; a translation's opening */
     if (mode != IN_MENU && mode != IN_TEXT && !battle() && !title) { forget(); s_boxes = 0; s_moved = 0; return 0; }
     const int asked = !battle() || g_ram[BATTLE_ASKS] == 6;
     if (!asked || !find_cursor(&cur)) {   /* text to read, or a page to look at */
         const int click = s_click, back = s_back;
+        if (title && click && s_frame - s_cursor_at > 60) { forget(); return press(START, NULL, 0); }   /* the logo, not a menu between two windows */
         if (!title && click) { forget(); return press(A, NULL, 0); }
         if (!title && back) { forget(); return press(B, NULL, 0); }
         forget();
         return 0;
     }
+    s_cursor_at = s_frame;
 
     /* The step before: has the cursor moved, and nearer? */
     if (s_step.settle) {

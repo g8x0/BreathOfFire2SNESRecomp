@@ -1139,21 +1139,40 @@ static void BlackBelow(void)
 
 /* ---- the frame ---------------------------------------------------------------------------------------------- */
 
-/* The translations with their own code tint the picture blue on the lines of a text window, and only there. The window is
- * as wide as the original screen, so the sides go without the tint: such a line is drawn again without it and the middle
- * put back. */
-static void WindowTint(unsigned line)
+/* The translations with their own code draw a text window's ground with colour math on its lines: the picture tinted blue,
+ * or, with their "Opaque" window, no picture at all and the blue alone. The window is as wide as the original screen, but
+ * both reach the sides. So such a line is drawn again as the last line without a window was, and the middle put back.
+ * A battle's box lies below the ground, where the sides are black: there only the tint goes. */
+static void WindowSides(unsigned line)
 {
-    static int whole;              /* the first line has it too: then it is the picture's, not a window's */
-    const int tint = !g_ppu->cgwsel && (g_ppu->cgadsub & 0xE3) == 0x23 && (g_ppu->fixedColor & 0x7C00) && !(g_ppu->fixedColor & 0x3FF);
-    if (line == 1) whole = tint;
-    if (!tint || whole || Bof2StockCode() || line > 224 || !(s_pic.left || s_pic.right)) return;
-    uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)(line - 1) * g_ppu->renderPitch] + g_ppu->extraLeftRight, middle[256];
-    const uint8_t math = g_ppu->cgadsub;
+    static struct { uint8_t main, sub, cgwsel, cgadsub; uint16_t fixed; int have, whole, box; } plain;
+    if (Bof2StockCode() || line < 1 || line > 224) return;
+    Ppu *p = g_ppu;
+    int window = (p->cgadsub & 0xE3) == 0x23 && !(p->fixedColor & 0x3FF)
+        && (p->screenEnabled[0] == 4 || p->screenEnabled[1] == 4 || (!p->cgwsel && (p->fixedColor & 0x7C00)));
+    if (line == 1) { plain.have = plain.box = 0; plain.whole = window; }   /* from the first line on it is the picture's, not a window's */
+    /* The blue is taken off two lines after the rest: a map that has colour math of its own shows it there. */
+    if (plain.box && plain.have && (p->fixedColor & 0x7C00) && !(p->fixedColor & 0x3FF) && p->fixedColor != plain.fixed) window = 1;
+    plain.box = window;
+    if (!window) {
+        plain.main = p->screenEnabled[0]; plain.sub = p->screenEnabled[1];
+        plain.cgwsel = p->cgwsel; plain.cgadsub = p->cgadsub; plain.fixed = p->fixedColor;
+        plain.have = 1;
+        return;
+    }
+    if (plain.whole || (!plain.have && !InBattle()) || !(s_pic.left || s_pic.right)) return;
+    uint32_t *row = (uint32_t *)&p->renderBuffer[(size_t)(line - 1) * p->renderPitch] + p->extraLeftRight, middle[256];
+    const uint8_t main = p->screenEnabled[0], sub = p->screenEnabled[1], select = p->cgwsel, math = p->cgadsub;
+    const uint16_t fixed = p->fixedColor;
     memcpy(middle, row, sizeof middle);
-    g_ppu->cgadsub = 0;
-    ppu_renderRasterLine(g_ppu, (int)line);
-    g_ppu->cgadsub = math;
+    p->cgadsub = 0;
+    if (!InBattle()) {
+        p->screenEnabled[0] = plain.main; p->screenEnabled[1] = plain.sub;
+        p->cgwsel = plain.cgwsel; p->cgadsub = plain.cgadsub; p->fixedColor = plain.fixed;
+    }
+    ppu_renderRasterLine(p, (int)line);
+    p->screenEnabled[0] = main; p->screenEnabled[1] = sub;
+    p->cgwsel = select; p->cgadsub = math; p->fixedColor = fixed;
     memcpy(row, middle, sizeof middle);
 }
 
@@ -1204,7 +1223,7 @@ static void Observe(const Ppu *ppu, unsigned line, void *context)
 {
     Bof2PanelRecord(ppu, line, context);
     if (line >= 1 && line <= 224) s_ground[line - 1] = (uint8_t)GroundLine(ppu);
-    WindowTint(line);
+    WindowSides(line);
     if (InBattle()) { EffectLine(ppu, line); if (line != kObserveLine) BreathLine(ppu, line); }
     if (line != kObserveLine) { WipeLine(ppu, line); return; }
     FieldPolicy(ppu);

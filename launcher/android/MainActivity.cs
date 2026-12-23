@@ -1,6 +1,8 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.OS;
+using Environment = System.Environment;
 using Avalonia;
 using Avalonia.Android;
 using Avalonia.Controls;
@@ -18,6 +20,7 @@ namespace BreathOfFire2.Companion;
 [IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { Intent.CategoryLeanbackLauncher })]
 public sealed class MainActivity : AvaloniaMainActivity
 {
+    private static bool watching;
     private GameLauncher? launches;
     private AndroidControllers? controllers;
 
@@ -30,11 +33,24 @@ public sealed class MainActivity : AvaloniaMainActivity
         controllers ??= new AndroidControllers(this);
         HostPlatform.PackageGameRunning = GameRunning;
         HostPlatform.PickZip = PickZipAsync;
+        TranslationFinder.OpenPage = page => StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse(page.AbsoluteUri)));
+        HostPlatform.DescribeDevice = DescribeDevice;
+        HostPlatform.ShareReport = Share;
         CompanionApp.AdapterFactory = () => new GameAdapter(Path.Combine(files, "companion"), game);
         CompanionApp.LaunchServiceFactory = () => launches;
         CompanionApp.ControllerBackendFactory = () => controllers.Backend;
         CompanionApp.SoundOutputFactory = () => new AndroidUiSoundOutput();
         base.OnCreate(state);
+        if (watching) return;
+        watching = true;
+        // An error nobody expected is written down and shown; it does not take the app away. Settings are saved all or nothing.
+        Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, error) =>
+        {
+            ProblemReport.Write(game, error.Exception);
+            error.Handled = true;
+            Android.Widget.Toast.MakeText(this, "Something went wrong. Tools, Problem report has the details.", Android.Widget.ToastLength.Long)?.Show();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, error) => ProblemReport.Write(game, error.ExceptionObject as Exception);
     }
 
     /// <summary>Copies the packaged data files out when this build has not done it yet. The player's own files have other names.</summary>
@@ -85,6 +101,22 @@ public sealed class MainActivity : AvaloniaMainActivity
             catch { File.Delete(copy); throw; }
             return copy;
         }
+    }
+
+    private bool Share(string text)
+    {
+        var send = new Intent(Intent.ActionSend).SetType("text/plain")!.PutExtra(Intent.ExtraSubject, "Breath of Fire II: problem report")!.PutExtra(Intent.ExtraText, text)!;
+        StartActivity(Intent.CreateChooser(send, "Send the problem report"));
+        return true;
+    }
+
+    private string DescribeDevice()
+    {
+        var text = new System.Text.StringBuilder($"{Build.Manufacturer} {Build.Model}, Android {Build.VERSION.Release}, page size {Environment.SystemPageSize}");
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            foreach (var end in ((ActivityManager)GetSystemService(ActivityService)!).GetHistoricalProcessExitReasons(PackageName, 0, 5))
+                text.Append($"\n{DateTimeOffset.FromUnixTimeMilliseconds(end.Timestamp).LocalDateTime:g} {(end.ProcessName?.EndsWith(GameLauncher.ProcessSuffix) == true ? "game" : "launcher")} ended: reason {end.Reason}, status {end.Status}, {end.Description}");
+        return text.ToString();
     }
 
     private bool GameRunning() =>

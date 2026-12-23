@@ -228,6 +228,7 @@ final class TouchOverlay extends View {
 
     private void pressed(TouchLayout.Item i, boolean down) {
         held[i.id] = down;
+        if (down && i.id == TouchLayout.MAP) mapBits = TouchLayout.bits(i.id, state);
         if (down) { pressedAt[i.id] = SystemClock.uptimeMillis(); press[i.id] = 1; tick(HapticFeedbackConstants.VIRTUAL_KEY, LIGHT); }
         if (i.id == TouchLayout.FAST) {
             // tap = keep it on, hold = only while held
@@ -246,7 +247,7 @@ final class TouchOverlay extends View {
         for (int i = 0; i < TouchLayout.COUNT; i++) {
             final boolean brief = !held[i] && now - pressedAt[i] < MIN_PRESS_MS;
             lingering |= brief;
-            if (held[i] || brief) b |= TouchLayout.bits(i);
+            if (held[i] || brief) b |= i == TouchLayout.MAP ? mapBits : TouchLayout.bits(i, state);
         }
         if (lingering) { removeCallbacks(late); postDelayed(late, MIN_PRESS_MS); }
         if (running) b |= TouchLayout.SNES_B;
@@ -255,6 +256,7 @@ final class TouchOverlay extends View {
         if (b != sent && ready) { sent = b; GameActivity.nativeButtons(b); }
     }
     private long startUntil;
+    private int mapBits;          // Start or Select, as it was when the finger went down
 
     void releaseAll() {
         for (int i = 0; i < fingers.size(); i++) if (fingers.valueAt(i).picture) pointer(fingers.valueAt(i), MotionEvent.ACTION_UP, 0);
@@ -429,7 +431,8 @@ final class TouchOverlay extends View {
         boolean busy = false;
         final boolean portrait = layout.form == TouchLayout.PORTRAIT;
         if (portrait) drawDeck(c);
-        final boolean idle = fade && !portrait && fingers.size() == 0 && now - lastTouch > 4000 && !editing && !panel;
+        final boolean idle = fade && !portrait && fingers.size() == 0 && now - lastTouch > 4000 && !editing && !panel
+                && state != TouchLayout.UNKNOWN;        // START must be easy to see
         final float target = controller && !editing ? 0 : idle ? 0.3f : 1;
         final float was = presence;
         presence = toward(presence, target, ms / (target > presence ? 80 : controller ? 200 : 400));
@@ -489,8 +492,8 @@ final class TouchOverlay extends View {
 
     private void drawButton(Canvas c, TouchLayout.Item i, float a, float p) {
         final float k = 1 - 0.06f * p, hw = i.hw * k, hh = i.hh * k;
-        drawTile(c, i.cx, i.cy, hw, hh, i.id == TouchLayout.A ? EMBER : i.id == TouchLayout.SYSTEM ? NAVY : BLUE, a, p);
-        final String letters = TouchLayout.letters(i.id), use = TouchLayout.label(i.id, state, run);
+        drawTile(c, i.cx, i.cy, hw, hh, i.id == TouchLayout.A || i.id == TouchLayout.MAP && state == TouchLayout.UNKNOWN ? EMBER : i.id == TouchLayout.SYSTEM ? NAVY : BLUE, a, p);
+        final String letters = TouchLayout.letters(i.id, state), use = TouchLayout.label(i.id, state, run);
         // No icon for these: the letter itself, and L and R where they do not change the leader.
         final boolean plain = use.equals(letters) || !use.isEmpty() && !TouchLayout.isFace(i.id);
         if (!letters.isEmpty() && (labels == LABEL_SNES || plain)) {

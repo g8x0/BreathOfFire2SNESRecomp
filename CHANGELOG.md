@@ -1,5 +1,24 @@
 # Changes
 
+## 0.3.2
+
+- **Android: choosing your ROM no longer closes the app.** Every Android version until now did that on every phone, so
+  nobody could start the game. Reported by thabans and MrYoso, thank you.
+- **Android: a problem report.** After a crash, **Tools**, **Problem report** opens your phone's share menu with the last
+  error, the end of the game's log and the device model. Nothing is sent by itself. An unexpected error in the Companion now
+  shows a message instead of closing it.
+- **Widescreen with Ryusui's, the Portuguese and the German translation: the picture beside a text window.** With the
+  window set to **Opaque** the sides went black there, and in a dark place the window's blue ran across the whole screen.
+  Reported by slayzerhiryu-design, thank you.
+- **Android: a START button on the opening and the title.** It was only in the **…** panel. Ryusui's translation waits for
+  Start and accepts nothing else, so on a phone it looked frozen. In the original game, tapping the picture works too, and so
+  does a mouse click on a computer.
+- **Ryusui's English translation with one button.** The Companion has a new card on its **Tools** page: it finds the download
+  in your Downloads folder, adds it and switches the game to it, or opens the download page when you don't have it yet. On
+  Android it is two buttons. The translation itself is still your own download; it is not in this release.
+- It is now called **English (Ryusui)** in the launcher and in the game, and the README and `docs/LANGUAGES.md` say step by
+  step how to add it.
+
 ## 0.3.1
 
 - **Linux and Steam Deck.** The same game and the same Companion, as one AppImage or as a zip, with nothing to install. It

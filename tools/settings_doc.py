@@ -42,7 +42,7 @@ def rows():
             if not opts:
                 opts = TIMES if "Times" in body[head.end():] else PERCENT if "Range(0, 10)" in body[head.end():] else []
             if s[-1] and "Translations.All" in body:
-                opts = [("", "English"), ("es", "Spanish"), ("pt-BR", "Portuguese (Brazil)"), ("de", "German"), ("en-ryusui", "English, a new translation")]
+                opts = [("", "English"), ("es", "Spanish"), ("pt-BR", "Portuguese (Brazil)"), ("de", "German"), ("en-ryusui", "English (Ryusui's translation)")]
             if "PalettePacks.Off" in body:
                 opts = [("", "Off"), ("+", "the packs you added")]
             names = dict(opts)

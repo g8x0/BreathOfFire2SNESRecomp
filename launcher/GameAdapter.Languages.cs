@@ -21,8 +21,8 @@ public sealed partial class GameAdapter : ILanguageGame
         var installed = Translations.Installed(PatchDirectory(profile)!, CurrentRom(profile));
         return new[] { new LanguageInfo(Translations.English, "English", true, "The game's own language.") }
             .Concat(Translations.All.Select(entry => new LanguageInfo(entry.Code, entry.Name, installed.ContainsKey(entry.Code),
-                (installed.TryGetValue(entry.Code, out var file) ? $"Patch in place ({file}). It has its own saves" : "Add the patch you downloaded")
-                    + (entry.OwnCode ? ". Some options do not work in it; the in-game settings show which" : ""),
+                (installed.TryGetValue(entry.Code, out var file) ? $"Patch in place ({file}). It has its own saves" : entry.Code == TranslationFinder.Ryusui ? "The Tools page gets and adds it for you" : "Add the patch you downloaded")
+                    + (entry.OwnCode ? ". Some options do not work in it; the in-game settings show which" : "") + FirstStart(entry),
                 entry.Credit, KeepsAchievements: false)))
             .ToList();
     }
@@ -35,6 +35,10 @@ public sealed partial class GameAdapter : ILanguageGame
             ?? throw new InvalidDataException("The game does not know this patch. " + Translations.Accepted);
         return new(entry.Code, entry.Name);
     }
+
+    /// <summary>These two check the ROM once, about half a minute, and then wait for Start.</summary>
+    private static string FirstStart(Translations.Entry entry) =>
+        entry.Code is "en-ryusui" or "de" ? ". Its first start checks itself for half a minute; then press Start" : "";
 
     private const string NoRom = "Choose your Breath of Fire II (USA) ROM on the Game page first: a patch is checked against it.";
 
@@ -51,14 +55,16 @@ public sealed partial class GameAdapter : ILanguageGame
     private static void AddFromZip(string folder, IReadOnlyDictionary<string, JsonElement> values)
     {
         if (!values.TryGetValue(PatchZipId, out var value) || value.GetString() is not { Length: > 0 } zip) return;
+        foreach (var (name, patch, _) in Translations.ReadZip(zip, values[RomId].GetString()!)) KeepPatch(folder, name, patch);
+    }
+
+    private static void KeepPatch(string folder, string name, byte[] patch)
+    {
         var languages = Path.Combine(folder, Translations.Folder);
         Directory.CreateDirectory(languages);
-        foreach (var (name, patch, _) in Translations.ReadZip(zip, values[RomId].GetString()!))
-        {
-            var temporary = Path.Combine(languages, name + ".adding");
-            File.WriteAllBytes(temporary, patch);
-            File.Move(temporary, Path.Combine(languages, name), overwrite: true);
-        }
+        var temporary = Path.Combine(languages, name + ".adding");
+        File.WriteAllBytes(temporary, patch);
+        File.Move(temporary, Path.Combine(languages, name), overwrite: true);
     }
 
     private static string Chosen(IReadOnlyDictionary<string, JsonElement> values) =>
@@ -70,7 +76,7 @@ public sealed partial class GameAdapter : ILanguageGame
         var code = Chosen(values);
         if (Translations.Find(code) is not { } entry) return "";
         return Translations.Installed(Path.Combine(folder, Translations.Folder), rom).ContainsKey(code) ? $" Language: {entry.Name}."
-            : $" {entry.Name} needs its patch (Language page). Until then the game plays in English.";
+            : $" {entry.Name} needs its patch ({(code == TranslationFinder.Ryusui ? "Tools" : "Language")} page). Until then the game plays in English.";
     }
 
     /// <summary>A translation, the randomizer and Archipelago turn achievements off, as the game does.</summary>

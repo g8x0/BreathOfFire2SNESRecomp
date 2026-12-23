@@ -193,8 +193,9 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
             .ToDictionary(pair => pair.Key, pair => pair.Value.Clone(), StringComparer.Ordinal);
         foreach (var key in LauncherKeys)
             // A value never chosen stays unsaved, so it keeps following the game folder.
-            if (stored.Values.ContainsKey(key) || !Same(values[key], current.Values[key])) json[key] = values[key].Clone();
-        var jsonChanged = json.Count != stored.Values.Count || json.Any(pair => !stored.Values.TryGetValue(pair.Key, out var old) || !Same(old, pair.Value));
+            // One this system does not show (a phone has no folder row and makes no player YAML) may be in none of the three.
+            if (values.TryGetValue(key, out var chosen) && (stored.Values.ContainsKey(key) || !current.Values.TryGetValue(key, out var old) || !Same(chosen, old))) json[key] = chosen.Clone();
+        var jsonChanged = json.Count != stored.Values.Count || json.Any(pair => !stored.Values.TryGetValue(pair.Key, out var saved) || !Same(saved, pair.Value));
         void WriteJson() { if (jsonChanged) Store(profile).Write(json, stored.Revision); }
 
         var folder = values[FolderId].GetString()!;
@@ -294,7 +295,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     public string MusicDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), "music");
     public string TrackFileName(int number) => $"bof2_msu-{number}.pcm";
     public IReadOnlyList<KnownMusicPack> KnownPacks => MusicTracks.Packs;
-    public IReadOnlyList<LauncherTool> Tools => ApTools.Concat(new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() }).Where(HostPlatform.Offers).ToArray();
+    public IReadOnlyList<LauncherTool> Tools => LanguageTools.Concat(ApTools).Concat(new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() }).Concat(ReportTools).Where(HostPlatform.Offers).ToArray();
 
     // ---------------------------------------------------------------- jukebox (src/bof2_jukebox.c, docs/JUKEBOX.md)
     // The game's own --jukebox stdin mode: `rate`, `play`, PCM on stdout, loop/ended JSON on stderr, exit 2 = refusal.

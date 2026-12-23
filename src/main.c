@@ -66,6 +66,8 @@
 #endif
 #include "desktop/sdl_compat.h"
 #ifdef __ANDROID__
+#include <sys/stat.h>
+#include <unistd.h>
 /* SDLActivity loads libmain.so and dlsyms its SDL_main. */
 #define main SDL_main
 #endif
@@ -259,8 +261,27 @@ static const SnesDesktopHostGame kGameHost = {
 #ifndef __ANDROID__
 #undef main   /* desktop: keep plain main() even if SDL_main.h remapped it */
 #endif
+#ifdef __ANDROID__
+/* What the game prints goes nowhere on Android, so it goes to a file for the Companion's problem report. This run's only. */
+static void AndroidLog(void)
+{
+    const char *folder = getenv("SNESRECOMP_DATA_DIR");
+    char path[1024];
+    if (!folder || snprintf(path, sizeof path, "%s/logs", folder) >= (int)sizeof path - 16) return;
+    mkdir(path, 0700);
+    strcat(path, "/last-game.log");
+    if (!freopen(path, "w", stdout)) return;
+    dup2(fileno(stdout), fileno(stderr));
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stderr, NULL, _IOLBF, 0);
+}
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef __ANDROID__
+    AndroidLog();
+#endif
     /* --version: the number in VERSION, for scripts/package_release.sh and bug reports. */
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
         puts("Breath of Fire II Recomp " SNES_GAME_VERSION);

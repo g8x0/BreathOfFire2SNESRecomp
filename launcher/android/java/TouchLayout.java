@@ -117,7 +117,7 @@ final class TouchLayout {
 
     /** The word on a button; empty for its icon alone. A face button that has no use worth a word shows its letter. */
     static String label(int id, int state, int run) {
-        if (state == UNKNOWN) return id == A ? "OK" : id == B ? "Back" : isFace(id) ? letters(id) : "";
+        if (state == UNKNOWN) return id == A ? "OK" : id == B ? "Back" : isFace(id) || id == MAP ? letters(id, state) : "";
         switch (id) {
             case A: return state == DIALOGUE ? "OK" : state == FIELD ? "Talk" : "Select";
             case B: return state != FIELD ? "Back" : run == RUN_HOLD ? "Run" : run == RUN_ALWAYS ? "Walk" : "B";
@@ -129,17 +129,18 @@ final class TouchLayout {
         }
     }
 
-    static String letters(int id) {
+    static String letters(int id, int state) {
         switch (id) {
             case A: return "A"; case B: return "B"; case X: return "X"; case Y: return "Y";
-            case L: return "L"; case R: return "R"; case MAP: return "SELECT"; default: return "";
+            case L: return "L"; case R: return "R"; case MAP: return state == UNKNOWN ? "START" : "SELECT"; default: return "";
         }
     }
 
-    static int bits(int id) {
+    /** The opening and the title wait for Start, some translations for nothing else; Select has no use there. */
+    static int bits(int id, int state) {
         switch (id) {
             case A: return SNES_A; case B: return SNES_B; case X: return SNES_X; case Y: return SNES_Y;
-            case L: return SNES_L; case R: return SNES_R; case MAP: return SNES_SELECT; default: return 0;
+            case L: return SNES_L; case R: return SNES_R; case MAP: return state == UNKNOWN ? SNES_START : SNES_SELECT; default: return 0;
         }
     }
 

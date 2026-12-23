@@ -7,7 +7,7 @@ Guide, a randomizer, Archipelago, music packs, translations and more than a hund
 **It plays exactly as the original until you turn something on.** You never edit a file.
 
 [**Download**](https://github.com/rages4calm/BreathOfFire2SNESRecomp/releases/latest) · [**Trailer**](https://www.youtube.com/watch?v=BSvCgMME4ac) · [Quick start](#quick-start) · [Esc menu](#the-in-game-menu-press-esc) ·
-[Features](#features) · [Cheats](#cheats) · [Controls](#controls) · [Launcher](#the-companion-launcher) · [FAQ](#faq) · [Every setting](docs/SETTINGS.md)
+[Features](#features) · [Cheats](#cheats) · [Ryusui's translation](#how-to-play-in-ryusuis-english-translation) · [Controls](#controls) · [Launcher](#the-companion-launcher) · [FAQ](#faq) · [Every setting](docs/SETTINGS.md)
 
 **Discord:** `chrono.trigger` (project author) · [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP)
 
@@ -122,7 +122,7 @@ The menu has nearly everything the launcher has. Choosing files (ROM, patches, m
 | **Definitive Edition and party** | [21 switches for its rules](#definitive-edition-and-party) · change party while you walk · shared experience · damage to 9999 · play on after the ending |
 | **New games** | [Randomizer](#randomizer-and-archipelago) · Archipelago multiworld |
 | **Sound** | [MSU-1 music packs](#sound-and-reading) · jukebox with all 47 songs · text read aloud · captions |
-| **Languages** | [Spanish, Brazilian Portuguese, German, a new English translation](#languages), from your own patch file |
+| **Languages** | [Ryusui's new English](#how-to-play-in-ryusuis-english-translation), Spanish, Brazilian Portuguese, German, from your own patch file |
 | **Services** | [RetroAchievements](#services) · controllers of every kind · one-button updates · save backups |
 
 ### Picture
@@ -266,9 +266,23 @@ Press **M** or **R3** while you walk. It fills in as you play.
 
 ### Languages
 
-- **Translations from your own patch files:** Spanish, Brazilian Portuguese, German and a new English one. Add the
-  patch in the Companion, as downloaded, and choose the language there or in the Esc menu.
+- **Translations from your own patch files:** Ryusui's new English, Spanish, Brazilian Portuguese and German.
 - Each language keeps its own saves. What works in which one, and who made it, is in [docs/LANGUAGES.md](docs/LANGUAGES.md).
+
+#### How to play in Ryusui's English translation
+
+It is optional and is not part of this download: you get it from its own page, and the Companion does the rest.
+**Don't patch your ROM.** The game does it in memory and needs the plain USA ROM.
+
+1. In the Companion open **Tools** and press **Open** beside **Ryusui's English translation**. Its
+   [download page](https://www.romhacking.net/translations/1384/) opens. Download **version 1.2b** (`bof2v1.2b.zip`) and leave it zipped.
+2. Press the same button again. It finds the zip in your **Downloads** folder, adds it and switches the game to it. On Android
+   press **2. add it** and pick the zip.
+3. Press **Play**.
+4. The first start checks itself for about half a minute on a black screen. At *Press Start Button* press **Start** (Enter on a
+   keyboard, the START button on Android).
+
+The other translations are added on the **Language** page. Problems, and what is switched off in it: [step by step](docs/LANGUAGES.md#ryusuis-english-translation-step-by-step).
 
 ### Services
 
@@ -439,7 +453,8 @@ Township, and some story moments keep it shut. A message says why.
 **Is this the Definitive Edition hack?** No. Its rules, numbers and names are here as optional switches. Its rewritten story, music
 changes and Patty's return are not.
 
-**Is there a new English translation?** Yes, Ryusui's, from your own copy of the patch. The original English text is the default.
+**Does it work with Ryusui's translation?** Yes, version 1.2b, from your own download. [Here is how to add it](#how-to-play-in-ryusuis-english-translation). The
+original English text is the default.
 
 ### Picture and sound
 

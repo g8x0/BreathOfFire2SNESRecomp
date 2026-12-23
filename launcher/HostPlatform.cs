@@ -8,7 +8,12 @@ using Companion.Launcher.Core;
 /// </summary>
 public static class HostPlatform
 {
-    public static bool Mobile { get; } = OperatingSystem.IsAndroid();
+    public static bool Mobile { get; } =
+#if PHONE_TEST
+        true;   // launcher/tests/phone: the same rows, tools and saving as on Android, on a computer
+#else
+        OperatingSystem.IsAndroid();
+#endif
     /// <summary>The launch route the Android host accepts instead of a program path.</summary>
     public const string PackageRoute = "game";
     /// <summary>Set by the Android host: whether the game's own process is alive.</summary>
@@ -17,6 +22,12 @@ public static class HostPlatform
     /// the tool's owner and a title, and gives a path (on Android a private copy the caller deletes), or null when the
     /// player cancels.</summary>
     public static Func<object?, string, Task<string?>>? PickZip { get; set; }
+
+    /// <summary>Set by the Android host: gives the text to the system's share menu, where the player picks who gets it. The
+    /// logs are in the app's private storage, which nobody can open otherwise.</summary>
+    public static Func<string, bool>? ShareReport { get; set; }
+    /// <summary>Set by the Android host: the device, and how the last runs ended according to Android.</summary>
+    public static Func<string>? DescribeDevice { get; set; }
 
     /// <summary>Reading aloud uses the voices of Windows. The captions work everywhere.</summary>
     private static readonly HashSet<string> WindowsVoice = new() { "read.aloud", "read.voice", "read.speed", "read.volume" };
@@ -38,7 +49,7 @@ public static class HostPlatform
     public static bool Offers(OptionDefinition option, bool windows, bool mobile) =>
         (windows || !WindowsVoice.Contains(option.Id)) && !(mobile && (DesktopOnly.Contains(option.Id) || KeyboardSections.Contains(option.Section)));
     public static bool Offers(LauncherTool tool) => Offers(tool, Mobile);
-    public static bool Offers(LauncherTool tool, bool mobile) => !(mobile && DesktopTools.Contains(tool.Id));
+    public static bool Offers(LauncherTool tool, bool mobile) => !(mobile ? DesktopTools.Contains(tool.Id) : tool.Id == TranslationFinder.AddId);
 
     /// <summary>Linux: whether any process runs the program at this path (one of another user's cannot be read and is not ours).</summary>
     public static bool RunsOnLinux(string program)

@@ -5,6 +5,7 @@
 # The launcher inside is the Companion.
 #
 # Usage: DEFAULT_CONFIG=<config.default.ini> scripts/package_android.sh [arm64|x64] [build folder]
+#   BOF2_ROM: the USA ROM, for launcher/tests/phone. Never packed.
 #   DEFAULT_CONFIG: the game's own first-run config.ini; scripts/package_release.sh leaves one in dist/<windows release>/.
 #   Signing: BOF2_KEYSTORE, BOF2_KEY_ALIAS, BOF2_KEYSTORE_PASS_FILE (the password on two lines, the same twice: apksigner
 #   reads one line per password). Without them the APK gets this machine's debug key: fine for testing, never for a
@@ -26,6 +27,11 @@ if grep -qE '^(BOF2_TEST_TOOLS|SNESRECOMP_ENABLE_LUA):BOOL=(ON|1|TRUE)' "$BUILD/
 grep -aqF "$VERSION" "$BUILD/libmain.so" || { echo "$BUILD/libmain.so is not version $VERSION: build it first (cmake -S . -B $BUILD && cmake --build $BUILD)" >&2; exit 1; }
 mkdir -p "$APP/native/$ABI" dist
 "$STRIP" --strip-unneeded -o "$APP/native/$ABI/libmain.so" "$BUILD/libmain.so"
+
+echo "== phone test"
+# The launcher as a phone player uses it, down to choosing the ROM. 0.3.0 and 0.3.1 went out without this and closed there.
+if [ -n "${BOF2_ROM:-}" ]; then ( cd launcher/tests/phone && dotnet run -c Release | tee /dev/stderr | grep -q '"passed":true' )
+else echo "NOT RUN: set BOF2_ROM to the USA ROM"; fi
 
 echo "== data files"
 P="$APP/package"; L="$P/licenses"; SR=snesrecomp; SC=$SR/external/shared-cores

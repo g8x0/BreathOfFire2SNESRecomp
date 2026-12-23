@@ -46,7 +46,7 @@ typedef struct Lang {
 
 static const Lang kLangs[] = {
     { "es", "Spanish", "ESPANOL", "d03323f1f496d62a29c4e9a71b2779ebe92d736df2bdef067d6681424270665e", 1, 0 },
-    { "en-ryusui", "English retranslation", "ENGLISH (RETRANSLATION)",
+    { "en-ryusui", "English (Ryusui)", "ENGLISH (RYUSUI)",
       "30e2983cc3c53780009793ca69ef7ba03160e2240cfd012895c8794f747c36e5", 0, 1 },
     { "pt-BR", "Portuguese (Brazil)", "PORTUGUES (BRASIL)",
       "257624e3263acbebd9ac9980b26bebc77fd7aa2e6f7809bdac01aff3ab436167", 0, 1 },

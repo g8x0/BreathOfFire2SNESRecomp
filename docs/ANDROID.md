@@ -16,6 +16,8 @@ The buttons say what they do and change with the situation: **Talk** on the fiel
 is a floating one: put your thumb down near it and push. Hold the phone upright for the game on top and the controls
 below, or sideways for the whole screen.
 
+On the opening and the title there is a **START** button. In the original game tapping the picture there does the same.
+
 The **…** button opens the pause panel: settings, save states, rewind, the **Field Guide**, **Change party**, the SNES
 Start button, touch options (size, vibration and more) and **Move buttons**, where you drag each button where you want
 it. **Settings** there is the same menu as Esc on a computer.
@@ -35,6 +37,12 @@ a backup from a file…* brings them back.
 
 Install a newer APK over the old one; saves and settings stay. If Android refuses, the file is not from this project's
 release page.
+
+## When something goes wrong
+
+Open the Companion again and press **Tools**, then **Open** beside **Problem report**. Your phone's share menu opens with
+the last error, the end of the game's log, the version and the device model. Send it to yourself or paste it into a report
+on the [Issues page](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issues). Nothing is sent by itself.
 
 ## What is different from Windows
 
