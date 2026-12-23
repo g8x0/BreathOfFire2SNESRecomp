@@ -1,6 +1,6 @@
 # The Definitive page
 
-Rules and numbers of *Breath of Fire II Definitive Edition* 2.3, a fan hack built on Ryusui's retranslation 1.2b, as
+Rules and numbers of [*Breath of Fire II Definitive Edition*](https://www.romhacking.net/hacks/9157/) 2.3 by ThegreatBen, a fan hack built on Ryusui's retranslation 1.2b, as
 switches on the original game. The story text stays the original's. Each switch has a row on the launcher's Definitive
 page and on the Esc menu's DEFINITIVE page, is saved in `config.ini` under `[Gameplay]`, works at once and is off at
 first start. "All of this page" (Esc) and the two quick setups "Definitive: all on / all off" (launcher) turn everything

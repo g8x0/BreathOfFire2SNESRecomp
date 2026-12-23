@@ -29,6 +29,13 @@ the [Archipelago](https://github.com/ArchipelagoMW/Archipelago) team.
 CHRoNo of Vegetal Translations (Spanish), Ryusui and d4s (English), Dindo, denim, Taihen, Saty and Venom Snake (Brazilian
 Portuguese), and d4s, Bredator, Reaper84, Flobo and Hydr0x of Team BOF2 (German).
 
+**[BreathOfFire2-Disassembly](https://github.com/rages4calm/BreathOfFire2-Disassembly)** (GPL 3.0) is not in the download. It was the
+research reference for where things are in the original program; none of its files are copied here.
+
+**Breath of Fire II Definitive Edition** by ThegreatBen, with chillyfeez, Nitrodon, Colmines92 and Ryusui, is not in the download. The Definitive switches follow its rules, numbers and
+names; their code was written new. **GBA Portraits** by GoodLuckTrying, with Zarby89 and abyssonym, is not in the download either; the
+game can read the patch you add.
+
 The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the download.
 
 None of these cover the game. Breath of Fire II is © Capcom, and no part of it is in this repository or the download.
