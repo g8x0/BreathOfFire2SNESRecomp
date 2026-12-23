@@ -5,7 +5,7 @@ using Companion.Launcher.Core;
 
 /// <summary>
 /// What does not go together, in one place: which row has no effect with the player's other choices, and why, in words.
-/// The windows grey those rows out (RowShade), each page says it at the top, and the Play page says what is waiting.
+/// The launcher greys those rows out (GameAdapter.CheckOptions), each page says it at the top, and the Play page says what is waiting.
 /// These are the game's own rules (Bof2LangOptionWorks and Bof2LangBuiltIn in src/bof2_lang.c, src/bof2_rando.c,
 /// src/bof2_ap.c, src/bof2_sound.c); launcher/tests compares the two lists with the C file, so they cannot drift apart.
 /// Nothing here changes a setting: a greyed-out row keeps its value for when it counts again.
@@ -17,7 +17,7 @@ public static class Conflicts
     {
         "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
         "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
-        "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic",
+        "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic", "ScreenLook",
     };
     /// <summary>What the Definitive Edition does itself, besides every key that starts with "De" (kIn in src/bof2_lang.c).</summary>
     public static readonly IReadOnlySet<string> BuiltIn = new HashSet<string> { "FixAgilityUp", "FixShamanLuck", "SharedExp", "PartyChange", "UncapDamage", "UncapStats" };

@@ -41,6 +41,8 @@ public static class HostPlatform
         "video.shader", "video.shader_warmup", "video.renderer", "input.keyboard", NativeConfig.PadId, "mouse.enabled", "mouse.pointer",
         "guide.key", "guide.window", ArchipelagoTools.KeyItemsId, ArchipelagoTools.ProgressionId,
     };
+    /// <summary>The CRT look stands in for the shaders, which a computer has.</summary>
+    private static readonly HashSet<string> PhoneOnly = new() { NativeConfig.ScreenLookId };
     /// <summary>For the tests: the rows a phone hides by name.</summary>
     public static IEnumerable<string> PhoneHides => DesktopOnly.Concat(WindowsVoice);
     private static readonly HashSet<string> KeyboardSections = new() { "Hotkeys", "Keyboard", "Save states" };
@@ -49,7 +51,7 @@ public static class HostPlatform
 
     public static bool Offers(OptionDefinition option) => Offers(option, OperatingSystem.IsWindows(), Mobile);
     public static bool Offers(OptionDefinition option, bool windows, bool mobile) =>
-        (windows || !WindowsVoice.Contains(option.Id)) && !(mobile && (DesktopOnly.Contains(option.Id) || KeyboardSections.Contains(option.Section)));
+        (mobile || !PhoneOnly.Contains(option.Id)) && (windows || !WindowsVoice.Contains(option.Id)) && !(mobile && (DesktopOnly.Contains(option.Id) || KeyboardSections.Contains(option.Section)));
     public static bool Offers(LauncherTool tool) => Offers(tool, Mobile);
     public static bool Offers(LauncherTool tool, bool mobile) => !(mobile ? DesktopTools.Contains(tool.Id) : tool.Id == TranslationFinder.AddId);
 

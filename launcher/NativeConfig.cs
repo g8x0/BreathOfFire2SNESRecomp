@@ -25,7 +25,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 public static partial class NativeConfig
 {
     public const string ConfigFile = "config.ini", DefaultConfigFile = "config.default.ini", KeybindsFile = "keybinds.ini";
-    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", PadId = "input.pad", LanguageId = "language", PalettePackId = "video.palette_pack";
+    public const string RetroAchievementsId = "retroachievements.enabled", WindowSizeId = "video.window_size", ShaderId = "video.shader", ScreenLookId = "video.crt_look", PadId = "input.pad", LanguageId = "language", PalettePackId = "video.palette_pack";
     public const string GbaPage = "GBA version", GbaRomId = "gba.rom", PatchId = "gba.patch", PortraitsId = "gba.portraits", BattleUiId = "gba.battle";
 
     /// <summary>One key of config.ini and its row.</summary>
@@ -271,6 +271,10 @@ public static partial class NativeConfig
         Bool("video.smooth", "Filters", "Smooth the picture", "Graphics", "LinearFiltering", false,
             "Blends pixel edges when the picture is enlarged. Off keeps every pixel sharp."),
         new("Graphics", "Shader", ShaderPath()) { Open = true },
+        // Android's own, drawn over the picture (launcher/android/java/CrtLook.java)
+        Choice(ScreenLookId, "Filters", "CRT look", "Gameplay", "ScreenLook", "0",
+            "Makes the picture look like an old television. Scanlines puts a dark line between the picture's lines. Old TV adds fine colour stripes and darker, round corners. The picture gets a little darker, so turn the screen up if you like.",
+            ("0", "Off"), ("1", "Scanlines"), ("2", "Old TV")),
         Bool("video.shader_warmup", "Filters", "Prepare the shader before the game shows", "Graphics", "ShaderWarmup", true,
             "Avoids a stutter in the first seconds when a shader is on."),
         Bool("video.blend", "Filters", "Blend frames", "Graphics", "FrameBlend", false,

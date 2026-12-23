@@ -37,7 +37,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         TranslationFinder.OpenPage = page => StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse(page.AbsoluteUri)));
         HostPlatform.DescribeDevice = DescribeDevice;
         HostPlatform.ShareReport = Share;
-        CompanionApp.AdapterFactory = () => RowShade.Watch(new GameAdapter(Path.Combine(files, "companion"), game));
+        CompanionApp.AdapterFactory = () => ToolWords.Watch(new GameAdapter(Path.Combine(files, "companion"), game));
         CompanionApp.LaunchServiceFactory = () => launches;
         CompanionApp.ControllerBackendFactory = () => controllers.Backend;
         CompanionApp.SoundOutputFactory = () => new AndroidUiSoundOutput();

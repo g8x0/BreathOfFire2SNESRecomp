@@ -46,7 +46,10 @@ on the [Issues page](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issue
 
 ## What is different from Windows
 
-Not on Android: the picture shaders, keyboard and mouse settings, the Field Guide in a window of its own, reading
+**CRT look:** the launcher's Filters page and the in-game settings (GAME, PICTURE) have `Scanlines` and `Old TV`. They are
+drawn over the picture, so they cost next to nothing. The Windows shaders themselves need desktop OpenGL.
+
+Not on Android: those shaders, keyboard and mouse settings, the Field Guide in a window of its own, reading
 dialogue aloud (large captions are there), the Companion's jukebox (the one in the in-game settings works), and
 installing Breath of Fire II into Archipelago. Joining a room works.
 

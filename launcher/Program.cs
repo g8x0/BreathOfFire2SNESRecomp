@@ -12,7 +12,7 @@ internal static class Program
             if (args[i] == "--game" && i + 1 < args.Length) game = args[++i];
             else rest.Add(args[i]);
         var adapter = new GameAdapter(gameFolder: game);
-        RowShade.Watch(adapter);
+        ToolWords.Watch(adapter);
         return CompanionApplication.Run(adapter, rest.ToArray());
     }
 }

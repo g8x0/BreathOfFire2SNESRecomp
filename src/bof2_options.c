@@ -45,6 +45,7 @@ static const char *const kCorner[] = { "TOP RIGHT", "TOP LEFT", "BOTTOM RIGHT", 
 static const char *const kPointer[] = { "AUTO-HIDE", "ALWAYS", "NEVER" };
 static const char *const kEnemyHp[] = { "OFF", "BARS", "BARS + NUMBERS" };
 static const char *const kLook[] = { "SNES", "GBA" };
+static const char *const kScreenLook[] = { "OFF", "SCANLINES", "OLD TV" };
 static const char *const kColors[] = { "AS ON THE GBA", "CORRECTED" };
 static const char *const kShare[] = { "OFF", "HALF", "FULL", "EQUAL" };
 static const char *const kParty[] = { "OFF", "BUTTON", "BUTTON AND START" };
@@ -109,6 +110,8 @@ static const Option kOptions[OPT_COUNT] = {
         "Auto-hide: while you move the mouse, and for three seconds after." },
     [OPT_MOTION] = { "SmoothMotion", "SMOOTH MOTION", kOnOff, 2, 0, PAGE_PICTURE, Bof2MotionApply,
         "On a screen faster than 60 Hz, pictures between frames make walking glide. One frame of input lag; run-ahead 1 takes it away. Not with a shader." },
+    [OPT_SCREEN_LOOK] = { "ScreenLook", "CRT LOOK", kScreenLook, 3, 0, PAGE_PICTURE, NULL,
+        "Dark lines between the picture's lines, as on an old television. OLD TV adds fine colour stripes and darker, round corners. The picture gets a little darker." },
     /* battle and menu extras */
     [OPT_ENEMY_HP] = { "EnemyHp", "ENEMY HP", kEnemyHp, 3, 0, PAGE_BATTLES, NULL,
         "In battle, a gauge under each enemy you can see. BARS + NUMBERS adds the HP it has left." },
@@ -246,14 +249,14 @@ void Bof2OptionsExtraRow(const SnesSettingItem *item)
     if (snes_settings_menu_count() == before) fprintf(stderr, "[options] ERROR: the settings menu is full, no room for %s\n", item->label);
 }
 
-/* A phone has no mouse, no keys and one window. A tap is the mouse there, and the touch panel has its switch. */
+/* A phone has no mouse, no keys and one window. A tap is the mouse there, and the touch panel has its switch.
+ * The CRT look is a phone's stand-in for the shaders, which need desktop OpenGL (bof2_touch.c). */
 static int Hidden(int i)
 {
 #ifdef __ANDROID__
     return i == OPT_MOUSE || i == OPT_POINTER || i == OPT_GUIDE_KEY || i == OPT_GUIDE_WINDOW;
 #else
-    (void)i;
-    return 0;
+    return i == OPT_SCREEN_LOOK;
 #endif
 }
 

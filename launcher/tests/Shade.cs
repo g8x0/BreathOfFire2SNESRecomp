@@ -57,6 +57,8 @@ internal static class Shade
         check(Conflicts.PageNote("Randomizer", options, With(adapter, ("language", "en-ryusui")))!.Contains("Nothing on this page works") && Conflicts.PageNote("Gameplay", options, With(adapter, ("language", "en-ryusui")))!.StartsWith("You play in English (Ryusui)") && Conflicts.PageNote("Gameplay", options, With(adapter)) is null, "each page says it at the top");
     }
 
+    private static bool Says(Control top, string text) => top.Text.Contains(text) || top.Controls.Cast<Control>().Any(child => Says(child, text));
+
     public static void Window(GameAdapter adapter, Action<string> choose, Action<bool, string> check)
     {
         Exception? failure = null;
@@ -74,9 +76,9 @@ internal static class Shade
                     host.Controls.Add(form);
                     host.Show();
                     form.Show();
-                    RowShade.Attach(form, adapter);
+                    ToolWords.Attach(form, adapter);
                     Control Row(string id) => form.Controls.Find("option:" + id, true).FirstOrDefault() ?? throw new Exception("FAIL: no row " + id + " on the page");
-                    string Said(string id) => form.Controls.Find("option-conflict:" + id, true).Single().Text;
+                    string Said(string id) => form.Controls.Find("option-note:" + id, true).FirstOrDefault()?.Text ?? "";
                     void Page(string name, string key)
                     {
                         form.Navigate(key);
@@ -101,6 +103,9 @@ internal static class Shade
                     Page("battles", "section:Battles and menus");
                     Page("definitive", "section:Definitive");
                     check(Row("de.enemies").Enabled == (code == "en"), code + ": the Definitive rules");
+                    if (code != "en") continue;
+                    Page("credits", "credits");
+                    check(adapter.Credits.Validated().Groups.Count == 10 && Says(form, "ThegreatBen") && Says(form, "Ryusui"), "the Credits page names the people");
                 }
             }
             catch (Exception error) { failure = error; }

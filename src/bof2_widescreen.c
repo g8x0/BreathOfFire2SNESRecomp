@@ -1123,12 +1123,21 @@ static void BattleSides(void)
     }
 }
 
-/* A translation with its own code may show the ground behind a see-through battle window and cover the lines below it in
- * black, but only as wide as the original screen. Those lines are black at the sides too. */
+/* A translation with its own code may show the ground behind a see-through battle box and cover the lines below it in
+ * black, but only as wide as the original screen. The ground is made to be seen above the box only, so beside the box and
+ * below it the sides are black, as they are beside the original's box. */
+enum { kBoxTop = 144 };          /* the box begins below this line; a window above it is a message */
+static int s_box_line;           /* first line of the box in this picture, 0: none seen */
+
 static void BlackBelow(void)
 {
     if (Bof2StockCode() || !InBattle() || !(s_pic.left || s_pic.right)) return;
     const size_t side = g_ppu->extraLeftRight;
+    for (int y = s_box_line - 1; s_box_line && y < 224; y++) {
+        uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];
+        memset(row, 0, sizeof *row * side);
+        memset(row + side + 256, 0, sizeof *row * side);
+    }
     for (int y = 223; y > 160; y--) {
         uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];
         for (int x = 0; x < 256; x++) if (row[side + x] & 0xFFFFFF) return;
@@ -1154,6 +1163,7 @@ static void WindowSides(unsigned line)
     /* The blue is taken off two lines after the rest: a map that has colour math of its own shows it there. */
     if (plain.box && plain.have && (p->fixedColor & 0x7C00) && !(p->fixedColor & 0x3FF) && p->fixedColor != plain.fixed) window = 1;
     plain.box = window;
+    if (window && !s_box_line && line > kBoxTop && InBattle()) s_box_line = (int)line;
     if (!window) {
         plain.main = p->screenEnabled[0]; plain.sub = p->screenEnabled[1];
         plain.cgwsel = p->cgwsel; plain.cgadsub = p->cgadsub; plain.fixed = p->fixedColor;
@@ -1261,6 +1271,7 @@ void Bof2WideDrawPpuFrame(void)
         memset(row + budget + 256, 0, sizeof *row * budget);
     }
     memset(s_ground, 0, sizeof s_ground);
+    s_box_line = 0;
     Bof2PictureDraw(Observe, NULL);
     BattleSides();
     BlackBelow();

@@ -1,5 +1,14 @@
 # Changes
 
+## Next version
+
+- **Android: a CRT look.** The launcher's Filters page and the in-game settings (GAME, PICTURE) have **Scanlines** and **Old TV**. The Windows
+  shaders need desktop OpenGL, so Android draws its own. Asked for in issue 3.
+- **German translation in widescreen:** no more stray pieces of rock beside its see-through battle box. The sides are black there, as beside
+  every other box.
+- **The Companion moved to the Companion Launcher kit 0.19.0.** Greyed-out settings now also explain themselves to a screen reader and a
+  controller, and there is a **Credits** page.
+
 ## 0.3.3
 
 - **Ryusui's English translation comes installed.** Nothing to download any more: one button on the new

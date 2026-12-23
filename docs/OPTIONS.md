@@ -26,6 +26,7 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 | `Stats`, `Timer`, `TimerStart`, `TimerSplits`, `TimerCorner` | docs/STATS.md | 0 |
 | `Mouse`, `MousePointer` | docs/MOUSE.md | 0 |
 | `SmoothMotion` | docs/SMOOTH_MOTION.md | 0 |
+| `ScreenLook` | Android only, the CRT look: 0 off, 1 scanlines, 2 old TV (docs/ANDROID.md) | 0 |
 | `PalettePack` | docs/PALETTE_PACKS.md | off |
 | `EnemyHp` | 0 off, 1 bars, 2 bars and numbers | 0 |
 | `ShopCompare`, `ShopOwned`, `ClearNotes`, `SortBag` | 0, 1 | 0 |

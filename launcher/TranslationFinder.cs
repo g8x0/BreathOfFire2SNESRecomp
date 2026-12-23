@@ -102,7 +102,7 @@ public sealed partial class GameAdapter
     private bool Playing(string code) => Now.TryGetValue(NativeConfig.LanguageId, out var chosen) && chosen.ValueKind == JsonValueKind.String && chosen.GetString() == code;
     private bool Added(string code) => Now.TryGetValue(RomId, out var rom) && rom.GetString() is { Length: > 0 } path && HasPatch(Original, path, code);
 
-    /// <summary>What a tool's button says instead of "Open" (RowShade puts it there), or null.</summary>
+    /// <summary>What a tool's button says instead of "Open" (ToolWords puts it there), or null.</summary>
     public string? ButtonFor(string tool) => tool switch
     {
         TranslationFinder.RyusuiId => Playing(TranslationFinder.Ryusui) ? "Turn off" : "Turn on",

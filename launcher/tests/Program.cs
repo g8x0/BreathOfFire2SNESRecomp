@@ -149,7 +149,7 @@ try
     var freshText = File.ReadAllText(Path.Combine(fresh, "config.ini"));
     Check(freshText.Contains("Controls=DpadUp") && freshText.Contains("NoSpriteLimits=1") && freshText.Contains("WindowBigger=Ctrl+Up") && freshText.Contains("Volume=40"), "a fresh config.ini holds every row");
     var defaults = freshAdapter.Definition.Options.ToDictionary(o => o.Id, o => o.DefaultValue.GetRawText());
-    Check(freshAdapter.ReadSettings(profile).Values.All(v => v.Key is GameAdapter.RomId or "audio.volume" || v.Value.GetRawText() == defaults[v.Key]), "and reads back as the defaults");
+    Check(freshAdapter.ReadSettings(profile).Values.All(v => v.Key is GameAdapter.RomId or "audio.volume" or NativeConfig.ScreenLookId || v.Value.GetRawText() == defaults[v.Key]), "and reads back as the defaults");
     var shipped = NewGame("shipped");
     File.WriteAllText(Path.Combine(shipped, "config.default.ini"), "# shipped\n[Sound]\nVolume = 90\n");
     Save(Adapter(shipped), (GameAdapter.RomId, missingRom), ("audio.enabled", OptionValue.From(false)));
@@ -490,13 +490,14 @@ try
     Check(ApIni() == apBefore && sideRead[ArchipelagoTools.KeyItemsId].GetString() == "vanilla" && sideRead[ArchipelagoTools.ProgressionId].GetString() == "off", "the two YAML choices are the launcher's own and survive a restart");
 
     // ---- the Android app: the rows and tools it leaves out, and what they keep
-    var allRows = sideAdapter.Definition.Options;
+    var allRows = sideAdapter.Definition.Options.Concat(NativeConfig.Options(side).Where(option => option.Id == NativeConfig.ScreenLookId)).ToList();   // Windows does not show the CRT look
     var phoneRows = allRows.Where(option => HostPlatform.Offers(option, windows: false, mobile: true)).ToList();
     var hiddenRows = allRows.Except(phoneRows).ToList();
-    Check(allRows.All(option => HostPlatform.Offers(option, windows: true, mobile: false)) && sideAdapter.Tools.Count == 9, "Windows shows every row and tool");
+    Check(allRows.All(option => HostPlatform.Offers(option, windows: true, mobile: false) == (option.Id != NativeConfig.ScreenLookId)) && sideAdapter.Tools.Count == 9, "Windows shows every row and tool");
     Check(HostPlatform.PhoneHides.All(id => hiddenRows.Any(option => option.Id == id)), "every row named as hidden on a phone exists");
+    Check(sideAdapter.Definition.Options.All(option => option.Id != NativeConfig.ScreenLookId), "a computer has the shaders and not the CRT look");
     Check(new[] { GameAdapter.RomId, NativeConfig.PalettePackId, GameAdapter.PaletteFileId, GameAdapter.PaletteFolderId, NativeConfig.LanguageId, NativeConfig.GbaRomId, "read.captions", "guide.enabled", "guide.pad",
-        "rando.enabled", "ap.enabled", NativeConfig.ApPasswordId, "de.party", "wide.enabled", "video.motion" }.All(id => phoneRows.Any(option => option.Id == id)), "a phone keeps the rest");
+        "rando.enabled", "ap.enabled", NativeConfig.ApPasswordId, "de.party", "wide.enabled", "video.motion", NativeConfig.ScreenLookId }.All(id => phoneRows.Any(option => option.Id == id)), "a phone keeps the rest");
     Check(!phoneRows.Any(option => option.Kind == OptionKind.Key), "a phone shows no keys");
     var (phoneValues, _) = NativeConfig.Read(side, phoneRows);
     var (allValues, _) = NativeConfig.Read(side, allRows);

@@ -36,7 +36,7 @@ internal static class Program
             HostPlatform.ShareReport = text => { shared = text; return true; };
             HostPlatform.DescribeDevice = () => "a test phone";
             var launches = new Launches();
-            var controller = new LauncherController(RowShade.Watch(new GameAdapter(Path.Combine(root, "companion"), game)));
+            var controller = new LauncherController(ToolWords.Watch(new GameAdapter(Path.Combine(root, "companion"), game)));
             var picked = new List<string>();
             var view = new CompanionView(controller, launches)
             {
