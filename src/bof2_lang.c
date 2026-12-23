@@ -48,13 +48,15 @@ static const Lang kLangs[] = {
     { "es", "Spanish", "ESPANOL", "d03323f1f496d62a29c4e9a71b2779ebe92d736df2bdef067d6681424270665e", 1, 0 },
     { "en-ryusui", "English (Ryusui)", "ENGLISH (RYUSUI)",
       "30e2983cc3c53780009793ca69ef7ba03160e2240cfd012895c8794f747c36e5", 0, 1 },
+    { "en-definitive", "English (Definitive Edition)", "ENGLISH (DEFINITIVE)",
+      "405c0dbd1b0f4e1be89995367cef763f79b2891affac8d1f4ba35a7f1a94e377", 0, 1 },   /* a whole hack, on top of Ryusui's */
     { "pt-BR", "Portuguese (Brazil)", "PORTUGUES (BRASIL)",
       "257624e3263acbebd9ac9980b26bebc77fd7aa2e6f7809bdac01aff3ab436167", 0, 1 },
     { "de", "German", "DEUTSCH", "60c4565e3369b9eb5ebc1ed1066c6bfae3c73660fa04122ba518c91fab2d45c2", 1, 1 },
 };
 enum { kLangCount = sizeof kLangs / sizeof kLangs[0], kHeader = 0x200, kMaxPatch = 16 << 20 };
 
-/* Options proven in the translations with their own code (docs/LANGUAGES.md has the checks). */
+/* Options proven in the translations (and the hack) with their own code (docs/LANGUAGES.md has the checks). */
 static const char *const kProven[] = {
     "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
     "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
@@ -74,12 +76,25 @@ int Bof2LangSameBytes(uint32_t pc24)
     enum { AROUND = 16 };
     if (Bof2StockCode()) return 1;
     const size_t at = pc24 & 0x3FFFFF;   /* HiROM */
+    /* The Definitive Edition's smoke has other code just before the end of the question about random battles; the end, and
+     * the count it goes back to, are the original's. */
+    if (pc24 == 0xC3279E && !strcmp(s_lang->code, "en-definitive")) return 1;
     if (at < AROUND || at + AROUND > s_stock_size || !g_snes || !g_snes->cart) return 0;
     return !memcmp(s_stock + at - AROUND, g_snes->cart->rom + at - AROUND, 2 * AROUND);
 }
 
+/* What the Definitive Edition does by itself, so there is nothing to switch: the rows of the Definitive page and two fixes. */
+int Bof2LangBuiltIn(const char *key)
+{
+    static const char *const kIn[] = { "FixAgilityUp", "FixShamanLuck", "SharedExp", "PartyChange", "UncapDamage", "UncapStats" };
+    if (!s_lang || strcmp(s_lang->code, "en-definitive")) return 0;
+    for (unsigned i = 0; i < sizeof kIn / sizeof kIn[0]; i++) if (!strcmp(key, kIn[i])) return 1;
+    return key[0] == 'D' && key[1] == 'e';
+}
+
 int Bof2LangOptionWorks(const char *key)
 {
+    if (Bof2LangBuiltIn(key)) return 0;
     /* The letters read aloud are those of the English font; no other language's font is mapped yet. */
     if (s_lang && (!strcmp(key, "ReadAloud") || !strcmp(key, "Captions"))) return 0;
     if (Bof2StockCode()) return 1;
@@ -239,7 +254,7 @@ void Bof2LangOnMachineReady(void)
     MkDir(root);
     if (!RtlSetSaveBaseRoot(root)) fprintf(stderr, "[lang] ERROR: cannot use %s for saves\n", root);
     /* Achievements read the original's memory and text. */
-    snprintf(reason, sizeof reason, "Achievements need the original English game (now: %s)", s_lang->name);
+    snprintf(reason, sizeof reason, "Only in the original English game");
     SnesRa_SetBlocked(reason);
 }
 
@@ -260,5 +275,5 @@ void Bof2LangMenuRows(void)
     for (int i = 0; i < kLangCount; i++) s_choices[i + 1] = kLangs[i].label;
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = "LANGUAGE", .choices = s_choices,
         .count = 1 + kLangCount, .get = Get, .set = Set, .running = Running, .restart = 1,
-        .help = "Needs the translation's patch, added in the Companion. Each language has its own saves." });
+        .help = "Ryusui's English is installed; the Companion adds the others. Each has its own saves." });
 }

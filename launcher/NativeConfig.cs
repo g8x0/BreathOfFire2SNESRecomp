@@ -41,6 +41,11 @@ public static partial class NativeConfig
         public bool Open { get; init; }
     }
 
+    /// <summary>Where a row is kept in config.ini, or two empty words for a row of another file.</summary>
+    public static (string Section, string Key) KeyOf(string id) => Places.TryGetValue(id, out var place) ? place : ("", "");
+    private static readonly Lazy<Dictionary<string, (string, string)>> PlacesOnce = new(() => Fields!.ToDictionary(field => field.Option.Id, field => (field.Section, field.Key), StringComparer.Ordinal));
+    private static Dictionary<string, (string, string)> Places => PlacesOnce.Value;
+
     private static Field Choice(string id, string page, string label, string section, string key, string fallback, string help, params (string Value, string Label)[] choices) =>
         new(section, key, new(id, page, label, OptionKind.Choice, OptionValue.From(fallback), help, Choices: choices.Select(c => new ChoiceItem(c.Value, c.Label)).ToArray()));
     private static Field Bool(string id, string page, string label, string section, string key, bool fallback, string help) =>
@@ -221,7 +226,7 @@ public static partial class NativeConfig
 
         // ---- Language (src/bof2_lang.c, docs/LANGUAGES.md)
         Choice(LanguageId, "Language", "Language", "Language", "Language", Translations.English,
-            "A translation needs your own copy of its patch, added below. Each language has its own saves. RetroAchievements work in the original English only. Takes effect the next time the game starts.",
+            "Ryusui's English is installed. The others need your own download: see the Translations and mods page. Each language has its own saves. RetroAchievements work in the original English only. Takes effect the next time the game starts.",
             Translations.All.Select(entry => (entry.Code, entry.Name)).Prepend((Translations.English, "English")).ToArray()),
 
         // ---- Widescreen (src/bof2_widescreen.c)

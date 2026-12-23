@@ -33,10 +33,11 @@ public sealed class MainActivity : AvaloniaMainActivity
         controllers ??= new AndroidControllers(this);
         HostPlatform.PackageGameRunning = GameRunning;
         HostPlatform.PickZip = PickZipAsync;
+        HostPlatform.PickPatch = PickPatchAsync;
         TranslationFinder.OpenPage = page => StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse(page.AbsoluteUri)));
         HostPlatform.DescribeDevice = DescribeDevice;
         HostPlatform.ShareReport = Share;
-        CompanionApp.AdapterFactory = () => new GameAdapter(Path.Combine(files, "companion"), game);
+        CompanionApp.AdapterFactory = () => RowShade.Watch(new GameAdapter(Path.Combine(files, "companion"), game));
         CompanionApp.LaunchServiceFactory = () => launches;
         CompanionApp.ControllerBackendFactory = () => controllers.Backend;
         CompanionApp.SoundOutputFactory = () => new AndroidUiSoundOutput();
@@ -78,12 +79,18 @@ public sealed class MainActivity : AvaloniaMainActivity
     }
 
     /// <summary>A picked document has no path here, so the tool gets a copy in the cache and deletes it.</summary>
-    private async Task<string?> PickZipAsync(object? owner, string title)
+    private Task<string?> PickZipAsync(object? owner, string title) =>
+        PickAsync(owner, title, new FilePickerFileType("ZIP archives") { Patterns = new[] { "*.zip" }, MimeTypes = new[] { "application/zip" } });
+
+    /// <summary>Android has no common type for .7z and .ips files, so every file can be picked and the tool checks it.</summary>
+    private Task<string?> PickPatchAsync(object? owner, string title) => PickAsync(owner, title, FilePickerFileTypes.All);
+
+    private async Task<string?> PickAsync(object? owner, string title, FilePickerFileType type)
     {
         if (owner is not TopLevel window) return null;
         var picked = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = title, FileTypeFilter = new[] { new FilePickerFileType("ZIP archives") { Patterns = new[] { "*.zip" }, MimeTypes = new[] { "application/zip" } } },
+            Title = title, FileTypeFilter = new[] { type },
         });
         if (picked.FirstOrDefault() is not { } file) return null;
         using (file)
@@ -91,7 +98,7 @@ public sealed class MainActivity : AvaloniaMainActivity
             // Its own name stays: the Music page says which file the pack came from.
             var folder = Path.Combine(CacheDir!.AbsolutePath, "picked");
             Directory.CreateDirectory(folder);
-            var copy = Path.Combine(folder, Path.GetFileNameWithoutExtension(PickedImports.SafeName(file.Name, "music pack")) + ".zip");
+            var copy = Path.Combine(folder, Path.GetFileNameWithoutExtension(PickedImports.SafeName(file.Name, "music pack")) + (Translations.IsPatchName(file.Name) ? Path.GetExtension(file.Name) : ".zip"));
             try
             {
                 await using var input = await file.OpenReadAsync();

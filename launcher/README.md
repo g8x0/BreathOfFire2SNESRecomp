@@ -16,7 +16,7 @@ game's own files beside the executable and nothing else.
 | Controller | Pad buttons and stick deadzone | `config.ini` `[GamepadMap]`, `[Controller]` |
 | RetroAchievements | Sign in, on/off, progress (Casual mode only) | `retroachievements.token`, `config.ini` |
 | Saves | Back up and restore | `saves/` |
-| Language | Checks a translation patch, alone or in its .zip, and chooses the language (docs/LANGUAGES.md) | `languages/`, `config.ini` `[Language]` |
+| Language | Checks a translation patch, alone or in its .zip or .7z, and chooses the language (docs/LANGUAGES.md) | `languages/`, `config.ini` `[Language]` |
 | Updates | New versions from this repository's GitHub releases | — |
 
 Only keys the game reads are written, and only when they changed; comments, order and unknown
@@ -98,6 +98,7 @@ variables add checks against your own files, which are read in place and never c
 - `BOF2_ROM`: your USA ROM. ROM check, the achievements game and its hash, the launch command.
 - `BOF2_EXE`: the built game. It is started hidden and silent for 60 frames, with a fresh
   `config.ini` and with the rows changed, and must accept every line.
+- `BOF2_DEFINITIVE`: the Definitive Edition's download, `.7z`. The Tools button finds and adds it.
 - `BOF2_PATCHES`: a folder with translation patches. Each is added from a zip and must be recognised.
 
 `"Breath of Fire II Companion.exe" --game <folder> --smoke-test <new folder>` renders

@@ -2,12 +2,13 @@
 # Package a ready-built Breath of Fire II release for Windows:
 #   dist/breathoffire2-<VERSION>-windows-x64.zip (+ .sha256)
 # The zip holds the player build of the game, the Breath of Fire II Companion (the launcher), the shaders, docs and
-# licences. It never holds a ROM, a patch, saves, a sign-in token or anyone's settings: only files named below are
+# licences, and Ryusui's translation with its readme. It never holds a ROM, another patch, saves, a sign-in token or anyone's settings: only files named below are
 # copied, and scripts/check_release.py refuses the finished folder if anything is missing or does not belong.
 #
 # Usage: BOF2_ROM=<your USA ROM> scripts/package_release.sh
 #   BOF2_ROM is read, never copied: the built game writes its own first-run config.ini, shipped as config.default.ini
 #   and used for recomplauncher.json.
+#   BOF2_RYUSUI_ZIP: the translation's own download, bof2v1.2b.zip (scripts/add_translation.py).
 #   BUILD_DIR (default build-release) is configured and built here, without Lua and without the test tools.
 # Needs: cmake, ninja and clang on PATH; src/gen (tools/regen.sh); tools/shaders/fetch_slang.sh run once; the .NET 8
 #   SDK; python; the Companion Launcher checkout the launcher builds from (COMPANION_LAUNCHER_DIR, default
@@ -23,6 +24,7 @@ BUILD="${BUILD_DIR:-build-release}"
 EXE="$BUILD/BreathOfFire2SNESRecomp.exe"
 JOBS="${JOBS:-4}"
 : "${BOF2_ROM:?set BOF2_ROM to your Breath of Fire II (USA) ROM; it is read, never copied}"
+: "${BOF2_RYUSUI_ZIP:?set BOF2_RYUSUI_ZIP to bof2v1.2b.zip, the translation that ships (scripts/add_translation.py)}"
 [ -f third_party/librashader/librashader.dll ] && [ -d third_party/slang-shaders/crt ] || { echo "no slang shaders: run tools/shaders/fetch_slang.sh" >&2; exit 1; }
 
 echo "== build (player build: no Lua, no test tools)"
@@ -68,6 +70,9 @@ PY
 
 echo "== archipelago/bof2.apworld (the launcher's Archipelago page installs it into Archipelago)"
 python -I tools/apworld/build_apworld.py --out "$STAGE/archipelago/bof2.apworld"
+
+echo "== Ryusui's translation"
+python -I scripts/add_translation.py "$BOF2_RYUSUI_ZIP" "$STAGE"
 
 echo "== docs and licences"
 cp README.md CHANGELOG.md LICENSE THIRD-PARTY.md "$STAGE/"

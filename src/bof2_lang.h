@@ -22,5 +22,7 @@ int Bof2StockCode(void);
 int Bof2LangSameBytes(uint32_t pc24);
 /* 1 when an option (its config.ini key) is proven in the language playing now. Others are held at the original. */
 int Bof2LangOptionWorks(const char *key);
+/* A hack that brings this option's change itself: the row is dimmed and says so. */
+int Bof2LangBuiltIn(const char *key);
 
 #endif

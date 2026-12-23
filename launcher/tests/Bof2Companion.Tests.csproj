@@ -3,6 +3,7 @@
        Optional (read in place, never copied into the repo):
        BOF2_ROM=<your USA ROM>  BOF2_EXE=<built game, for the settings round trip>  BOF2_PATCHES=<folder with translation patches> -->
   <PropertyGroup>
+    <Version>$([System.IO.File]::ReadAllText($(MSBuildProjectDirectory)/../../VERSION).Trim())</Version>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
@@ -13,7 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="phone/**" />
-    <Compile Include="../*.cs" Exclude="../Program.cs" />
+    <Compile Include="../*.cs;../windows/*.cs" Exclude="../Program.cs" />
     <EmbeddedResource Include="../../docs/images/logo.png" LogicalName="logo.png" />
   </ItemGroup>
   <ItemGroup>

@@ -7,13 +7,14 @@ using Microsoft.Win32;
 #endif
 
 /// <summary>
-/// The Tools page's one button for Ryusui's translation: it takes the patch from the Downloads folder and switches the
-/// game to it, or opens the page it comes from when it is not there yet. The patch is never part of this project and is
-/// never downloaded by it: the player fetches it from its own page.
+/// The Translations and mods page's buttons for the two English translations. Ryusui's comes with the release, unchanged and with its readme,
+/// as that readme allows: its button switches the game to it and back. The Definitive Edition is the player's own download:
+/// its button takes the patch from the Downloads folder and switches the game to it, or opens the page it comes from.
 /// </summary>
 public static class TranslationFinder
 {
-    public const string Ryusui = "en-ryusui", GetId = "language.ryusui", AddId = "language.ryusui-add";
+    public const string Ryusui = "en-ryusui", RyusuiId = "language.ryusui", Definitive = "en-definitive", GetId = "language.definitive", AddId = "language.add", TogetherId = "language.together";
+    public static readonly Uri DefinitivePage = new("https://www.romhacking.net/hacks/9157/");
     public static readonly Uri RyusuiPage = new("https://www.romhacking.net/translations/1384/");
     private const int MostFiles = 80;
 
@@ -37,13 +38,13 @@ public static class TranslationFinder
             try
             {
                 return new DirectoryInfo(folder).EnumerateFiles()
-                    .Where(file => file.Length is > 0 and <= LanguagePatches.MaximumBytes && (Translations.IsPatchName(file.Name) || file.Extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))).ToList();
+                    .Where(file => file.Length is > 0 and <= LanguagePatches.MaximumBytes && (Translations.IsPatchName(file.Name) || file.Extension.ToLowerInvariant() is ".zip" or ".7z")).ToList();
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return Array.Empty<FileInfo>(); }
         }
     }
 
-    /// <summary>The patch for <paramref name="code"/> in one file, a .zip or the patch itself; null when it holds another.</summary>
+    /// <summary>The patch for <paramref name="code"/> in one file, a .zip, a .7z or the patch itself; null when it holds another.</summary>
     public static (string Name, byte[] Patch)? Take(string code, string rom, string path)
     {
         if (!Translations.IsPatchName(path))
@@ -93,62 +94,104 @@ public static class TranslationFinder
 
 public sealed partial class GameAdapter
 {
-    private const string RyusuiTitle = "Ryusui's English translation";
+    private const string RyusuiTitle = "Ryusui's English translation", DefinitiveTitle = "Definitive Edition";
+
+    /// <summary>The page for everything that replaces the game's text or rules: the second one, so nobody has to look for it.</summary>
+    public const string ModsPage = "Translations and mods";
+
+    private bool Playing(string code) => Now.TryGetValue(NativeConfig.LanguageId, out var chosen) && chosen.ValueKind == JsonValueKind.String && chosen.GetString() == code;
+    private bool Added(string code) => Now.TryGetValue(RomId, out var rom) && rom.GetString() is { Length: > 0 } path && HasPatch(Original, path, code);
+
+    /// <summary>What a tool's button says instead of "Open" (RowShade puts it there), or null.</summary>
+    public string? ButtonFor(string tool) => tool switch
+    {
+        TranslationFinder.RyusuiId => Playing(TranslationFinder.Ryusui) ? "Turn off" : "Turn on",
+        TranslationFinder.GetId => !Added(TranslationFinder.Definitive) ? HostPlatform.Mobile ? "Get it" : "Get or add it" : Playing(TranslationFinder.Definitive) ? "Turn off" : "Turn on",
+        TranslationFinder.AddId => "Choose file",
+        TranslationFinder.TogetherId => "Check mine",
+        _ => null,
+    };
 
     private LauncherTool[] LanguageTools => new[]
     {
-        new LauncherTool(TranslationFinder.GetId, RyusuiTitle + (HostPlatform.Mobile ? ": 1. get it" : ""),
+        new LauncherTool(TranslationFinder.RyusuiId, RyusuiTitle + (Playing(TranslationFinder.Ryusui) ? ": ON" : Added(TranslationFinder.Ryusui) ? ": supported and installed" : ": supported"),
+            "The new English translation by Ryusui and d4s, version 1.2b. This switches the game to it; press again for the original English.",
+            context => Task.FromResult(SwitchRyusui(context)), Section: ModsPage),
+        new LauncherTool(TranslationFinder.GetId, DefinitiveTitle + (Added(TranslationFinder.Definitive) ? Playing(TranslationFinder.Definitive) ? ": ON" : ": supported and added" : HostPlatform.Mobile ? ": supported. 1. Get it" : ": supported, free download"),
             HostPlatform.Mobile
-                ? "Optional: play in the new English translation by Ryusui and d4s. This opens its download page. Download version 1.2b, leave it zipped, then come back for step 2."
-                : "Optional: play in the new English translation by Ryusui and d4s. Finds its download (version 1.2b) in your Downloads folder, adds it and switches the game to it. If it is not there yet, this opens the download page: download it, leave it zipped, and press this again.",
-            GetRyusuiAsync),
-        new LauncherTool(TranslationFinder.AddId, RyusuiTitle + ": 2. add it", "Choose the zip you downloaded. It is checked and added, and the game switches to it.", AddRyusuiAsync),
+                ? "Optional: play ThegreatBen's Definitive Edition (version 2.3), with its new script, music and balance. This opens its download page. Download it, leave it packed, then come back for step 2. Once it is added, this switches it on or off."
+                : "Optional: play ThegreatBen's Definitive Edition (version 2.3), with its new script, music and balance. Finds its download in your Downloads folder, adds it and switches the game to it. If it is not there yet, this opens the download page: download it, leave it packed, and press this again. Once it is added, this switches it on or off.",
+            GetDefinitiveAsync, Section: ModsPage),
+        new LauncherTool(TranslationFinder.AddId, DefinitiveTitle + ": 2. add it", "Choose the file you downloaded. It is checked and added, and the game switches to it.", AddPatchAsync, Section: ModsPage),
+        new LauncherTool(TranslationFinder.TogetherId, "What goes together", Conflicts.Together, context => Task.FromResult(CheckTogether(context)), Section: ModsPage) { After = PatchZipId },
     };
 
-    private async Task<LauncherToolResult> GetRyusuiAsync(LauncherToolContext context)
+    private LauncherToolResult CheckTogether(LauncherToolContext context)
     {
-        if (RyusuiRom(context.Profile) is not { } rom) return LauncherToolResult.Failure(NoRom);
-        if (Translations.Installed(PatchDirectory(context.Profile)!, rom).ContainsKey(TranslationFinder.Ryusui)) return UseRyusui(context.Profile, "It is already added.");
+        var values = ReadSettings(context.Profile).Values;
+        var playing = $"You play in {Translations.NameOf(Chosen(values))}. ";
+        return LauncherToolResult.Success(Conflicts.Waiting(Definition.Options, values) is { Count: > 0 } waiting
+            ? $"{playing}On hold, because it does not go together: {Conflicts.List(waiting)}. Their pages say why."
+            : playing + "Everything you switched on goes together.");
+    }
+
+    private bool HasPatch(ProfileDescriptor profile, string rom, string code) => Translations.Installed(PatchDirectory(profile)!, rom).ContainsKey(code);
+
+    private LauncherToolResult SwitchRyusui(LauncherToolContext context)
+    {
+        if (UsaRom(context.Profile) is not { } rom) return LauncherToolResult.Failure(NoRom);
+        if (Chosen(ReadSettings(context.Profile).Values) == TranslationFinder.Ryusui) return UseLanguage(context.Profile, Translations.English, "");
+        if (HasPatch(context.Profile, rom, TranslationFinder.Ryusui)) return UseLanguage(context.Profile, TranslationFinder.Ryusui, "");
+        return LauncherToolResult.Failure("This copy of the game came without it. Download the full release again, or get version 1.2b from " + TranslationFinder.RyusuiPage.AbsoluteUri + " and add it on the Language page.");
+    }
+
+    private async Task<LauncherToolResult> GetDefinitiveAsync(LauncherToolContext context)
+    {
+        if (UsaRom(context.Profile) is not { } rom) return LauncherToolResult.Failure(NoRom);
+        if (Chosen(ReadSettings(context.Profile).Values) == TranslationFinder.Definitive && HasPatch(context.Profile, rom, TranslationFinder.Definitive)) return UseLanguage(context.Profile, Translations.English, "");
+        if (HasPatch(context.Profile, rom, TranslationFinder.Definitive)) return UseLanguage(context.Profile, TranslationFinder.Definitive, "");
         if (!HostPlatform.Mobile)
         {
             context.Progress?.Report(new OperationProgress("Looking in your Downloads folder..."));
-            if (await Task.Run(() => TranslationFinder.Find(TranslationFinder.Ryusui, rom, TranslationFinder.Downloads(), context.CancellationToken)) is { } found)
+            if (await Task.Run(() => TranslationFinder.Find(TranslationFinder.Definitive, rom, TranslationFinder.Downloads(), context.CancellationToken)) is { } found)
             {
                 KeepPatch(CurrentFolder(context.Profile), found.Name, found.Patch);
-                return UseRyusui(context.Profile, $"Added from {Path.GetFileName(found.File)}.");
+                return UseLanguage(context.Profile, TranslationFinder.Definitive, $"Added from {Path.GetFileName(found.File)}. ");
             }
         }
-        if (!TranslationFinder.Open(TranslationFinder.RyusuiPage)) return LauncherToolResult.Failure("Could not open the browser. The page is " + TranslationFinder.RyusuiPage.AbsoluteUri);
-        return LauncherToolResult.Success("The download page is open in your browser. Download version 1.2b, leave it zipped, " + (HostPlatform.Mobile ? "then use step 2 below." : "then press this button again."));
+        if (!TranslationFinder.Open(TranslationFinder.DefinitivePage)) return LauncherToolResult.Failure("Could not open the browser. The page is " + TranslationFinder.DefinitivePage.AbsoluteUri);
+        return LauncherToolResult.Success("The download page is open in your browser. Download version 2.3, leave it packed, " + (HostPlatform.Mobile ? "then use step 2 below." : "then press this button again."));
     }
 
-    private async Task<LauncherToolResult> AddRyusuiAsync(LauncherToolContext context)
+    private async Task<LauncherToolResult> AddPatchAsync(LauncherToolContext context)
     {
-        if (RyusuiRom(context.Profile) is not { } rom) return LauncherToolResult.Failure(NoRom);
-        if (HostPlatform.PickZip is not { } pick || await pick(context.Owner, "Choose the translation's ZIP file") is not { } path) return LauncherToolResult.Success("Nothing was changed.");
+        if (UsaRom(context.Profile) is not { } rom) return LauncherToolResult.Failure(NoRom);
+        if (HostPlatform.PickPatch is not { } pick || await pick(context.Owner, "Choose the file you downloaded") is not { } path) return LauncherToolResult.Success("Nothing was changed.");
         try
         {
-            if (await Task.Run(() => TranslationFinder.Take(TranslationFinder.Ryusui, rom, path)) is not { } found) return LauncherToolResult.Failure("That is another translation. Add it on the Language page.");
+            if (await Task.Run(() => TranslationFinder.Take(TranslationFinder.Definitive, rom, path)) is not { } found)
+                return LauncherToolResult.Failure("That is not the Definitive Edition 2.3. Another translation is added on the Language page.");
             KeepPatch(CurrentFolder(context.Profile), found.Name, found.Patch);
-            return UseRyusui(context.Profile, "Added.");
+            return UseLanguage(context.Profile, TranslationFinder.Definitive, "Added. ");
         }
-        catch (InvalidDataException error) { return LauncherToolResult.Failure(error.Message.StartsWith("This zip", StringComparison.Ordinal) ? error.Message : "That file is not a .zip the launcher can read."); }
+        catch (InvalidDataException error) { return LauncherToolResult.Failure(ZipError(error)); }
         finally { if (HostPlatform.Mobile) File.Delete(path); }   // the picker's private copy
     }
 
-    private string? RyusuiRom(ProfileDescriptor profile) => CurrentRom(profile) is { } rom && RomCheck.Check(rom).Kind == RomCheck.Kind.Usa ? rom : null;
+    private string? UsaRom(ProfileDescriptor profile) => CurrentRom(profile) is { } rom && RomCheck.Check(rom).Kind == RomCheck.Kind.Usa ? rom : null;
 
     /// <summary>Sets the language, so there is nothing left to do but press Play.</summary>
-    private LauncherToolResult UseRyusui(ProfileDescriptor profile, string how)
+    private LauncherToolResult UseLanguage(ProfileDescriptor profile, string code, string how)
     {
-        const string first = " Press Play. Its first start checks itself for about half a minute; then press Start.";
         var now = ReadSettings(profile);
-        if (Chosen(now.Values) == TranslationFinder.Ryusui) return LauncherToolResult.Success(how + " The language is English (Ryusui)." + first);
+        var name = Translations.NameOf(code);
         var values = now.Values.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        values[NativeConfig.LanguageId] = OptionValue.From(TranslationFinder.Ryusui);
+        values[NativeConfig.LanguageId] = OptionValue.From(code);
         try { ApplySettings(profile, values, now.Revision); }
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException or SettingsValidationException)
-        { return LauncherToolResult.Failure(how + " The language could not be switched: " + error.Message + " Choose English (Ryusui) on the Language page."); }
-        return LauncherToolResult.Success(how + " The language is now English (Ryusui). It has its own saves." + first);
+        { return LauncherToolResult.Failure($"{how}The language could not be switched: {error.Message} Choose {name} on the Language page."); }
+        return LauncherToolResult.Success(code == Translations.English ? "Off. The game is in its original English again, with the saves you had there."
+            : $"{how}On: {name}. It has its own saves. Press Play. Its first start checks itself for about half a minute; then press Start."
+              + (Conflicts.Waiting(Definition.Options, values) is { Count: > 0 } waiting ? $" On hold while you play it: {Conflicts.List(waiting)}." : ""));
     }
 }

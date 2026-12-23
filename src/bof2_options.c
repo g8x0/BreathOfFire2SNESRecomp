@@ -309,6 +309,7 @@ static void ReadTestOptions(void)
 
 /* The first row of the Definitive page: all of its rows at once. */
 enum { MIXED = 2 };
+static int AllDimmed(void *ud) { (void)ud; return !Bof2LangOptionWorks("DeEnemies"); }   /* a language that has none of them */
 static int AllGet(void *ud)
 {
     int on = 0, off = 0;
@@ -363,13 +364,14 @@ void Bof2OptionsOnMachineReady(void)
         if (p == PAGE_DEFINITIVE) {
             static const char *const kAll[] = { "OFF", "ON", "MIXED" };
             snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = "ALL OF THIS PAGE", .choices = kAll,
-                .count = 3, .get = AllGet, .set = AllSet, .help = "Turns every option below on or off together.", .page = page });
+                .count = 3, .get = AllGet, .set = AllSet, .dimmed = AllDimmed, .page = page,
+                .help = Bof2LangBuiltIn("DeEnemies") ? "The Definitive Edition already has everything on this page." : AllDimmed(NULL) ? "Not in this language. It works in the original English and Spanish." : "Turns every option below on or off together." });
             wanted++;
         }
         if (p == PAGE_GUIDE) {
             snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Action, .label = "OPEN THE FIELD GUIDE",
                 .action = Bof2GuideOpenAction, .page = page, .dimmed = OnDimmed, .ud = (void *)(intptr_t)OPT_GUIDE,
-                .help = "Opens it now. It opens only while you can walk." });
+                .help = AllDimmed(NULL) ? "Not in this language. It works in the original English and Spanish." : "Opens it now. It opens only while you can walk." });
             wanted++;
         }
         for (int i = 0; i < OPT_COUNT; i++) {
@@ -379,6 +381,7 @@ void Bof2OptionsOnMachineReady(void)
                 .ud = (void *)(intptr_t)i, .dimmed = OnDimmed, .page = page,
                 .help = Bof2LangOptionWorks(kOptions[i].key) ? kOptions[i].help
                     : i == OPT_RUN ? "This translation has its own dash: hold B. Your setting is kept for the other languages."
+                    : Bof2LangBuiltIn(kOptions[i].key) ? "The Definitive Edition has this built in, so there is nothing to switch."
                     : "Not in this language: the translation has its own code here. Your setting is kept for the others." });
             wanted++;
         }

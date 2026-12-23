@@ -6,8 +6,8 @@ Guide, a randomizer, Archipelago, music packs, translations and more than a hund
 
 **It plays exactly as the original until you turn something on.** You never edit a file.
 
-[**Download**](https://github.com/rages4calm/BreathOfFire2SNESRecomp/releases/latest) · [**Trailer**](https://www.youtube.com/watch?v=BSvCgMME4ac) · [Quick start](#quick-start) · [Esc menu](#the-in-game-menu-press-esc) ·
-[Features](#features) · [Cheats](#cheats) · [Ryusui's translation](#how-to-play-in-ryusuis-english-translation) · [Controls](#controls) · [Launcher](#the-companion-launcher) · [FAQ](#faq) · [Every setting](docs/SETTINGS.md)
+[**Download**](https://github.com/rages4calm/BreathOfFire2SNESRecomp/releases/latest) · [**Trailer**](https://www.youtube.com/watch?v=BSvCgMME4ac) · [**Is it supported?**](#is-it-supported) · [Quick start](#quick-start) · [Esc menu](#the-in-game-menu-press-esc) ·
+[Features](#features) · [Cheats](#cheats) · [Ryusui's translation](#how-to-play-in-ryusuis-english-translation) · [Definitive Edition](#how-to-play-the-definitive-edition) · [Controls](#controls) · [Launcher](#the-companion-launcher) · [FAQ](#faq) · [Every setting](docs/SETTINGS.md)
 
 **Discord:** `chrono.trigger` (project author) · [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP)
 
@@ -25,6 +25,47 @@ Guide, a randomizer, Archipelago, music packs, translations and more than a hund
 
 > **You need your own copy of the game.** No ROM data is in this repository or in any release. The recompiled C is
 > generated from your own copy and is never committed.
+
+## Is it supported?
+
+**Yes, all of these.** You switch them on in the launcher, on the page **Translations and mods** or on their own page. Never patch your ROM.
+
+| | Supported? | How |
+|---|---|---|
+| **Ryusui's English translation** (v1.2b) | **Yes, already installed** | Translations and mods: **Turn on** |
+| **Definitive Edition** (v2.3), the whole hack | **Yes** | Translations and mods: **Get or add it**. One free download, left packed |
+| **The Definitive Edition's rules** with the original story | **Yes, built in** | 21 switches on the **Definitive** page |
+| **Spanish, Portuguese and German translations** | **Yes** | Your own download, added on Translations and mods |
+| **Music packs (MSU-1)** | **Yes** | Your own pack, on the **Music** page |
+| **Faces and battle screen of the GBA version** | **Yes** | From your own GBA ROM, on **GBA version** |
+| **Randomizer, Archipelago, RetroAchievements** | **Yes, built in** | Their own pages |
+| **Widescreen up to 32:9, Android, Linux, Steam Deck** | **Yes** | [Quick start](#quick-start) |
+| Other hacks, or a ROM that is already patched | **No** | The game needs the plain USA ROM |
+
+### What works together
+
+Pick **one** of the columns to play. Each has its own saves, and you can switch at any time.
+
+| | Original English | Spanish | Ryusui's English, Portuguese, German | Definitive Edition |
+|---|---|---|---|---|
+| Widescreen, save states, rewind, shaders | ✅ | ✅ | ✅ ¹ | ✅ |
+| Text speed, random battles, experience, zenny | ✅ | ✅ | ✅ | ✅ |
+| Music packs, reduced flashing, bug fixes | ✅ | ✅ | ✅ | ✅ |
+| Randomizer, Archipelago | ✅ | ✅ | ❌ | ❌ |
+| Field Guide, enemy HP, shop comparison, GBA look, palette packs | ✅ | ✅ | ❌ | ❌ |
+| The switches of the Definitive page | ✅ | ✅ | ❌ | already in it |
+| Run, battle speed, smooth motion, stats and timer | ✅ | ✅ | ❌ hold B to run | ❌ hold B to run |
+| RetroAchievements, reading aloud | ✅ | ❌ | ❌ | ❌ |
+
+¹ The German world map stays 4:3.
+
+**Not together:** the randomizer and Archipelago (Archipelago wins), and achievements with either of them. **You don't have to remember
+this:** what does not fit your choice is **greyed out in the launcher and says why**, and your setting is kept for later.
+
+<p align="center">
+  <img src="docs/images/launcher-mods.png" alt="The launcher page Translations and mods: Ryusui's translation is installed and has a Turn on button, the Definitive Edition has a Get or add it button" width="49%">
+  <img src="docs/images/launcher-greyed-out.png" alt="The Gameplay page while Ryusui's translation is on: Run and Battle speed are greyed out, each with the reason" width="49%">
+</p>
 
 ## Quick start
 
@@ -122,7 +163,7 @@ The menu has nearly everything the launcher has. Choosing files (ROM, patches, m
 | **Definitive Edition and party** | [21 switches for its rules](#definitive-edition-and-party) · change party while you walk · shared experience · damage to 9999 · play on after the ending |
 | **New games** | [Randomizer](#randomizer-and-archipelago) · Archipelago multiworld |
 | **Sound** | [MSU-1 music packs](#sound-and-reading) · jukebox with all 47 songs · text read aloud · captions |
-| **Languages** | [Ryusui's new English](#how-to-play-in-ryusuis-english-translation), Spanish, Brazilian Portuguese, German, from your own patch file |
+| **Languages** | [Ryusui's new English](#how-to-play-in-ryusuis-english-translation), installed already · the whole [Definitive Edition](#how-to-play-the-definitive-edition), Spanish, Brazilian Portuguese and German, from your own download |
 | **Services** | [RetroAchievements](#services) · controllers of every kind · one-button updates · save backups |
 
 ### Picture
@@ -266,23 +307,32 @@ Press **M** or **R3** while you walk. It fills in as you play.
 
 ### Languages
 
-- **Translations from your own patch files:** Ryusui's new English, Spanish, Brazilian Portuguese and German.
-- Each language keeps its own saves. What works in which one, and who made it, is in [docs/LANGUAGES.md](docs/LANGUAGES.md).
+- **Ryusui's new English is installed already,** one press switches it on. The **whole Definitive Edition**, Spanish, Brazilian
+  Portuguese and German work from your own download.
+- Each language keeps its own saves. [What works together](#what-works-together) is at the top; who made each is in [docs/LANGUAGES.md](docs/LANGUAGES.md).
 
 #### How to play in Ryusui's English translation
 
-It is optional and is not part of this download: you get it from its own page, and the Companion does the rest.
+It is **already installed**. The game still starts in the original English until you choose it.
 **Don't patch your ROM.** The game does it in memory and needs the plain USA ROM.
 
-1. In the Companion open **Tools** and press **Open** beside **Ryusui's English translation**. Its
-   [download page](https://www.romhacking.net/translations/1384/) opens. Download **version 1.2b** (`bof2v1.2b.zip`) and leave it zipped.
-2. Press the same button again. It finds the zip in your **Downloads** folder, adds it and switches the game to it. On Android
-   press **2. add it** and pick the zip.
-3. Press **Play**.
-4. The first start checks itself for about half a minute on a black screen. At *Press Start Button* press **Start** (Enter on a
-   keyboard, the START button on Android).
+1. In the Companion open **Translations and mods** and press **Turn on** beside **Ryusui's English translation**. The same button turns it off.
+2. Press **Play**. The first start checks itself for about half a minute on a black screen. At *Press Start Button* press
+   **Start** (Enter on a keyboard, the START button on Android).
 
-The other translations are added on the **Language** page. Problems, and what is switched off in it: [step by step](docs/LANGUAGES.md#ryusuis-english-translation-step-by-step).
+#### How to play the Definitive Edition
+
+ThegreatBen's hack as it is: its new script, music, balance, Patty and all. It is its author's own download, so you get it once:
+
+1. In the Companion open **Translations and mods** and press **Get or add it** beside **Definitive Edition**. Its
+   [download page](https://www.romhacking.net/hacks/9157/) opens. Download **version 2.3** and leave it packed (`.7z`).
+2. Press the same button again. It finds the file in your **Downloads** folder, adds it and switches the game to it. On Android
+   press **2. add it** and pick the file. From then on the button switches it on and off.
+3. Press **Play**, and at *Press Start Button* press **Start**, as above.
+
+If you only want its rules with the original story, use the switches on the [Definitive page](#definitive-edition-and-party) instead.
+
+The other translations are added on the same page and chosen on the **Language** page. Problems, and what is switched off in them: [step by step](docs/LANGUAGES.md).
 
 ### Services
 
@@ -431,7 +481,11 @@ they are in RecompLauncher's data folder.
 **Can I use my old emulator save?** Yes, a normal battery save (`.srm`). Close the game, copy it into the `saves` folder and name it
 `save.srm`. Keep a copy of the original. Save states from emulators do not work.
 
-**Can I use a save from the Definitive Edition hack?** Not tested. Back it up first.
+**Can I use a save from the Definitive Edition hack?** In the Definitive Edition here, it should work: put it in `saves/en-definitive` as
+`save.srm`. We have not tried one from an emulator, so keep a copy. The original game cannot read it.
+
+**A setting is greyed out.** It does not work with something you switched on, usually a translation. The row says what. **Translations and
+mods**, **What goes together** lists all of it, and its button checks your own settings.
 
 ### Playing
 
@@ -450,10 +504,10 @@ Township, and some story moments keep it shut. A message says why.
 
 **The Field Guide does not open.** Switch on **Keep the Field Guide**. It records from then on, and opens while you can walk.
 
-**Is this the Definitive Edition hack?** No. Its rules, numbers and names are here as optional switches. Its rewritten story, music
-changes and Patty's return are not.
+**Is this the Definitive Edition hack?** Both ways work. Its rules, numbers and names are optional switches for the original game. The
+whole hack, with its script, music and Patty's return, [runs too](#how-to-play-the-definitive-edition) once you have downloaded it.
 
-**Does it work with Ryusui's translation?** Yes, version 1.2b, from your own download. [Here is how to add it](#how-to-play-in-ryusuis-english-translation). The
+**Does it work with Ryusui's translation?** Yes, version 1.2b is installed already. [Here is how to switch it on](#how-to-play-in-ryusuis-english-translation). The
 original English text is the default.
 
 ### Picture and sound
@@ -539,14 +593,14 @@ The release zip is made with `scripts/package_release.sh` and tested with `scrip
 
 ## Credits
 
-This project stands on other people's work. Thank you to all of them. None of the hacks, patches, translations or music
-packs below is included, and naming them here does not mean their authors endorse this project.
+This project stands on other people's work. Thank you to all of them. Of the hacks, patches, translations and music
+packs below only Ryusui's translation is included, with its readme, as the readme allows. Naming them here does not mean their authors endorse this project.
 
 **Fan work the game uses or reimplements**
 - [Breath of Fire II Definitive Edition](https://www.romhacking.net/hacks/9157/) by **ThegreatBen**, with
   **chillyfeez** (ASM), **Nitrodon** (data), **Colmines92** (hacking) and **Ryusui** (retranslation). Its rules, numbers, item and
   enemy names are what the Definitive switches bring to the original game. The code here was written new.
-- Translations, applied from your own patch file: **Ryusui** and **d4s** (English), **Vegetal Gibber** and **CHRoNo** of Vegetal
+- Translations: **Ryusui** and **d4s** (English, included), and from your own patch file **Vegetal Gibber** and **CHRoNo** of Vegetal
   Translations (Spanish), **Dindo**, **denim**, **Taihen**, **Saty** and **Venom Snake** (Brazilian Portuguese), and
   **d4s**, **Bredator**, **Reaper84**, **Flobo** and **Hydr0x** of Team BOF2 (German). Links: [docs/LANGUAGES.md](docs/LANGUAGES.md).
 - GBA Portraits by **GoodLuckTrying**, with **Zarby89** (compression) and **abyssonym** (palettes): the patch can be used directly, and it

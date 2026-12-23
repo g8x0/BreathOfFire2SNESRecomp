@@ -1,5 +1,23 @@
 # Changes
 
+## 0.3.3
+
+- **Ryusui's English translation comes installed.** Nothing to download any more: one button on the new
+  **Translations and mods** page switches it on, and the same button switches it off. The original English stays the default. It ships unchanged with its
+  readme, as the readme allows.
+- **The whole Definitive Edition, as an option.** ThegreatBen's hack 2.3 now runs here as it is, with its new script, its
+  music and Patty's return, together with widescreen, save states, rewind, text speed, random battle and experience rates, and music packs. Download it once from
+  its own page and leave it packed: the button on **Translations and mods** finds it, adds it and switches it on and off. The Definitive switches for the
+  original story are still there. It has its own saves.
+- **A new launcher page, Translations and mods,** second in the menu: what is supported, one button for each, and a list of what goes
+  together, with a button that checks your own settings.
+- **What does not go together is greyed out and says why,** on every page of the launcher and in the Esc menu: for example the randomizer
+  with a translation, achievements with the randomizer, or a shader with smooth motion. Your setting is kept for when it works again, and the
+  Play page names what is on hold.
+- The README starts with **Is it supported?** and **What works together**.
+- The Companion reads `.7z` downloads, on Android too.
+- In a translation, the achievements line of the Esc menu no longer runs out of the picture.
+
 ## 0.3.2
 
 - **Android: choosing your ROM no longer closes the app.** Every Android version until now did that on every phone, so

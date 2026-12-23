@@ -197,7 +197,7 @@ Shaders that come with the game: CRT Soft, LCD Grid, HQ2x, HQ3x, HQ4x, xBRZ, Sha
 
 | Setting | Starts as | Choices | What it does |
 |---|---|---|---|
-| **Language** | English | English, Spanish, Portuguese (Brazil), German, English (Ryusui's translation) | A translation needs your own copy of its patch, added below. Each language has its own saves. RetroAchievements work in the original English only. Takes effect the next time the game starts. |
+| **Language** | English | English, Spanish, Portuguese (Brazil), German, English (Ryusui's translation), English (Definitive Edition) | Ryusui's English is installed. The others need your own download: see the Translations and mods page. Each language has its own saves. RetroAchievements work in the original English only. Takes effect the next time the game starts. |
 
 ## Input
 

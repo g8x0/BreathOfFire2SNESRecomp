@@ -9,9 +9,9 @@ public sealed partial class GameAdapter : ILanguageGame
     /// <summary>A .zip to take a patch from when settings are applied. Never saved: it reads back empty.</summary>
     public const string PatchZipId = "language.zip";
 
-    private static readonly OptionDefinition PatchZip = OptionDefinition.FilePath(PatchZipId, "Language", "Add from a .zip", "",
-        PathPicker.File("ZIP archives", "zip"),
-        "For a translation still in its .zip: its patch is checked and added. For an .ips or .bps file use the button below.");
+    private static readonly OptionDefinition PatchZip = OptionDefinition.FilePath(PatchZipId, ModsPage, "Add a translation you downloaded (.zip or .7z)", "",
+        PathPicker.File("ZIP and 7z archives", "zip", "7z"),
+        "Spanish, Portuguese or German, still packed. It is checked and added; then choose it on the Language page.");
 
     public string LanguageOptionId => NativeConfig.LanguageId;
     public string? PatchDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), Translations.Folder);
@@ -21,8 +21,8 @@ public sealed partial class GameAdapter : ILanguageGame
         var installed = Translations.Installed(PatchDirectory(profile)!, CurrentRom(profile));
         return new[] { new LanguageInfo(Translations.English, "English", true, "The game's own language.") }
             .Concat(Translations.All.Select(entry => new LanguageInfo(entry.Code, entry.Name, installed.ContainsKey(entry.Code),
-                (installed.TryGetValue(entry.Code, out var file) ? $"Patch in place ({file}). It has its own saves" : entry.Code == TranslationFinder.Ryusui ? "The Tools page gets and adds it for you" : "Add the patch you downloaded")
-                    + (entry.OwnCode ? ". Some options do not work in it; the in-game settings show which" : "") + FirstStart(entry),
+                (installed.TryGetValue(entry.Code, out var file) ? (entry.Code == TranslationFinder.Ryusui ? "Installed" : $"Patch in place ({file})") + ". It has its own saves" : entry.Code == TranslationFinder.Definitive ? "The Translations and mods page gets and adds it for you" : "Add the patch you downloaded: here, or as a .zip on the Translations and mods page")
+                    + (entry.OwnCode ? ". Some options do not work in it; they are greyed out and say why" : "") + FirstStart(entry),
                 entry.Credit, KeepsAchievements: false)))
             .ToList();
     }
@@ -38,7 +38,7 @@ public sealed partial class GameAdapter : ILanguageGame
 
     /// <summary>These two check the ROM once, about half a minute, and then wait for Start.</summary>
     private static string FirstStart(Translations.Entry entry) =>
-        entry.Code is "en-ryusui" or "de" ? ". Its first start checks itself for half a minute; then press Start" : "";
+        entry.Code is "en-ryusui" or "en-definitive" or "de" ? ". Its first start checks itself for half a minute; then press Start" : "";
 
     private const string NoRom = "Choose your Breath of Fire II (USA) ROM on the Game page first: a patch is checked against it.";
 
@@ -49,8 +49,11 @@ public sealed partial class GameAdapter : ILanguageGame
         if (RomCheck.Check(rom).Kind != RomCheck.Kind.Usa) return NoRom;
         try { Translations.ReadZip(zip, rom); return null; }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        { return "Add from a .zip: " + (error is InvalidDataException && !error.Message.StartsWith("This zip") ? "that file is not a .zip the launcher can read." : error.Message); }
+        { return PatchZip.Label + ": " + ZipError(error); }
     }
+
+    private static string ZipError(Exception error) => error is InvalidDataException && !error.Message.StartsWith("This ", StringComparison.Ordinal)
+        ? "That file is not a .zip or .7z the launcher can read." : error.Message;
 
     private static void AddFromZip(string folder, IReadOnlyDictionary<string, JsonElement> values)
     {
@@ -76,7 +79,7 @@ public sealed partial class GameAdapter : ILanguageGame
         var code = Chosen(values);
         if (Translations.Find(code) is not { } entry) return "";
         return Translations.Installed(Path.Combine(folder, Translations.Folder), rom).ContainsKey(code) ? $" Language: {entry.Name}."
-            : $" {entry.Name} needs its patch ({(code == TranslationFinder.Ryusui ? "Tools" : "Language")} page). Until then the game plays in English.";
+            : $" {entry.Name} needs its patch ({ModsPage} page). Until then the game plays in English.";
     }
 
     /// <summary>A translation, the randomizer and Archipelago turn achievements off, as the game does.</summary>

@@ -80,11 +80,12 @@ seven letters. The signs were drawn for this port (`bof2_icons.c`). They use let
 empty, in the tall letters of the menus and the small ones of a battle, so every window draws them by itself. Read aloud,
 the randomizer and Archipelago say the kind in words: "Riot staff". A translation with its own letters keeps its own names.
 
-## Left out
+## The whole hack
 
-- The hack's script, its music changes and Patty's return.
-- Wind, Devil and Earth shamans earlier, all tenants at once, and keeping the Great Bird: the hack does these inside its
-  own rewritten event script, which comes with its text.
+The hack's script, its music changes, Patty's return, earlier Wind, Devil and Earth shamans, all tenants at once and keeping the Great
+Bird live inside its own rewritten program and text, so they are not switches here. To have them, play the hack itself: it is the
+language **English (Definitive Edition)**, added from your own download ([docs/LANGUAGES.md](LANGUAGES.md#the-definitive-edition-step-by-step)). There this page is dimmed,
+because the hack brings all of it.
 
 ## Checks
 

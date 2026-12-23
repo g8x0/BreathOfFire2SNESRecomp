@@ -33,7 +33,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../docs/images/logo.png" LogicalName="logo.png" />
-    <Compile Include="../*.cs" Exclude="../Program.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../*.cs;../desktop/RowShade.cs" Exclude="../Program.cs" Link="Shared/%(Filename)%(Extension)" />
     <PackageReference Include="Companion.Launcher.Core" Version="[0.17.1]" />
     <PackageReference Include="Companion.Launcher.Avalonia" Version="[0.17.1]" />
     <PackageReference Include="Companion.Launcher.Input" Version="[0.17.1]" />

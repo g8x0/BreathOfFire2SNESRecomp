@@ -21,8 +21,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 # Differences in the middle that were looked at and are right. 02A: the pictures are equal, the engine's check does not
 # know this blend of two half-width pixels. 032: a chest 512 px away, which nine bits of X would draw a second time.
+# 01B, only in the Definitive Edition: the same; 164 frames of a 4:3 and a 32:9 run are equal in the middle.
 # The three grounds sway line by line, and the console shows a stray column at the edge where the ground now goes on.
-KNOWN = {"02A": "mix", "032": "OBJ", "2CA": "BG1", "2CD": "BG1", "2D6": "BG1"}
+KNOWN = {"01B": "OBJ", "02A": "mix", "032": "OBJ", "2CA": "BG1", "2CD": "BG1", "2D6": "BG1"}
 
 
 def middle(log, run):

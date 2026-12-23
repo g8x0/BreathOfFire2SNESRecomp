@@ -28,9 +28,9 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     /// <summary>The whole Definitive page in one step. Every option of that page is in both sets.</summary>
     public IReadOnlyList<OptionPreset> Presets { get; } = new[]
     {
-        new OptionPreset("definitive-on", "Definitive: all on", "Turns on every option of the Definitive page. The story text stays the original's.",
+        new OptionPreset("definitive-on", "Definitive rules: all on", "The rules and numbers of the Definitive Edition with the original story. The Definitive Edition itself is on the Translations and mods page.",
             NativeConfig.DefinitiveIds.ToDictionary(id => id, id => OptionValue.From(id == "de.share" ? "2" : "1"))),
-        new OptionPreset("definitive-off", "Definitive: all off", "Turns off every option of the Definitive page: the original rules and numbers.",
+        new OptionPreset("definitive-off", "Definitive rules: all off", "Turns off every option of the Definitive page: the original rules and numbers.",
             NativeConfig.DefinitiveIds.ToDictionary(id => id, _ => OptionValue.From("0"))),
     };
 
@@ -44,6 +44,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     private GameAdapter((string Root, string Folder) startup) : base(BuildDefinition(startup.Folder, startup.Root), new[] { Original }, startup.Root)
     {
         StartupFolder = startup.Folder;
+        ((PageNotes)Definition.SectionIntros).Note = page => Conflicts.PageNote(page, Definition.Options, Now);
     }
 
     private static (string, string) Prepare(string? dataRoot, string? gameFolder)
@@ -91,11 +92,13 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
                 "The folder holding the game. Normally already set."),
         };
         options.AddRange(NativeConfig.Options(folder, ConnectedControllers(folder)));
-        options.Add(PatchZip);
+        options.Insert(options.FindIndex(option => option.Section != "Game"), PatchZip);   // its page comes second
         options.InsertRange(options.FindIndex(option => option.Id == NativeConfig.PalettePackId) + 1, PaletteSources);
         // The sounds are made by running the game as a program, which an Android app cannot do.
         var sounds = HostPlatform.Mobile ? null : UiSoundsArt.Ensure(root, folder, DefaultRom(folder));
-        return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options.Where(HostPlatform.Offers).ToList(), Branding: KeyArt.Theme(root) with { Sounds = sounds });
+        var shown = options.Where(HostPlatform.Offers).ToList();
+        return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", shown, Branding: KeyArt.Theme(root) with { Sounds = sounds })
+            { SectionIntros = new PageNotes(shown.Select(option => option.Section).Distinct().ToList()) };
     }
 
     /// <summary>The controllers connected now, as the game names them. Only asked when the game's own SDL3 library is there.</summary>
@@ -128,6 +131,12 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
 
     private string? readProblem;
 
+    /// <summary>The settings as last read or saved, for the greyed-out rows and the pages' words. A new object for every reading.</summary>
+    internal IReadOnlyDictionary<string, JsonElement> Now { get => now; private set { now = value; NowChanged?.Invoke(); } }
+    private IReadOnlyDictionary<string, JsonElement> now = new Dictionary<string, JsonElement>();
+    /// <summary>Perhaps not on the window's thread.</summary>
+    internal event Action? NowChanged;
+
     public override SettingsSnapshot ReadSettings(ProfileDescriptor profile)
     {
         var stored = base.ReadSettings(profile);
@@ -157,6 +166,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         foreach (var id in new[] { ArchipelagoTools.KeyItemsId, ArchipelagoTools.ProgressionId })
             if (stored.Values.TryGetValue(id, out var own)) values[id] = own.Clone();
         foreach (var option in Definition.Options) values.TryAdd(option.Id, option.DefaultValue.Clone());
+        Now = values;
         return new(values, stored.Revision + "|" + folder + "|" + nativeRevision);
     }
 
@@ -216,6 +226,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
                 throw new InvalidOperationException("Close the game before changing its settings here. The game saves its own settings when it closes, which would undo these.");
         }
         Commit(edits, WriteJson);
+        Now = new Dictionary<string, JsonElement>(values, StringComparer.Ordinal);
     }
 
     /// <summary>Writes every file, then <paramref name="last"/>. If any step fails, the files already written are put back.</summary>
@@ -255,6 +266,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         if (rom.Kind != RomCheck.Kind.Usa) return new(false, rom.Message) { Choose = new[] { RomId } };
         var summary = new StringBuilder(rom.Message);
         summary.Append(LanguageNote(folder, values, values[RomId].GetString()!));
+        if (Conflicts.Waiting(Definition.Options, values) is { Count: > 0 } waiting) summary.Append($" On hold, because it does not go together: {Conflicts.List(waiting)}.");
         if (readProblem is not null) summary.Append(' ').Append(readProblem);
         return new(true, summary.ToString());
     }

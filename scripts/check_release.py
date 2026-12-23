@@ -3,13 +3,16 @@
 Used by package_release.sh and package_linux.sh on the staged folder (a Linux one is known by its game file) and by
 test_release.py on the unzipped one. Exit 1 with every problem
 listed. Checks: the files every release needs (SDL3.dll among them), forbidden kinds of file, personal paths and the
-builder's user name in any file, programs included, test tools in the exe, and the version the exe reports.
+builder's user name in any file, no patch but Ryusui's (add_translation.py), programs included, test tools in the exe, and the version the exe reports.
 """
 import getpass
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))     # python -I leaves it out
+import add_translation
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = "BreathOfFire2SNESRecomp.exe"
@@ -64,9 +67,11 @@ def problems(folder):
         if path.is_dir():
             if path.name.lower() in FORBIDDEN_DIRS or rel.as_posix().lower() in FORBIDDEN_TOP: yield f"must not ship: {rel.as_posix()}/"
             continue
+        if rel.parts[0] == "languages": continue     # add_translation.problems, by contents
         if FORBIDDEN_NAMES.search(path.name): yield f"must not ship: {rel.as_posix()}"
         if path.stat().st_size in (ROM_SIZE, ROM_SIZE + 512): yield f"the size of the ROM: {rel.as_posix()}"
         for text in personal(path.read_bytes(), user): yield f"personal path or name in {rel.as_posix()}: {text}"
+    yield from add_translation.problems(folder)
     exe = folder / (LINUX_GAME if linux else GAME)
     if exe.is_file():
         data = exe.read_bytes()

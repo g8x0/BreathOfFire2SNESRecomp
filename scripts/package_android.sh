@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Build the Android app around an already built game library:
 #   dist/breathoffire2-<VERSION>-android-<arm64|x64>.apk (+ .sha256)
-# It never holds a ROM, a patch, music, saves, a sign-in token or anyone's settings: only the files named below go in.
+# It never holds a ROM, a patch but Ryusui's translation, music, saves, a sign-in token or anyone's settings: only the files named below go in.
 # The launcher inside is the Companion.
 #
 # Usage: DEFAULT_CONFIG=<config.default.ini> scripts/package_android.sh [arm64|x64] [build folder]
 #   BOF2_ROM: the USA ROM, for launcher/tests/phone. Never packed.
+#   BOF2_RYUSUI_ZIP: the translation's own download, bof2v1.2b.zip (scripts/add_translation.py).
 #   DEFAULT_CONFIG: the game's own first-run config.ini; scripts/package_release.sh leaves one in dist/<windows release>/.
 #   Signing: BOF2_KEYSTORE, BOF2_KEY_ALIAS, BOF2_KEYSTORE_PASS_FILE (the password on two lines, the same twice: apksigner
 #   reads one line per password). Without them the APK gets this machine's debug key: fine for testing, never for a
@@ -18,6 +19,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 ARCH="${1:-arm64}"; BUILD="${2:-build-android-$ARCH}"
 case "$ARCH" in arm64) ABI=arm64-v8a; RID=android-arm64;; x64) ABI=x86_64; RID=android-x64;; *) echo "arm64 or x64" >&2; exit 1;; esac
 : "${DEFAULT_CONFIG:?set DEFAULT_CONFIG to config.default.ini}"
+: "${BOF2_RYUSUI_ZIP:?set BOF2_RYUSUI_ZIP to bof2v1.2b.zip, the translation that ships (scripts/add_translation.py)}"
 SDK="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}"; NDK="${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* | sort -V | tail -1)}"
 STRIP="$(ls "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-strip* | head -1)"
 VERSION="$(tr -d ' \r\n' < VERSION)"; APP=launcher/android; NAME="breathoffire2-$VERSION-android-$ARCH"
@@ -40,6 +42,7 @@ SDL="$(sed -n 's/^SDL3_SOURCE_DIR:STATIC=//p' "$BUILD/CMakeCache.txt" | tr -d '\
 rm -rf "$P"; mkdir -p "$L"
 cp "$DEFAULT_CONFIG" "$P/config.default.ini"
 cp LICENSE README.md THIRD-PARTY.md "$P/"
+python -I scripts/add_translation.py "$BOF2_RYUSUI_ZIP" "$P"
 # As in package_release.sh, without what only the Windows build has.
 cp $SR/LICENSE "$L/snesrecomp-LICENSE.md"
 cp $SR/THIRD_PARTY_ATTRIBUTION.md "$L/snesrecomp-THIRD_PARTY_ATTRIBUTION.md"
@@ -78,8 +81,8 @@ APK="$(ls -t "$APP"/bin/Release/net10.0-android/"$RID"/publish/*-Signed.apk | he
 rm -f "dist/$NAME.apk" "dist/$NAME.apk.sha256"
 
 LIST="$(unzip -l "$APK")"
-if grep -iE '\.(sfc|smc|swc|fig|ips|bps|ups|srm|sav|state|pcm|msu|gba|spc|token|keystore|lua)$|/config\.ini$|keybinds\.ini|rom\.cfg|recomp.ui' <<< "$(grep -v '/licenses/' <<< "$LIST")"; then echo "refusing: private files in the APK" >&2; exit 1; fi
-for need in "lib/$ABI/libmain.so" assets/game/config.default.ini assets/game/LICENSE assets/game/licenses/SDL3-LICENSE.txt; do
+if grep -iE '\.(sfc|smc|swc|fig|ips|bps|ups|srm|sav|state|pcm|msu|gba|spc|token|keystore|lua)$|/config\.ini$|keybinds\.ini|rom\.cfg|recomp.ui' <<< "$(grep -v '/licenses/\|assets/game/languages/Breath of Fire 2 Retranslation (v1.2b).ips$' <<< "$LIST")"; then echo "refusing: private files in the APK" >&2; exit 1; fi
+for need in "lib/$ABI/libmain.so" assets/game/config.default.ini assets/game/LICENSE assets/game/licenses/SDL3-LICENSE.txt "assets/game/languages/Breath of Fire 2 Retranslation (v1.2b).ips" assets/game/languages/Readme.txt; do
   grep -qF "$need" <<< "$LIST" || { echo "refusing: no $need in the APK" >&2; exit 1; }
 done
 cp "$APK" "dist/$NAME.apk"

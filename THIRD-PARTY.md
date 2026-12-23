@@ -28,15 +28,19 @@ Thank you to everyone below. The full texts are in the `licenses` folder of the 
 **Archipelago** is not in the download. The world file `archipelago/bof2.apworld` is ours; the multiworld itself is made by
 the [Archipelago](https://github.com/ArchipelagoMW/Archipelago) team.
 
-**Translations** are not in the download; the game reads the patch you add. Thank you to their authors: Vegetal Gibber and
-CHRoNo of Vegetal Translations (Spanish), Ryusui and d4s (English), Dindo, denim, Taihen, Saty and Venom Snake (Brazilian
+**Ryusui's English translation** 1.2b, copyright 2009 Watercrown Productions, by Ryusui and d4s, is in `languages/`: the patch and its
+`Readme.txt`, both unchanged. The readme says: "This patch is not to be distributed without this readme attached; otherwise, distribute
+it however you like." It is not covered by this project's licence, and it is not in the source repository.
+
+**Other translations** are not in the download; the game reads the patch you add. Thank you to their authors: Vegetal Gibber and
+CHRoNo of Vegetal Translations (Spanish), Dindo, denim, Taihen, Saty and Venom Snake (Brazilian
 Portuguese), and d4s, Bredator, Reaper84, Flobo and Hydr0x of Team BOF2 (German).
 
 **[BreathOfFire2-Disassembly](https://github.com/rages4calm/BreathOfFire2-Disassembly)** (GPL 3.0) is not in the download. It was the
 research reference for where things are in the original program; none of its files are copied here.
 
 **Breath of Fire II Definitive Edition** by ThegreatBen, with chillyfeez, Nitrodon, Colmines92 and Ryusui, is not in the download. The Definitive switches follow its rules, numbers and
-names; their code was written new. **GBA Portraits** by GoodLuckTrying, with Zarby89 and abyssonym, is not in the download either; the
+names; their code was written new. The game can also play the whole hack from the patch you download. **GBA Portraits** by GoodLuckTrying, with Zarby89 and abyssonym, is not in the download either; the
 game can read the patch you add.
 
 The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the Windows download. The Linux

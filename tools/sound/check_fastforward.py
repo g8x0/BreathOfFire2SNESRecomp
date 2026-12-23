@@ -68,7 +68,10 @@ def main():
             print(f"{'PASS' if ok else 'FAIL'} {name}: {len(x)} samples of the second chip")
         else:
             town, town_at = match(x[RATE:3 * RATE], songs[0x13])
-            town2, town2_at = match(x[3 * RATE:5 * RATE], songs[0x13])
+            # The recording holds the song's loop three times, so look where this piece belongs, not for the best of the three.
+            near = max(0, int((town_at + 1.95) * RATE))
+            town2, town2_at = match(x[3 * RATE:5 * RATE], songs[0x13][near:near + 2 * RATE + RATE // 10])
+            town2_at += near / RATE
             cave, _ = match(x[-3 * RATE:-RATE], songs[0x14])
             gone = re.search(r"underruns (\d+)", r.stderr)
             steady = abs(town2_at - town_at - 2) < .02

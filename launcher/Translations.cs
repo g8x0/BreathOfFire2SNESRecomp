@@ -19,6 +19,7 @@ public static class Translations
     {
         new("es", "Español", "Vegetal Translations, v1.2", true, false, "d03323f1f496d62a29c4e9a71b2779ebe92d736df2bdef067d6681424270665e"),
         new("en-ryusui", "English (Ryusui)", "Ryusui and d4s, v1.2b", false, true, "30e2983cc3c53780009793ca69ef7ba03160e2240cfd012895c8794f747c36e5"),
+        new("en-definitive", "English (Definitive Edition)", "ThegreatBen, v2.3, with Ryusui and d4s's script", false, true, "405c0dbd1b0f4e1be89995367cef763f79b2891affac8d1f4ba35a7f1a94e377"),
         new("pt-BR", "Português (Brasil)", "Dindo, denim, Taihen, Saty and Venom Snake, v1.01", false, true, "257624e3263acbebd9ac9980b26bebc77fd7aa2e6f7809bdac01aff3ab436167"),
         new("de", "Deutsch", "Team BOF2, v1.0", true, true, "60c4565e3369b9eb5ebc1ed1066c6bfae3c73660fa04122ba518c91fab2d45c2"),
     };
@@ -119,6 +120,14 @@ public static class Translations
         return output;
     }
 
+    /// <summary>By what is in it: a browser or the phone's file picker may have given the file another name.</summary>
+    public static bool IsSevenZip(string path)
+    {
+        using var file = File.OpenRead(path);
+        var start = new byte[6];
+        return file.ReadAtLeast(start, 6, throwOnEndOfStream: false) == 6 && SevenZip.Is(start) && file.Length <= LanguagePatches.MaximumBytes;
+    }
+
     public static bool IsPatchName(string name) => Path.GetExtension(name).ToLowerInvariant() is ".ips" or ".bps";
 
     private static readonly object Gate = new();
@@ -156,6 +165,12 @@ public static class Translations
     {
         var found = new List<(string, byte[], Entry)>();
         var rom = RomCheck.ReadData(romPath);
+        if (IsSevenZip(zipPath))
+        {
+            foreach (var (name, patch) in SevenZip.Read(File.ReadAllBytes(zipPath)).Where(item => IsPatchName(item.Name) && item.Data.Length > 0).Take(16))
+                if (Identify(rom, patch) is { } entry) found.Add((Path.GetFileName(name), patch, entry));
+        }
+        else
         using (var zip = ZipFile.OpenRead(zipPath))
             foreach (var item in zip.Entries.Where(item => IsPatchName(item.Name) && item.Length is > 0 and <= LanguagePatches.MaximumBytes).Take(16))
             {

@@ -22,6 +22,8 @@ public static class HostPlatform
     /// the tool's owner and a title, and gives a path (on Android a private copy the caller deletes), or null when the
     /// player cancels.</summary>
     public static Func<object?, string, Task<string?>>? PickZip { get; set; }
+    /// <summary>The same for a translation or hack: a .zip, a .7z or the patch itself.</summary>
+    public static Func<object?, string, Task<string?>>? PickPatch { get; set; }
 
     /// <summary>Set by the Android host: gives the text to the system's share menu, where the player picks who gets it. The
     /// logs are in the app's private storage, which nobody can open otherwise.</summary>

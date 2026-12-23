@@ -36,7 +36,7 @@ internal static class Program
             HostPlatform.ShareReport = text => { shared = text; return true; };
             HostPlatform.DescribeDevice = () => "a test phone";
             var launches = new Launches();
-            var controller = new LauncherController(new GameAdapter(Path.Combine(root, "companion"), game));
+            var controller = new LauncherController(RowShade.Watch(new GameAdapter(Path.Combine(root, "companion"), game)));
             var picked = new List<string>();
             var view = new CompanionView(controller, launches)
             {
@@ -80,18 +80,42 @@ internal static class Program
             foreach (var preset in controller.Presets) { controller.CommitPreset(preset.Id); checks++; }
             Console.WriteLine($"{controller.Definition.Options.Count} rows changed, {refused} refusals in words");
 
-            view.Navigate("tools"); Pump();
-            Press("tool-run:" + TranslationFinder.GetId);
-            Check(opened.Single() == TranslationFinder.RyusuiPage, "the translation's page opens");
-            Press("tool-run:" + TranslationFinder.AddId);
+            void Look(string name) { for (var i = 0; i < 5; i++) Pump(); if (Environment.GetEnvironmentVariable("BOF2_PICTURES") is { Length: > 0 } to) window.CaptureRenderedFrame()?.Save(Path.Combine(Directory.CreateDirectory(to).FullName, "phone-" + name + ".png")); }
+            view.Navigate("section:" + GameAdapter.ModsPage); Pump();
+            string Language() => controller.Snapshot.Values[NativeConfig.LanguageId].GetString()!;
+            void Until(string code) { for (var i = 0; i < 400 && Language() != code; i++) { Pump(); Thread.Sleep(25); } }
             if (Environment.GetEnvironmentVariable("BOF2_RYUSUI_ZIP") is { Length: > 0 } zip)
             {
-                HostPlatform.PickZip = (_, _) => { var copy = Path.Combine(root, "picked.zip"); File.Copy(zip, copy, true); return Task.FromResult<string?>(copy); };
-                Press("tool-run:" + TranslationFinder.AddId);
-                for (var i = 0; i < 200 && controller.Snapshot.Values[NativeConfig.LanguageId].GetString() != TranslationFinder.Ryusui; i++) { Pump(); Thread.Sleep(25); }
-                Check(controller.Snapshot.Values[NativeConfig.LanguageId].GetString() == TranslationFinder.Ryusui && !File.Exists(Path.Combine(root, "picked.zip")), "step 2 adds the zip and switches the language");
+                var languages = Directory.CreateDirectory(Path.Combine(game, "languages")).FullName;   // where the app's own files are copied to
+                using (var archive = System.IO.Compression.ZipFile.OpenRead(zip))
+                    System.IO.Compression.ZipFileExtensions.ExtractToFile(archive.Entries.Single(entry => entry.Name.EndsWith(".ips")), Path.Combine(languages, "ryusui.ips"));
+                Press("tool-run:" + TranslationFinder.RyusuiId); Until(TranslationFinder.Ryusui);
+                Check(Language() == TranslationFinder.Ryusui, "one press switches to Ryusui's translation");
+                Look("mods-ryusui");
+                Check(Find("tool-run:" + TranslationFinder.RyusuiId)?.Content as string == "Turn off", "its button now says Turn off");
+                view.Navigate("section:Randomizer"); Look("randomizer-ryusui");
+                Control Row(string id) => window.GetVisualDescendants().OfType<Control>().First(control => control.Name == "option:" + id);
+                Check(!Row("rando.enabled").IsEffectivelyEnabled && window.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Name == "option-off:rando.enabled" && block.IsVisible && block.Text!.StartsWith("Off in English (Ryusui)")), "the randomizer is greyed out and says why");
+                view.Navigate("section:Gameplay"); Look("gameplay-ryusui");
+                Check(Row("play.text").IsEffectivelyEnabled && !Row("play.run").IsEffectivelyEnabled, "text speed is not, running is");
+                controller.Commit("play.text", OptionValue.From("1")); for (var i = 0; i < 5; i++) Pump();
+                Check(Row("play.text").IsEffectivelyEnabled && !Row("play.run").IsEffectivelyEnabled, "and that stays so after a change is saved");
+                view.Navigate("section:" + GameAdapter.ModsPage); Pump();
+                Press("tool-run:" + TranslationFinder.RyusuiId); Until("en");
+                Check(Language() == "en", "the next press switches back");
+            }
+            Look("mods-english");
+            Press("tool-run:" + TranslationFinder.GetId);
+            Check(opened.Single() == TranslationFinder.DefinitivePage, "the Definitive Edition's page opens");
+            Press("tool-run:" + TranslationFinder.AddId);
+            if (Environment.GetEnvironmentVariable("BOF2_DEFINITIVE") is { Length: > 0 } hack)
+            {
+                HostPlatform.PickPatch = (_, _) => { var copy = Path.Combine(root, "picked.zip"); File.Copy(hack, copy, true); return Task.FromResult<string?>(copy); };
+                Press("tool-run:" + TranslationFinder.AddId); Until(TranslationFinder.Definitive);
+                Check(Language() == TranslationFinder.Definitive && !File.Exists(Path.Combine(root, "picked.zip")), "step 2 adds the .7z and switches the language");
             }
             ProblemReport.Write(game, new InvalidOperationException("made up for the test"));
+            view.Navigate("tools"); Pump();
             Press("tool-run:report");
             Check(shared.Contains("made up for the test") && shared.Contains("a test phone"), "the problem report holds the last error");
             Console.WriteLine($"{{\"passed\":true,\"checks\":{checks}}}");

@@ -312,7 +312,7 @@ try
         var secondAdapter = Adapter(second);
         Save(secondAdapter, (GameAdapter.RomId, OptionValue.From(rom!)));
         Check(LanguagePatches.Add(secondAdapter, profile, files[0]).Code == adapter.IdentifyPatch(profile, files[0]).Code && secondAdapter.Languages(profile).Count(l => l.Ready) == 2, "a patch file added by itself is ready too");
-        // The Tools page's one button: nothing in Downloads opens the page; with the real download there it is added and chosen.
+        // The Tools page's two buttons. Ryusui's comes with the release: one press on, one press off.
         var third = NewGame("game3", Config);
         var getter = Adapter(third);
         Save(getter, (GameAdapter.RomId, OptionValue.From(rom!)));
@@ -322,18 +322,32 @@ try
         TranslationFinder.LookIn = new[] { downloads, Path.Combine(root, "missing") };
         var opened = new List<Uri>();
         TranslationFinder.OpenPage = opened.Add;
-        LauncherToolResult Press() => getter.Tools.Single(tool => tool.Id == TranslationFinder.GetId)
+        LauncherToolResult Press(string id) => getter.Tools.Single(tool => tool.Id == id)
             .RunForResultAsync(new LauncherToolContext(profile, getter.ReadSettings(profile).Values, null, null, default)).GetAwaiter().GetResult()!;
         string Language() => getter.ReadSettings(profile).Values[NativeConfig.LanguageId].GetString()!;
-        Check(Press() is { Succeeded: true } first && first.Message.Contains("press this button again") && opened.Single() == TranslationFinder.RyusuiPage && Language() == "en", "no download yet: its page opens and nothing changes");
+        Check(!Press(TranslationFinder.RyusuiId).Succeeded && Language() == "en", "a build without Ryusui's translation says so");
         if (files.FirstOrDefault(file => adapter.IdentifyPatch(profile, file).Code == TranslationFinder.Ryusui) is { } ryusui)
         {
-            var whole = Environment.GetEnvironmentVariable("BOF2_RYUSUI_ZIP");
-            if (File.Exists(whole)) File.Copy(whole, Path.Combine(downloads, "bof2v1.2b.zip"));
-            else { skipped.Add("Ryusui's own zip (set BOF2_RYUSUI_ZIP)"); File.Copy(ryusui, Path.Combine(downloads, "bof2.ips")); }
-            Check(Press() is { Succeeded: true } added && added.Message.StartsWith("Added from bof2") && opened.Count == 1 && Language() == TranslationFinder.Ryusui, "the download is found, added and chosen");
-            Check(getter.Languages(profile).Single(l => l.Code == TranslationFinder.Ryusui).Ready && Press().Message.StartsWith("It is already added") && File.Exists(Path.Combine(downloads, "other.zip")), "a second press changes nothing");
+            Directory.CreateDirectory(Path.Combine(third, "languages"));
+            File.Copy(ryusui, Path.Combine(third, "languages", "Breath of Fire 2 Retranslation (v1.2b).ips"));
+            Check(getter.Languages(profile).Single(l => l.Code == TranslationFinder.Ryusui) is { Ready: true } info && info.Detail.StartsWith("Installed."), "the packed translation is ready");
+            Check(Press(TranslationFinder.RyusuiId) is { Succeeded: true } on && on.Message.StartsWith("On: English (Ryusui)") && Language() == TranslationFinder.Ryusui, "one press switches to it");
+            Check(Press(TranslationFinder.RyusuiId) is { Succeeded: true } off && off.Message.StartsWith("Off.") && Language() == "en", "the next press switches back");
         }
+        // The Definitive Edition: nothing in Downloads opens its page; with the real download there it is added and chosen.
+        Check(Press(TranslationFinder.GetId) is { Succeeded: true } first && first.Message.Contains("press this button again") && opened.Single() == TranslationFinder.DefinitivePage && Language() == "en", "no download yet: its page opens and nothing changes");
+        if (Environment.GetEnvironmentVariable("BOF2_DEFINITIVE") is { Length: > 0 } hack && File.Exists(hack))
+        {
+            File.Copy(hack, Path.Combine(downloads, Path.GetFileName(hack)));
+            Check(Press(TranslationFinder.GetId) is { Succeeded: true } added && added.Message.StartsWith("Added from ") && opened.Count == 1 && Language() == TranslationFinder.Definitive, "the packed download is found, added and chosen");
+            Check(Press(TranslationFinder.GetId).Succeeded && Language() == "en" && Press(TranslationFinder.GetId).Succeeded && Language() == TranslationFinder.Definitive && File.Exists(Path.Combine(downloads, "other.zip")), "then the button is a switch");
+            var fourth = NewGame("game4", Config);
+            var paged = Adapter(fourth);
+            Save(paged, (GameAdapter.RomId, OptionValue.From(rom!)));
+            Save(paged, (GameAdapter.PatchZipId, OptionValue.From(hack)));
+            Check(paged.Languages(profile).Single(l => l.Code == TranslationFinder.Definitive).Ready, "the Language page takes the same file");
+        }
+        else skipped.Add("the Definitive Edition's own download (set BOF2_DEFINITIVE)");
         TranslationFinder.LookIn = null; TranslationFinder.OpenPage = null;
     }
     else skipped.Add("real translation patches (set BOF2_PATCHES to a folder with them)");
@@ -395,6 +409,19 @@ try
         Check(page.All(o => one.Presets[0].Values[o.Id].GetRawText() != o.DefaultValue.GetRawText() && o.Choices!.Any(c => c.Value == one.Presets[0].Values[o.Id].GetString())), "all on turns every one on");
         Save(one, one.Presets[0].Values.Select(v => (v.Key, v.Value)).ToArray());
         Check(one.Presets[0].Values.All(v => one.ReadSettings(profile).Values[v.Key].GetRawText() == v.Value.GetRawText()), "all on is saved and read back");
+    }
+
+    // ---- what does not go together (Shade.cs)
+    {
+        var folder = NewGame("conflicts");
+        var one = Adapter(folder);
+        var repo = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(repo, "src", "bof2_lang.c"))) repo = Path.GetDirectoryName(repo) ?? throw new Exception("FAIL: src/bof2_lang.c not found");
+        Shade.Rules(one, File.ReadAllText(Path.Combine(repo, "src", "bof2_lang.c")), Check);
+        if (haveRom) Save(one, (GameAdapter.RomId, OptionValue.From(rom!)));
+        if (haveRom && Environment.GetEnvironmentVariable("BOF2_RYUSUI_ZIP") is { Length: > 0 } packed)   // as a release has it
+            foreach (var (name, patch, _) in Translations.ReadZip(packed, rom!)) File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "languages")).FullName, name), patch);
+        Shade.Window(one, code => Save(one, (NativeConfig.LanguageId, OptionValue.From(code))), Check);
     }
 
     // ---- the game reads what the launcher wrote
@@ -466,7 +493,7 @@ try
     var allRows = sideAdapter.Definition.Options;
     var phoneRows = allRows.Where(option => HostPlatform.Offers(option, windows: false, mobile: true)).ToList();
     var hiddenRows = allRows.Except(phoneRows).ToList();
-    Check(allRows.All(option => HostPlatform.Offers(option, windows: true, mobile: false)) && sideAdapter.Tools.Count == 7, "Windows shows every row and tool");
+    Check(allRows.All(option => HostPlatform.Offers(option, windows: true, mobile: false)) && sideAdapter.Tools.Count == 9, "Windows shows every row and tool");
     Check(HostPlatform.PhoneHides.All(id => hiddenRows.Any(option => option.Id == id)), "every row named as hidden on a phone exists");
     Check(new[] { GameAdapter.RomId, NativeConfig.PalettePackId, GameAdapter.PaletteFileId, GameAdapter.PaletteFolderId, NativeConfig.LanguageId, NativeConfig.GbaRomId, "read.captions", "guide.enabled", "guide.pad",
         "rando.enabled", "ap.enabled", NativeConfig.ApPasswordId, "de.party", "wide.enabled", "video.motion" }.All(id => phoneRows.Any(option => option.Id == id)), "a phone keeps the rest");
@@ -474,7 +501,15 @@ try
     var (phoneValues, _) = NativeConfig.Read(side, phoneRows);
     var (allValues, _) = NativeConfig.Read(side, allRows);
     Check(phoneValues.Count == allValues.Count && phoneValues.All(pair => pair.Value.GetRawText() == allValues[pair.Key].GetRawText()), "hidden rows are still read from the files");
-    Check(string.Join(" ", sideAdapter.Tools.Where(tool => HostPlatform.Offers(tool, mobile: true)).Select(tool => tool.Id)) == "language.ryusui ap-test music.by-title gba-check" && HostPlatform.Offers(new LauncherTool(TranslationFinder.AddId, "", "", _ => Task.CompletedTask), mobile: true), "a phone's tools");
+    Check(string.Join(" ", sideAdapter.Tools.Where(tool => HostPlatform.Offers(tool, mobile: true)).Select(tool => tool.Id)) == "language.ryusui language.definitive language.together ap-test music.by-title gba-check" && HostPlatform.Offers(new LauncherTool(TranslationFinder.AddId, "", "", _ => Task.CompletedTask), mobile: true), "a phone's tools");
+
+    // ---- a .7z, as the Definitive Edition is packed (this one was made by libarchive)
+    var seven = Convert.FromBase64String("N3q8ryccAANoP/b4qQAAAAAAAAAbAAAAAAAAAMpZfB7gAUIAJV0AKBBGzYyDtf59/1wIvTMvN00DvuH7BI8tJpD1kbgu/H/IMkZYAADgAMkAdF0AAIEzB64P0NNtfJ8/R0EEBDJ7AfX9W9EwctJncvbGNr+k9I3k34DUaABk3q/aExrdzEgJk/A6rOuSC+TVI8CH7qfSu7zfYmH1DR5/2lo8tXgB99rVPMbg62FNx7jz6tqXCo2T1qWtmyVffGWFXhUqsVAAAAAAFwYtAQl8AAcLAQABISEBFgyAygoBFTdmygAA");
+    var unpacked = SevenZip.Read(seven).Where(item => item.Data.Length > 0).ToDictionary(item => item.Name, item => Encoding.ASCII.GetString(item.Data));
+    Check(unpacked["one.ips"] == "PATCH" + string.Concat(Enumerable.Repeat("breath of fire ", 20)) + "EOF" && unpacked["two.txt"] == "two two two two", "a .7z is read");
+    for (var cut = 0; cut < seven.Length; cut += 7)
+        try { SevenZip.Read(seven[..cut]); Check(false, "a cut .7z is refused"); }
+        catch (InvalidDataException) { checks++; }
 
     // ---- Archipelago: the player YAML
     var yamlValues = new Dictionary<string, JsonElement> { ["ap.slot"] = OptionValue.From(" Ryu's 1 "), ["ap.deathlink"] = OptionValue.From("on"), [ArchipelagoTools.ProgressionId] = OptionValue.From("off") };

@@ -1,5 +1,9 @@
 -- Bugs of the original that src/bof2_fixes.c fixes. Start: a late state on the field (the fights need a strong party).
--- About five minutes: luaroute.py --timeout 1200.
+-- About five minutes: luaroute.py --timeout 1200. A script before it can set PART = 1 to 7 for one part of the battles, to run
+-- several at once, and HAS = { AgilityUp = true } for the ones a hack fixes itself: "original" then expects the fix.
+local HAVE = HAS or {}
+local function part(n) return not PART or PART == n end
+local function orig(key, name, seen, got) check(name .. (HAVE[key] and " (this hack fixes it)" or ""), seen == not HAVE[key], got) end
 local DRAGON_SWORD = 0x7B                              -- worth 0
 local WEAPON, LIVE_WEAPON = 0x51F6, 0x1056             -- the first member's weapon: the record and its live copy
 set_zenny(50000) tp(0x87)                              -- HomeTown's weapon shop
@@ -49,7 +53,7 @@ local function fix(key, on) game.command("option", "Fix" .. key .. "=" .. on) en
 local function chose(spell) return function() return rd8(0x146E) == 4 and rd8(0x146F) == spell end end
 
 -- Shaman luck. LuckCndy makes the game work the stats out again. Equipment may add luck of its own.
-do
+if part(1) then
   local old, own = {}, 0
   for i = 0, 1 do old[i] = rd8(0x5060 + i) end
   mainmemory.write_u8(0x5060, 0x0E) mainmemory.write_u8(0x5061, 9)
@@ -62,7 +66,7 @@ do
     for _ = 1, 10 do if rd8(0x5061) ~= n then break end press("A", 3, 60) end
     local more = rd8(0x5209) - rd8(0x520D)
     if pass == 0 then own = more
-    elseif pass == 1 then check("shaman luck, original: bonus of 40 not added", more == own, more)
+    elseif pass == 1 then orig("ShamanLuck", "shaman luck, original: bonus of 40 not added", more == own, more)
     else check("shaman luck, fixed: added", more == own + 40, more) end
     for _ = 1, 12 do if free() then break end press("B", 3, 40) end
   end
@@ -71,7 +75,7 @@ do
 end
 
 -- Guardian (scripted battle $26), and Agility Up in the same fight.
-do
+if part(2) then
   boss(0x26, 0xA4)
   local base = rd16(0x5206)
   for on = 0, 1 do
@@ -79,7 +83,7 @@ do
     mainmemory.write_u8(0x1077, 8)
     rounds(1, function() return true end)
     local a = rd16(0x1066)
-    if on == 0 then check("Agility Up, original: nothing", rd8(0x1077) == 8 and a == base, a)
+    if on == 0 then orig("AgilityUp", "Agility Up, original: nothing", a == base, a)
     else check("Agility Up, fixed: doubled", a == math.min(2 * base, 511), a) end
   end
   fix("AgilityUp", 0)
@@ -89,21 +93,21 @@ do
   check("Guardian, fixed: cures himself", rounds(3, chose(0x0B)))
   fix("EnemyMagic", 0) done()
 end
-do
+if part(3) then
   boss(0x1D, 0x99)
   pins[0x1448] = 7000 pins[0x144A] = 30000 pins[0x144C] = 500
   check("Kuwadora: last phase", rounds(6, function() return rd8(0x1460) == 0x80 end))
   local function casts() return rd8(0x146E) == 4 end
-  check("Kuwadora, original: no spell in 12 rounds", not rounds(12, casts))
+  orig("Kuwadora", "Kuwadora, original: no spell in 12 rounds", not rounds(12, casts))
   fix("Kuwadora", 1)
   check("Kuwadora, fixed: casts", rounds(12, casts))
   fix("Kuwadora", 0) done()
 end
-do
+if part(4) then
   boss(0x42, 0xBE)
   pins[0x1448] = 2400 pins[0x144C] = 256
-  check("Babaruku, original: his last spells at full HP", rounds(20, function() return rd8(0x1454) == 0x4F end))
-  check("Babaruku, original: drains with full AP", rounds(10, chose(6)))
+  orig("Babaruku", "Babaruku, original: his last spells at full HP", rounds(20, function() return rd8(0x1454) == 0x4F end))
+  orig("Babaruku", "Babaruku, original: drains with full AP", rounds(10, chose(6)))
   fix("Babaruku", 1)
   check("Babaruku, fixed: neither", not rounds(12, function() return chose(6)() or rd8(0x1454) == 0x4F end))
   pins[0x144C] = 20
@@ -119,7 +123,7 @@ do
   end
   fix("Babaruku", 0) done()
 end
-do
+if part(5) then
   boss(0x3F, 0xBC)
   for e = 0, 3 do pins[0x1448 + 128 * e] = 300 end
   pins[0x154C] = 20 pins[0x15CC] = 500                 -- the second Guardeye is short of AP
@@ -130,7 +134,7 @@ do
   check("old man, fixed: restores its AP", rounds(3, function() return chose(0x4B)() and rd8(0x146D) == 0x0E end))
   fix("EnemyMagic", 0) done()
 end
-do
+if part(6) then
   boss(0x17, 0x93)                                     -- Witch: should stop casting when short of AP
   pins[0x1448] = 200 pins[0x144C] = 10
   local function casts() return rd8(0x146E) == 4 end
@@ -139,7 +143,7 @@ do
   check("Witch, fixed: does not in 20 rounds", not rounds(20, casts))
   fix("EnemyMagic", 0) done()
 end
-do                                                     -- Road Slug drains: formation $90
+if part(7) then                                                     -- Road Slug drains: formation $90
   for i = 0, 3 do pins[0x1048 + 0xA0 * i] = 900 pins[0x104A + 0xA0 * i] = 900 end
   pins[0x1448] = 3000 pins[0x144C] = 3
   battle(0x90) frames(200)

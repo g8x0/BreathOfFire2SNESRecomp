@@ -285,12 +285,18 @@ void Bof2RandoOnMachineReady(void)
 static int Get(void *ud) { return s_set[(intptr_t)ud]; }
 static int Running(void *ud) { return s_run[(intptr_t)ud]; }
 static int Zero(void *ud) { (void)ud; return 0; }
-static int Dimmed(void *ud) { const int i = (int)(intptr_t)ud; return (i && !s_set[ENABLED]) || ((i == HIDDEN || i == FISHING) && s_set[PRESET] != 3); }
+/* Why the whole page rests: the language, or Archipelago, which places the items itself. launcher/Conflicts.cs says the same. */
+static const char *Resting(void)
+{
+    if (!Bof2StockCode()) return "Off in this language. The randomizer works in the original English and Spanish.";
+    return Bof2ApOn() ? "Off while Archipelago is on: its room places the items." : NULL;
+}
+static int Dimmed(void *ud) { const int i = (int)(intptr_t)ud; return Resting() || (i && !s_set[ENABLED]) || ((i == HIDDEN || i == FISHING) && s_set[PRESET] != 3); }
 
 static void Set(void *ud, int v)
 {
     const int i = (int)(intptr_t)ud;
-    if (v < 0 || v >= kRows[i].count) return;
+    if (v < 0 || v >= kRows[i].count || Resting()) return;
     s_set[i] = (uint8)v;
     if (!Bof2IniSet(kFile, kSection, kRows[i].key, kRows[i].words[v])) snes_osd_push("Setting could not be saved", 4000);
 }
@@ -310,7 +316,7 @@ static void MenuRows(void)
     for (int i = 0; i < ROWS; i++)
         snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = kRows[i].label, .choices = kRows[i].choices,
             .count = kRows[i].count, .get = Get, .set = Set, .running = Running, .dimmed = Dimmed, .restart = 1,
-            .indent = i == HIDDEN || i == FISHING, .ud = (void *)(intptr_t)i, .help = kRows[i].help, .page = page });
+            .indent = i == HIDDEN || i == FISHING, .ud = (void *)(intptr_t)i, .help = Resting() ? Resting() : kRows[i].help, .page = page });
     const int added = snes_settings_menu_count() - before;
     fprintf(stderr, "[rando] menu rows %d of %d\n", added, ROWS + 2);
 }

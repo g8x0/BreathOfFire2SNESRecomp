@@ -597,11 +597,12 @@ static int Zero(void *ud) { (void)ud; return 0; }
 static int OnGet(void *ud) { (void)ud; return s_wanted; }
 static int OnRunning(void *ud) { (void)ud; return s_cfg.on; }
 static int Off(void *ud) { (void)ud; return !s_active; }
+static int Resting(void *ud) { (void)ud; return !Bof2StockCode(); }   /* launcher/Conflicts.cs says the same */
 static void NotSaved(void) { snes_osd_push("Setting could not be saved", 4000); }
 
 static void OnSet(void *ud, int v)
 {
-    (void)ud;
+    if (Resting(ud)) return;
     s_wanted = v;
     if (!Bof2IniSet(kFile, kSection, "Enabled", v ? "on" : "off")) NotSaved();
 }
@@ -643,7 +644,7 @@ static void MenuRows(void)
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Info, .label = "STATUS", .get = Zero, .value_text = StatusText, .page = page });
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Info, .label = "ITEMS TAKEN", .get = Zero, .value_text = ItemsText, .page = page });
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Toggle, .label = "ARCHIPELAGO", .get = OnGet, .set = OnSet,
-        .running = OnRunning, .restart = 1, .page = page, .help = "On: the room places the items and has its own saves. The randomizer is then off." });
+        .running = OnRunning, .restart = 1, .dimmed = Resting, .page = page, .help = Resting(NULL) ? "Off in this language. Archipelago works in the original English and Spanish." : "On: the room places the items and has its own saves. The randomizer is then off." });
     snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Toggle, .label = "DEATHLINK", .get = DeathGet, .set = DeathSet, .dimmed = Off, .page = page,
         .help = "When your party falls, everyone with DeathLink falls, and the other way round. Outside battle it waits for your next one. The room's own option decides when you connect." });
     const int added = snes_settings_menu_count() - before;
