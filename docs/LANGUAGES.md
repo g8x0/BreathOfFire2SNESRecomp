@@ -86,15 +86,17 @@ does not), show their own opening, which Start skips, and have their own dash: h
 |---|---|
 | Text speed, random battles, experience, zenny, confirm button | yes |
 | Fixes | yes, all of them. The Definitive Edition repairs Ag-Up and the shamans' luck itself, so those two are dimmed there |
-| Definitive page | no. In the Definitive Edition it is dimmed because the hack has all of it |
+| Definitive page | yes, but for "Definitive names": a translation keeps its own. In the Definitive Edition it is dimmed because the hack has all of it |
+| Enemy HP, sorted bag, Field Guide, battle speed, lifetime stats, speedrun timer, smooth motion | yes |
 | Widescreen | yes. The German world map is a tilted picture of its own and stays 4:3 |
 | Reduce flashing, wave effects, picture, shaders, rewind, save states, fast-forward | yes |
 | Music packs, fast-forward music, jukebox | yes |
 | Read text aloud, captions | no: English only |
 | Run | no: the translation's own dash is there. The row is dimmed and says so |
 | Smooth battles | yes |
-| Randomizer, Archipelago | no: off there, with a message. In a text-only translation (Spanish) they are allowed |
-| Enemy HP, shop and menu information, sorted bag, GBA portraits and battle screen | no: they read the original game's memory and tables |
+| Randomizer | yes. Not in the Definitive Edition, which has shops and treasure of its own |
+| Archipelago | no: off there, with a message. In a text-only translation (Spanish) it is allowed |
+| Shop comparison, what you own, clearer descriptions, mouse in menus, palette packs, GBA portraits and battle screen | no: they need the original's menus and pictures |
 | Options newer than this table | off and dimmed until they are checked there |
 
 ## How it works (`src/bof2_lang.c`)
@@ -109,7 +111,9 @@ the SHA-256 pinned in `kLangs`; anything else is ignored.
   snesrecomp's interpreter, never as compiled code: we do not compile a translation's code.
 
 For features: `Bof2StockCode()` answers "is this the game's own code?". `Bof2Arm` refuses a hook when the 16 bytes on either
-side of it differ from the original's, and says so in the log. An option is held at the original in an own-code language
+side of it differ from the original's, and says so in the log. Four hooks stand beside something the translations changed but do not
+use it; they are listed in `Bof2LangSameBytes` and need only their own 8 bytes to be the original's. Ryusui's and the Portuguese one read
+gear from a second table with long names (`$F8:1910`, 32 bytes each), which the Definitive switches change as well. An option is held at the original in an own-code language
 until its key is in `kProven`, so a new option is off there until somebody has checked it. `Bof2RomEditStart` takes the
 loaded image as the original, so data edits start from the translation.
 

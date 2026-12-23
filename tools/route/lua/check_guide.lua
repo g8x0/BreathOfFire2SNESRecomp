@@ -80,14 +80,15 @@ for id in pairs(want) do check("a state in the battle: not beaten yet", guide("m
 
 -- ---- shamans ---------------------------------------------------------------------------------------------------
 -- The game fixed each bonus when the shamans were united. The page's sum must give those six numbers exactly at one of
--- the levels since; the ROM's level table takes the stats back down.
+-- the levels since; the ROM's level table takes the stats back down. Set GUIDE_NO_SHAMANS for a save of the original in the
+-- Definitive Edition, whose level table is another.
 savestate.loadslot(9) frames(2)
 save_party()
 for i = 0, 8 do
   local a = 0x51E0 + 64 * i
   local id, form, lv = rd8(a + 6), rd8(a + 16), rd8(a + 7)
   local at = 0x5540 + 16 * id
-  if rd8(a) > 0 and form > 0 and id > 0 and id < 8 and rd16(at) > 0 then
+  if rd8(a) > 0 and not GUIDE_NO_SHAMANS and form > 0 and id > 0 and id < 8 and rd16(at) > 0 then
     local old, hit = {}, nil
     for k = 0, 63 do old[k] = rd8(a + k) end
     local want6 = {} for k = 0, 5 do want6[k + 1] = rd16(at + 2 * k) end

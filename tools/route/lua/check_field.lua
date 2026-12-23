@@ -22,7 +22,7 @@ for pass = 0, 2 do
     for i = 0, 8 do for k = 0, 31 do w8(0x5420 + 32 * i + k, 0) end w8(0x5420 + 32 * i, s) end
     w16(REC + 0x0C, 90) w16(REC + 0x0E, 90) w16(REC + 8, 20) local bag = 0 for k = 0, 95 do bag = bag + rd8(0x5060 + k) end
     local hp, m = rd16(REC + 8), map()
-    frames(20) press("X", 3, 20) wait_until(function() return mode() == 6 end, 200, "menu") frames(80) for _, d in ipairs{ "Down", "A", "A", "A", "A" } do press(d, 3, 45) end
+    frames(20) press("X", 3, 20) wait_until(function() return mode() == 6 end, 200, "menu") frames(170) for _, d in ipairs{ "Down", "A", "A", "A", "A" } do press(d, 3, 45) end
     if PICS and pass < 2 then game.command("shot", PICS .. string.format("field%d_%02X.bmp", pass, s)) frames(1) end
     frames(100) for k = 0, 95 do bag = bag - rd8(0x5060 + k) end check("no item used", bag == 0)
     local spent, healed = 90 - rd16(REC + 0x0C), rd16(REC + 8) - hp

@@ -116,8 +116,8 @@ local function warp()
   savestate.loadslot(1) frames(3)
   for k = 0x5670, 0x567F do w8(k, 0xFF) end                -- been everywhere
   for i = 0, 8 do for k = 0, 31 do w8(0x5420 + 32 * i + k, 0) end w8(0x5420 + 32 * i, 0x1E) end
-  frames(20) press("X", 3, 20) wait_until(function() return mode() == 6 end, 200, "menu") frames(80)
-  for _, d in ipairs{ "Down", "A", "A", "A", "Down", "Down", "Down", "Down", "Down", "Down", "Right" } do press(d, 3, 40) end
+  frames(20) press("X", 3, 20) wait_until(function() return mode() == 6 end, 200, "menu") frames(170)
+  for _, d in ipairs{ "Down", "A", "A", "A", "Down", "Down", "Down", "Down", "Down", "Down", "Right" } do press(d, 3, d == "A" and 90 or 40) end
   local on = game.command("option", "DeWarp") == "1"
   if PICS then game.command("shot", PICS .. "warp" .. (on and 1 or 0) .. ".bmp") frames(1) end
   press("A", 3, 400)

@@ -333,6 +333,9 @@ try
             Check(getter.Languages(profile).Single(l => l.Code == TranslationFinder.Ryusui) is { Ready: true } info && info.Detail.StartsWith("Installed."), "the packed translation is ready");
             Check(Press(TranslationFinder.RyusuiId) is { Succeeded: true } on && on.Message.StartsWith("On: English (Ryusui)") && Language() == TranslationFinder.Ryusui, "one press switches to it");
             Check(Press(TranslationFinder.RyusuiId) is { Succeeded: true } off && off.Message.StartsWith("Off.") && Language() == "en", "the next press switches back");
+            Press(TranslationFinder.RyusuiId);
+            Check(Conflicts.PageNote("Archipelago", getter.Definition.Options, getter.ReadSettings(profile).Values)!.Contains("turn on Original English"), "a greyed-out page says the way back");
+            Check(Press(TranslationFinder.OriginalId) is { Succeeded: true } && Language() == "en" && getter.Languages(profile).Single(l => l.Code == TranslationFinder.Ryusui).Ready, "Original English switches back and keeps the translation");
         }
         // The Definitive Edition: nothing in Downloads opens its page; with the real download there it is added and chosen.
         Check(Press(TranslationFinder.GetId) is { Succeeded: true } first && first.Message.Contains("press this button again") && opened.Single() == TranslationFinder.DefinitivePage && Language() == "en", "no download yet: its page opens and nothing changes");
@@ -493,7 +496,7 @@ try
     var allRows = sideAdapter.Definition.Options.Concat(NativeConfig.Options(side).Where(option => option.Id == NativeConfig.ScreenLookId)).ToList();   // Windows does not show the CRT look
     var phoneRows = allRows.Where(option => HostPlatform.Offers(option, windows: false, mobile: true)).ToList();
     var hiddenRows = allRows.Except(phoneRows).ToList();
-    Check(allRows.All(option => HostPlatform.Offers(option, windows: true, mobile: false) == (option.Id != NativeConfig.ScreenLookId)) && sideAdapter.Tools.Count == 9, "Windows shows every row and tool");
+    Check(allRows.All(option => HostPlatform.Offers(option, windows: true, mobile: false) == (option.Id != NativeConfig.ScreenLookId)) && sideAdapter.Tools.Count == 10, "Windows shows every row and tool");
     Check(HostPlatform.PhoneHides.All(id => hiddenRows.Any(option => option.Id == id)), "every row named as hidden on a phone exists");
     Check(sideAdapter.Definition.Options.All(option => option.Id != NativeConfig.ScreenLookId), "a computer has the shaders and not the CRT look");
     Check(new[] { GameAdapter.RomId, NativeConfig.PalettePackId, GameAdapter.PaletteFileId, GameAdapter.PaletteFolderId, NativeConfig.LanguageId, NativeConfig.GbaRomId, "read.captions", "guide.enabled", "guide.pad",
@@ -502,7 +505,7 @@ try
     var (phoneValues, _) = NativeConfig.Read(side, phoneRows);
     var (allValues, _) = NativeConfig.Read(side, allRows);
     Check(phoneValues.Count == allValues.Count && phoneValues.All(pair => pair.Value.GetRawText() == allValues[pair.Key].GetRawText()), "hidden rows are still read from the files");
-    Check(string.Join(" ", sideAdapter.Tools.Where(tool => HostPlatform.Offers(tool, mobile: true)).Select(tool => tool.Id)) == "language.ryusui language.definitive language.together ap-test music.by-title gba-check" && HostPlatform.Offers(new LauncherTool(TranslationFinder.AddId, "", "", _ => Task.CompletedTask), mobile: true), "a phone's tools");
+    Check(string.Join(" ", sideAdapter.Tools.Where(tool => HostPlatform.Offers(tool, mobile: true)).Select(tool => tool.Id)) == "language.original language.ryusui language.definitive language.together ap-test music.by-title gba-check" && HostPlatform.Offers(new LauncherTool(TranslationFinder.AddId, "", "", _ => Task.CompletedTask), mobile: true), "a phone's tools");
 
     // ---- a .7z, as the Definitive Edition is packed (this one was made by libarchive)
     var seven = Convert.FromBase64String("N3q8ryccAANoP/b4qQAAAAAAAAAbAAAAAAAAAMpZfB7gAUIAJV0AKBBGzYyDtf59/1wIvTMvN00DvuH7BI8tJpD1kbgu/H/IMkZYAADgAMkAdF0AAIEzB64P0NNtfJ8/R0EEBDJ7AfX9W9EwctJncvbGNr+k9I3k34DUaABk3q/aExrdzEgJk/A6rOuSC+TVI8CH7qfSu7zfYmH1DR5/2lo8tXgB99rVPMbg62FNx7jz6tqXCo2T1qWtmyVffGWFXhUqsVAAAAAAFwYtAQl8AAcLAQABISEBFgyAygoBFTdmygAA");

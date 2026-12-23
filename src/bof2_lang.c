@@ -61,6 +61,10 @@ static const char *const kProven[] = {
     "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
     "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
     "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic", "ScreenLook",
+    "BattleSpeed", "SharedExp", "PartyChange", "UncapDamage", "UncapStats", "EnemyHp", "SortBag", "Stats", "Timer", "TimerStart", "TimerSplits", "TimerCorner", "SmoothMotion",
+    "FieldGuide", "GuideKey", "GuideMonsters", "GuideSpoilers", "MissableNotices", "GuideWindow",
+    "DeEnemies", "DeItems", "DeSpells", "DeLearn", "DeStart", "DeLevels", "DeDrops", "DeShops", "DeWisdom",
+    "DeStatus", "DeElements", "DeGear", "DeSkills", "DeFusion", "DeSmoke", "DeWarp", "DeBoombada", "DeEnding",
 };
 
 static const Lang *s_lang;         /* playing now; NULL: English */
@@ -70,6 +74,7 @@ static char s_problem[160];
 
 const char *Bof2LangCode(void) { return s_lang ? s_lang->code : "en"; }
 int Bof2StockCode(void) { return !s_lang || !s_lang->own_code; }
+int Bof2LangDefinitive(void) { return s_lang && !strcmp(s_lang->code, "en-definitive"); }
 
 int Bof2LangSameBytes(uint32_t pc24)
 {
@@ -79,8 +84,19 @@ int Bof2LangSameBytes(uint32_t pc24)
     /* The Definitive Edition's smoke has other code just before the end of the question about random battles; the end, and
      * the count it goes back to, are the original's. */
     if (pc24 == 0xC3279E && !strcmp(s_lang->code, "en-definitive")) return 1;
+    /* Looked at one by one: the translations changed something just beside these (a table's address, a call), nothing the
+     * hooks use. The bytes at the hook itself still have to be the original's. */
+    static const uint32_t kBeside[] = { 0xC399FA, 0xC3A5CA, 0xC3B496, 0xC024A3 };
+    for (unsigned i = 0; i < sizeof kBeside / sizeof kBeside[0]; i++)
+        if (pc24 == kBeside[i] && g_snes && g_snes->cart) return !memcmp(s_stock + at, g_snes->cart->rom + at, 8);
     if (at < AROUND || at + AROUND > s_stock_size || !g_snes || !g_snes->cart) return 0;
     return !memcmp(s_stock + at - AROUND, g_snes->cart->rom + at - AROUND, 2 * AROUND);
+}
+
+uint8_t Bof2LangStockByte(uint32_t offset)
+{
+    if (!Bof2StockCode() && s_stock) return offset < s_stock_size ? s_stock[offset] : 0;
+    return g_snes && g_snes->cart && offset < g_snes->cart->romSize ? g_snes->cart->rom[offset] : 0;
 }
 
 /* What the Definitive Edition does by itself, so there is nothing to switch: the rows of the Definitive page and two fixes. */

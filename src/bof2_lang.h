@@ -18,8 +18,12 @@ const char *Bof2LangCode(void);   /* "en", "es", ... as playing now */
 /* THE QUESTION FOR EVERY FEATURE: is this the game's own code? 1 in English and in translations that only change text
  * and pictures. 0 in one with its own program parts: assume nothing about code, tables or memory there. */
 int Bof2StockCode(void);
+int Bof2LangDefinitive(void);   /* the whole hack is playing: its own shops, treasure and rules */
 /* 1 when the loaded image has the original's bytes around this address. Bof2Arm asks it for every hook. */
 int Bof2LangSameBytes(uint32_t pc24);
+/* A byte of the original image, whatever is playing. For names: the translations keep theirs in another form elsewhere and
+ * have other text in the original's tables. */
+uint8_t Bof2LangStockByte(uint32_t offset);
 /* 1 when an option (its config.ini key) is proven in the language playing now. Others are held at the original. */
 int Bof2LangOptionWorks(const char *key);
 /* A hack that brings this option's change itself: the row is dimmed and says so. */

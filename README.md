@@ -51,16 +51,18 @@ Pick **one** of the columns to play. Each has its own saves, and you can switch 
 | Widescreen, save states, rewind, shaders | ✅ | ✅ | ✅ ¹ | ✅ |
 | Text speed, random battles, experience, zenny | ✅ | ✅ | ✅ | ✅ |
 | Music packs, reduced flashing, bug fixes | ✅ | ✅ | ✅ | ✅ |
-| Randomizer, Archipelago | ✅ | ✅ | ❌ | ❌ |
-| Field Guide, enemy HP, shop comparison, GBA look, palette packs | ✅ | ✅ | ❌ | ❌ |
-| The switches of the Definitive page | ✅ | ✅ | ❌ | already in it |
-| Run, battle speed, smooth motion, stats and timer | ✅ | ✅ | ❌ hold B to run | ❌ hold B to run |
+| Field Guide, enemy HP, battle speed, stats and timer, smooth motion | ✅ | ✅ | ✅ | ✅ |
+| The switches of the Definitive page, such as **Fusion lasts** | ✅ | ✅ | ✅ | already in it |
+| Randomizer | ✅ | ✅ | ✅ | ❌ |
+| Archipelago, shop comparison, mouse in menus, GBA look, palette packs | ✅ | ✅ | ❌ | ❌ |
+| Run | ✅ | ✅ | their own: hold B | its own: hold B |
 | RetroAchievements, reading aloud | ✅ | ❌ | ❌ | ❌ |
 
 ¹ The German world map stays 4:3.
 
 **Not together:** the randomizer and Archipelago (Archipelago wins), and achievements with either of them. **You don't have to remember
 this:** what does not fit your choice is **greyed out in the launcher and says why**, and your setting is kept for later.
+**To go back** from a translation, open **Translations and mods** and turn on **Original English**. The translation stays added.
 
 <p align="center">
   <img src="docs/images/launcher-mods.png" alt="The launcher page Translations and mods: Ryusui's translation is installed and has a Turn on button, the Definitive Edition has a Get or add it button" width="49%">

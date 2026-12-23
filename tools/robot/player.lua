@@ -83,15 +83,15 @@ function count(id) local n = 0 for k = 0, 39 do if rd8(BAG + 2 * k) == id then n
 -- ---- battle ----------------------------------------------------------------------------------------------------------
 local ASKS, SCREEN = 0x0F01, 0x0F02                    -- 6 while a command is chosen; 2 commands, 8 a target, 10 spells, 18 items
 local function asking() return rd8(ASKS) == 6 and rd8(SCREEN) == 2 end
-local function command(b) return b.y >= 20 and (b.x == 18 and b.w >= 3 or (b.x == 16 or b.x == 23) and b.h > 2) end
+local function command(b) return b.y >= 20 and (b.x >= 18 and b.x <= 21 and b.w >= 3 or (b.x == 16 or b.x == 23 or b.x == 26) and b.h > 2) end   -- 26, and names at 1: Ryusui's windows
 local function list_box(b) return b.y >= 20 and b.w >= 4 and b.x < 24 end
-local function actor() local b = wait_lit(function(q) return q.x == 3 and q.y >= 20 and q.w >= 1 and q.w <= 5 end, 40) return b and (b.y - 20) // 2 end
+local function actor() local b = wait_lit(function(q) return (q.x == 3 and q.w <= 5 or q.x == 1 and q.w <= 7) and q.y >= 20 end, 40) return b and (b.y - 20) // 2 end
 local function to_command(row)                         -- 0 attack, 1 own skill, 2 spell, 3 item
   for _ = 1, 8 do
     local b = wait_lit(command, 40)
     if not b then return false end
-    if b.x == 16 then press("Right", 2, 6) elseif b.x == 23 then press("Left", 2, 6)
-    else return aim(command, 18, 20 + 2 * row) end
+    if b.x == 16 then press("Right", 2, 6) elseif b.x >= 23 then press("Left", 2, 6)
+    else return aim(command, nil, 20 + 2 * row) end
   end
   return false
 end
@@ -99,18 +99,25 @@ local function run_away()                              -- the right column of th
   for _ = 1, 8 do
     local b = wait_lit(command, 40)
     if not b then return false end
-    if b.x == 23 then press("A", 2, 20) note("runs") return true end
+    if b.x >= 23 then press("A", 2, 20) note("runs") return true end
     press("Right", 2, 8)
   end
 end
+local function defend()                                -- R on the commands
+  if not wait_lit(command, 40) then return false end
+  press("R", 2, 12)
+  press("A", 2, 12)
+  return true
+end
 local function back() for _ = 1, 6 do if asking() then return end press("B", 2, 12) end end
-local function pick_in_list(at, seen)                  -- two columns; the list scrolls, so go by moves, and check with `seen`
-  for _ = 1, 40 do
+local function pick_in_list(at, seen)                  -- two columns, or one of long names; the list scrolls, so go by moves, and check with `seen`
+  for _ = 1, 60 do
     if seen() then return true end
     local b = lit(list_box)
     if not b then return false end
     local col = b.x >= 12 and 1 or 0
-    if col ~= at % 2 then press(col == 0 and "Right" or "Left", 2, 5)
+    if b.x == 2 then press("Down", 2, 5)
+    elseif col ~= at % 2 then press(col == 0 and "Right" or "Left", 2, 5)
     else press("Down", 2, 5) end
   end
   return false
@@ -153,8 +160,18 @@ local function use_item(k, target)
 end
 
 local planned                                          -- healing already ordered this round, per member
+-- A battle with a trick to it: PLAN(m, party, foe, do) gives member m's order and returns true, or returns nothing for the usual one.
+-- do.spell(id, target), do.item(id, target), do.defend(), do.knows(id).
+PLAN = nil
 local function decide(m, party, foe, boss)
   local spells, most = spells_of(m.id), 0
+  if PLAN then
+    local function known(id) for _, s in ipairs(spells) do if s.id == id then return s end end end
+    if PLAN(m, party, foe, {
+      spell = function(id, target) local s = known(id) return s and spell(id).cost <= m.ap and cast(m, s, target or 0) end,
+      item = function(id, target) local k = bag_slot(id) return k and k < 20 and use_item(k, target or 0) end,
+      defend = defend, knows = known }) then return "plan" end
+  end
   -- 0. an even fight is no fight: alone against several, or half dead without herbs, is a reason to run
   if not boss and planned.runs ~= false and (runs or 0) < 4 then
     local hp, max, up = 0, 0, 0
@@ -272,7 +289,7 @@ end
 local function menu_open()
   for _ = 1, 4 do
     press("X", 3, 40)
-    for _ = 1, 120 do if rd16(0x0D96) == 0x263 and lit(function(b) return b.x == 2 end) then frames(24) return true end emu.frameadvance() end
+    for _ = 1, 120 do if rd16(0x0D96) == 0x263 and lit(function(b) return b.x <= 2 end) then frames(24) return true end emu.frameadvance() end
   end
   return false
 end
@@ -283,16 +300,19 @@ function use(id, who)
   if not k or not free() or not menu_open() then menu_close() return false end
   local have = count(id)
   local function cell(b) return b.x >= 9 and b.y > 4 end
-  for _ = 1, 6 do press("A", 3, 10) if wait_lit(function(b) return b.x == 2 and b.y >= 16 end, 40) then break end end   -- Items
-  aim(function(b) return b.x == 2 and b.y >= 16 end, nil, 16)
+  for _ = 1, 6 do press("A", 3, 10) if wait_lit(function(b) return b.x <= 2 and b.y >= 16 end, 40) then break end end   -- Items
+  aim(function(b) return b.x <= 2 and b.y >= 16 end, nil, 16)
   press("A", 3, 30)                                      -- Use
   if wait_lit(cell, 60) then
     frames(12)
-    if k < 20 then                                       -- the rows that are on the screen
+    if lit(function(b) return b.x > 10 and b.x < 16 and b.y == 6 end) then for _ = 1, k do press("Down", 3, 10) end   -- one column
+    elseif k < 20 then                                       -- the rows that are on the screen
       if aim(cell, nil, 6 + 2 * (k // 2)) and k % 2 == 1 then press("Right", 3, 10) end
     else for _ = 1, k // 2 do press("Down", 3, 10) end if k % 2 == 1 then press("Right", 3, 10) end end
     press("A", 3, 30)
-    aim(cell, nil, 6 + 5 * who, 6)
+    local row = who                                      -- the names stand in the order of the records, whoever leads
+    for i = 0, 3 do if rd8(0x51E6 + 64 * i) == rd8(0x5050 + who) then row = i end end
+    aim(cell, nil, 6 + 5 * row, 6)
     press("A", 3, 40)
   end
   menu_close()
@@ -316,8 +336,15 @@ end
 -- fights with the brain above and heals afterwards. want(x, y, terrain) says where to. Returns "there", "event" when
 -- the game took over, or nil and why it gave up.
 local SOLID = {}
+function at_sea() return rd8(0x0C9D) == 0 and rd8(0x12C1) == 0x1C end      -- on the whale
+local WORLD, SEA, WOOD                                 -- how we travel; WOOD: Spar in front walks through thick wood
 local function can(t)
-  if rd8(0x0C9D) == 0 and t >= 8 and t <= 11 and t ~= 10 then return false end
+  if WORLD then
+    if SEA then return t == 8 or t == 9 end
+    if t == 11 then return WOOD end
+    if t == 8 or t == 9 then return false end
+  end
+  if (t == 1 or t == 2) and map() == 0x181 then return false end
   return t >= 0x10 or t <= 2 or (t >= 8 and t <= 11) or t == 13 or t == 15   -- 13: a ladder
 end
 -- The ground is read once per map and again after half a minute, since switches and bridges change it.
@@ -333,6 +360,7 @@ local function ground(x, y)
 end
 local function fresh_ground()
   local m, f = map(), emu.framecount()
+  WORLD, SEA, WOOD = rd8(0x0C9D) == 0, at_sea(), rd8(0x100D) == 7
   if m ~= G_MAP or (m ~= 0 and f - G_TIME > 1800) or f < G_TIME then GROUND, G_MAP, G_TIME = {}, m, f end
 end
 -- Lifts, currents and slides carry him while the game says he may walk: wait until he stands still. True when he was carried.
@@ -347,16 +375,58 @@ function settle()
   return moved
 end
 function can_stand(t) return can(t) and t ~= 4 and t ~= 5 end
+-- Ten maps have ground at three heights that crosses itself ($C3:3053): 0 is the top, 0x10 the middle, 0x11 the bottom, and one
+-- changes only over a tile 0x12. There the way is looked for with the height as part of the place.
+local HEIGHT = { [0] = 2, [0x10] = 1, [0x11] = 0 }
+local function heights(m) return m <= 0x26C and rom8(0xAC2E + m) >= 0x80 end
+local function flood3(want, taken, bad, sx, sy)
+  local up = HEIGHT[terrain(sx, sy)] or rd8(0x12D0)
+  local here = key(sx, sy) + 65536 * up
+  local from, prev, q, h, n, seen = { [here] = 0 }, {}, { here }, 1, 0, { [key(sx, sy)] = 0 }
+  while h <= #q do
+    local s = q[h] h = h + 1
+    local k, level = s & 0xFFFF, s >> 16
+    local x, y = k % 256, k // 256
+    local on = ground(x, y)
+    n = n + 0.2
+    if n >= 40 then n = 0 THINKING = emu.framecount() emu.frameadvance() end
+    for i = 1, 4 do
+      local nx, ny = x + DIRS[i][2], y + DIRS[i][3]
+      local nk = key(nx, ny)
+      if nx >= 0 and nx < 256 and ny >= 0 and ny < 256 and not (bad and bad[k * 4 + i]) and not (taken and taken[nk]) then
+        local t, read = ground(nx, ny)
+        if read then n = n + 1 end
+        local to = HEIGHT[t]
+        local ok = can(t) and on + t ~= 3 and (not to or to == level or on == 0x12)
+        local ns = nk + 65536 * (to or level)
+        local goal = want(nx, ny, t) and (ok or not can(t))
+        if (goal or ok) and from[ns] == nil then
+          from[ns], prev[ns] = i, s
+          seen[nk] = seen[nk] or i
+          if goal then
+            local way = {}
+            while ns ~= here do table.insert(way, 1, from[ns]) ns = prev[ns] end
+            return way
+          end
+          q[#q + 1] = ns
+        end
+      end
+    end
+  end
+  return nil, seen
+end
 function flood(want, taken, bad, sx, sy)               -- shortest way: list of directions, or nil and what was reached
   fresh_ground()
   if not sx then sx, sy = pos() end
+  if heights(map()) then return flood3(want, taken, bad, sx, sy) end
   local here = key(sx, sy)
   local from, q, h = { [here] = 0 }, { here }, 1
-  local n = 0
+  local n, may = 0, {}                                 -- may: which ground carries us, asked once per kind
   while h <= #q do
     local k = q[h] h = h + 1
     local x, y = k % 256, k // 256
-    n = n + 0.12
+    local on = ground(x, y)                            -- 1 and 2 are the two sides of a ledge: no step from one to the other ($C3:2C1F)
+    n = n + 0.16
     if n >= 40 then n = 0 THINKING = emu.framecount() emu.frameadvance() end
     for i = 1, 4 do
       local nx, ny = x + DIRS[i][2], y + DIRS[i][3]
@@ -365,7 +435,8 @@ function flood(want, taken, bad, sx, sy)               -- shortest way: list of 
         local t, read = ground(nx, ny)
         if read then n = n + 1 end
         local goal = want(nx, ny, t)
-        if goal or can(t) then
+        if may[t] == nil then may[t] = can(t) end
+        if (goal or may[t]) and on + t ~= 3 then
           from[nk] = i
           if goal then
             local way = {}
@@ -433,7 +504,7 @@ end
 -- the first; numbered left to right, then down), else the first; the same question a third time gets another answer.
 ANSWERS = {}
 function say(...) ANSWERS = { ... } end
-function choice() if mode() == 4 and rd8(0x1C80) == 0x0C then return lit(function(b) return b.x >= 3 and b.x < 28 and b.y >= 17 and b.y < 26 and b.h == 2 end) end end
+function choice() if mode() == 4 and rd8(0x1C80) == 0x0C then return lit(function(b) return b.x >= 2 and b.x < 28 and b.y >= 17 and b.y < 26 and b.h == 2 end) end end
 function said() return game.command("said", "") end      -- "number text" of the last page of dialogue
 local function answer(asked)
   local b = choice()
@@ -447,17 +518,54 @@ local function answer(asked)
   print(string.format("CHOICE %s took %d: %s", q, pick, text))
   press("A", 3, 20)
 end
+-- The list where one puts the party together; the hero is always in. It also comes up when somebody joins: PARTY = { names }
+-- says who should go then, else they stay as they are.
+PARTY = nil
+function members_list() return mode() == 6 and rd8(A_SUB) == 4 and lit(function(b) return b.x == 5 and b.y >= 9 and b.y % 2 == 1 end) end
+function pick_members(want)
+  local list, order, n = {}, {}, 0                     -- everyone who has joined, in the order of the records: the hero need not be the first
+  for i = 0, 8 do local id = rd8(0x51E6 + 64 * i) if id <= 8 and joined(id) then list[id] = n order[#order + 1] = id n = n + 1 end end
+  local go, left = { [0] = true }, 3
+  local function pick(id)
+    if left == 0 or go[id] or not list[id] then return end
+    go[id], left = true, left - 1
+    aim(function(b) return b.x >= 3 and b.x <= 5 and b.y >= 9 end, nil, 9 + 2 * list[id]) press("A", 3, 50)
+  end
+  for _, w in ipairs(want or {}) do pick(IDS[w] or w) end
+  if mode() == 6 then for _, id in ipairs(order) do pick(id) end end
+  for _ = 1, 6 do if mode() ~= 6 then break end press("A", 3, 60) end
+end
+-- Hunting grounds ($0264, mode 0C) turn up on the world map. He is out of one when he steps over its edge, where there is a gap in the trees.
+function leave_hunt()
+  note("a hunting ground: out of it")
+  local f0 = emu.framecount()
+  while mode() == 0x0C and emu.framecount() - f0 < 1500 do
+    local way = flood(function(x, y, t) return (y >= 32 or y <= 15) and can_stand(t) end)
+    if not way then press("Down", 20, 4) end
+    for _, d in ipairs(way or {}) do
+      if mode() ~= 0x0C then break end
+      local x, y = pos()
+      for _ = 1, 40 do press(DIRS[d][1], 1, 0) local a, b = pos() if a ~= x or b ~= y or mode() ~= 0x0C then break end end
+    end
+    frames(20)
+    if in_battle() then fight() end
+  end
+  print("SAY hunting ground: " .. (mode() == 0x0C and "still in it" or "left"))
+  if mode() == 0x0C then savestate.save(OUT .. "hunt.sav") emu.frameadvance() fail("no way out of the hunting ground") end
+end
 function talk_out(cap, hold)
   local quiet, f0, presses, asked = 0, emu.framecount(), 0, {}
   while emu.framecount() - f0 < (cap or 20000) do
     if in_battle() then fight() quiet = 0
+    elseif mode() == 0x0C and rd8(A_SUB) == 2 then leave_hunt() quiet = 0
     elseif free() then
       quiet = quiet + 1
       if quiet > (hold or 40) then return end
       emu.frameadvance()
     else
       quiet, presses = 0, presses + 1
-      if mode() == 6 then press(presses % 10 == 9 and "A" or "B", 2, 20)
+      if members_list() then pick_members(PARTY)
+      elseif mode() == 6 then press(presses % 10 == 9 and "A" or "B", 2, 20)
       elseif rd16(0x0D96) == 0x263 then press(presses % 12 == 11 and "A" or "B", 2, 20)   -- a shop or another list: out of it
       elseif choice() then answer(asked)
       elseif presses % 90 == 75 then press("B", 2, 12)
@@ -503,9 +611,15 @@ end
 
 -- ---- from map to map ---------------------------------------------------------------------------------------------------
 -- Every map's doors and its way out, from the ROM. to 0x2FF: the story decides.
-local LINKS = {}
+function is_township(m) return m >= 5 and m <= 0xD and m ~= 7 end   -- 7 is Capitan
+local LINKS, TOWN, OUT_OF_TOWN = {}, 0xA, false         -- the township map that he was on last: its houses lead back to it
+local function town_house(m) return m == 0x9E or m == 0xAD or m == 0xD3 or m == 0xDC or m == 0xE5 or m == 0x112 end
 function links(m)
-  if LINKS[m] then return LINKS[m] end
+  if is_township(map()) then TOWN, OUT_OF_TOWN = map(), false elseif map() < 5 then OUT_OF_TOWN = true end
+  if LINKS[m] then                                     -- other towns use some of these rooms too: not a way from one town to the other
+    if town_house(m) then for _, l in ipairs(LINKS[m]) do if l.out then l.to = OUT_OF_TOWN and 0x2FF or TOWN end end end
+    return LINKS[m]
+  end
   local t = {}
   if m <= 0x200 then
     local o = 0x51800 + rom16(0x51800 + 2 * m)
@@ -516,7 +630,8 @@ function links(m)
         local n = rom8(o) o = o + 1
         for _ = 1, n do t[#t + 1] = { x = rom8(o), y = rom8(o + 1), to = rom16(o + 4) >> 2, tx = rom8(o + 2), ty = rom8(o + 3) } o = o + 7 end
       end
-      if m ~= 0 then t[#t + 1] = { out = true, to = rom16(o + 2) >> 2, tx = rom8(o), ty = rom8(o + 1) } end
+      if m ~= 0 then t[#t + 1] = { out = true, to = town_house(m) and not OUT_OF_TOWN and TOWN or m == 0x1B and 0 or rom16(o + 2) >> 2, tx = rom8(o), ty = rom8(o + 1) } end
+      if m == 0 then for _, l in ipairs(t) do if l.to == 0x2FF and l.y > 170 then l.to, l.tx, l.ty = 0x1B, 46, 93 end end end   -- Evrai
     end
   end
   LINKS[m] = t
@@ -524,23 +639,27 @@ function links(m)
   return t
 end
 -- A door the story decides on: the township (maps 5 to D as it grows) on the world map.
-local function leads(m, l, target) return l.to == target or (m == 0 and l.to == 0x2FF and target >= 5 and target <= 0xD) end
+local function leads(m, l, target) return l.to == target or (target == 5 and is_township(l.to)) or (m == 0 and l.to == 0x2FF and is_township(target)) end
 -- Which doors can be reached from here on foot: a set of indexes into links(map()).
 function reachable(sx, sy)
   local _, from = flood(function() return false end, nil, nil, sx, sy)
   from = from or {}
-  local t, list = {}, links(map())
+  local t, list, door = {}, links(map()), {}
   local out
   for i, l in ipairs(list) do
     if l.out then out = i
     else
+      door[key(l.x, l.y)] = true
       for d = 1, 4 do if from[key(l.x + DIRS[d][2], l.y + DIRS[d][3])] or from[key(l.x, l.y)] then t[i] = true end end
     end
   end
   if out then
     local n = 0
-    for k in pairs(from) do
-      for d = 1, 4 do if ground(k % 256 + DIRS[d][2], k // 256 + DIRS[d][3]) == 5 then t[out] = true break end end
+    local all = {}
+    emu.frameadvance()
+    for k in pairs(from) do all[#all + 1] = k if #all % 4000 == 0 then emu.frameadvance() end end
+    for _, k in ipairs(all) do
+      for d = 1, 4 do if ground(k % 256 + DIRS[d][2], k // 256 + DIRS[d][3]) == 5 and not door[k + DIRS[d][2] + 256 * DIRS[d][3]] then t[out] = true break end end
       n = n + 1
       if n % 9 == 0 then emu.frameadvance() end
       if t[out] then break end
@@ -548,20 +667,36 @@ function reachable(sx, sy)
   end
   return t, from
 end
+local function door_at(m, x, y) for _, l in ipairs(links(m)) do if l.x == x and l.y == y then return true end end return false end
+local function hit_open(l)                             -- a stuck door or fence: Katt breaks it (Y with her in front)
+  local i = 0
+  while i < 4 and rd8(0x5050 + i) ~= 3 do i = i + 1 end
+  local x, y = pos()
+  if i == 4 or not l.x or map() == 0 or math.abs(l.x - x) + math.abs(l.y - y) > 3 or not lead("Katt") then return end
+  local dx, dy = l.x - x, l.y - y
+  face(math.abs(dx) > math.abs(dy) and (dx > 0 and 2 or 4) or (dy > 0 and 3 or 1))
+  press("Y", 4, 60) forget_ground()
+end
 function take(l)                                       -- use one link of the current map; true once on another map
-  local m = map()
+  local m, waits = map(), 0
   for k = 0, 9 do
     local r, why
-    if l.out then r, why = walk(function(_, _, q) return q == 5 end, "the way out")
+    ::again::
+    if l.out then r, why = walk(function(x, y, q) return q == 5 and not door_at(m, x, y) end, "the way out")
     else r, why = walk(function(x, y) return x == l.x and y == l.y end, string.format("door %d,%d to %X", l.x, l.y, l.to)) end
+    if not r and waits < 8 and free() and #people() > 0 then waits = waits + 1 frames(90) goto again end   -- somebody walks about in the way
     if not r then return false, why end
     for _ = 1, 90 do if map() ~= m or mode() == 4 or in_battle() then break end emu.frameadvance() end
     if map() ~= m then
-      wait_until(function() return free() or mode() == 4 or in_battle() end, 1500, "new map") frames(16)
+      wait_until(function() return free() or mode() == 4 or mode() == 0x0C or in_battle() end, 1500, "new map") frames(16) forget_ground()
       if not free() then talk_out() end
       return true
     end
-    if not free() then talk_out() if map() ~= m then return true end
+    if l.to == m and free() then local x, y = pos() if math.abs(x - l.tx) + math.abs(y - l.ty) <= 2 then return true end end   -- a door within the map
+    if not free() then
+      talk_out()
+      if map() ~= m then return true end
+      if k < 3 then hit_open(l) end
     elseif r == "there" and not l.out then
       local x, y = pos()
       if math.abs(x - l.x) + math.abs(y - l.y) > 2 then return true end   -- a door within the map
@@ -575,40 +710,304 @@ end
 TOWNSHIP = 5
 local SHUT, SHUT_MARK = {}, nil                         -- doors that turned out shut, until the story moves
 -- The door to take here for a map any number of maps away: its number in links(map()), or nil.
-function route(target)
+function route(target, bx, by, test)                    -- bx, by: from there instead (on this map); test(map, arrival): a place that will do
   if story_mark() ~= SHUT_MARK then SHUT, SHUT_MARK = {}, story_mark() end
   local here = map()
-  local open = reachable()
+  local open = reachable(bx, by)
+  emu.frameadvance()
   -- breadth first over places (a map and where one arrives on it): a map can be in pieces that only meet through others; ATLAS knows
   local from, q, h, first = {}, {}, 1, nil
   local function look_at(m, i, l, move)
     if (l.to >= 0x200 and m ~= 0) or SHUT[m .. "." .. i] then return end
     if leads(m, l, target) then first = first or move or i return end
     local k = l.to .. "." .. (l.ty * 256 + l.tx)
+    if test and test(l.to, k) then first = first or move or i return end
     if from[k] or l.to >= 0x200 then return end
     from[k] = move or i
     q[#q + 1] = { l.to, k }
   end
-  for i, l in ipairs(links(here)) do if open[i] then look_at(here, i, l) end end
+  for i, l in ipairs(links(here)) do if open[i] then look_at(here, i, l) end if i % 30 == 0 then emu.frameadvance() end end
   while h <= #q and not first do
     local m, k = q[h][1], q[h][2]
     h = h + 1
     local may = ATLAS[k]
-    for i, l in ipairs(links(m)) do if not may or may[i] then look_at(m, i, l, from[k]) end end
-    if h % 5 == 0 then emu.frameadvance() end
+    for i, l in ipairs(links(m)) do if not may or may[i] then look_at(m, i, l, from[k]) end if i % 30 == 0 then emu.frameadvance() end end
+    if h % 3 == 0 or m == 0 then emu.frameadvance() end
   end
   return first
 end
-local function arrived(target) return map() == target or (target == TOWNSHIP and map() >= 5 and map() <= 0xD) end
+local function arrived(target) return map() == target or (target == TOWNSHIP and is_township(map())) end
+-- The 14 beaches where the whale comes (key item 0C, A on the sand); it swims from one to the other.
+BEACHES = {}
+local SANDY, S_WOOD                                    -- the world map's doors that can be reached from a beach
+function swim(x, y)                                    -- to the beach at x, y
+  if #BEACHES == 0 then for i = 0, 13 do BEACHES[i + 1] = { rom8(0x19C85 + 2 * i), rom8(0x19C86 + 2 * i) } end end
+  if not at_sea() then
+    if not SANDY or S_WOOD ~= (rd8(0x100D) == 7) then
+      SANDY, S_WOOD = {}, rd8(0x100D) == 7
+      for _, q in ipairs(BEACHES) do emu.frameadvance() for i in pairs(reachable(q[1], q[2])) do SANDY[i] = true end end
+    end
+    local all = {}
+    for _, q in ipairs(BEACHES) do all[key(q[1], q[2])] = true end
+    local function sand(a, b) return all[b * 256 + a] end
+    local function near_sand(m, k) if m == 0 then for i in pairs(ATLAS[k] or {}) do if SANDY[i] then return true end end end end
+    local r
+    for _ = 1, 30 do
+      r = map() == 0 and walk(sand, "a beach")
+      if r == "there" then break end
+      if not r then                                    -- through a cave or a valley to a shore that has one
+        local first = route(-1, nil, nil, near_sand)
+        if not first or not take(links(map())[first]) then return false end
+      end
+      if not free() then talk_out() end
+    end
+    if r ~= "there" then return false end
+    local a, b = pos()
+    if a == x and b == y then return true end
+    for _ = 1, 6 do
+      if at_sea() then break end
+      if not occupied()[key(a, b + 1)] then press("A", 3, 200) end
+      press("Down", 6, 24) press("A", 6, 60)
+    end
+    if not at_sea() then return false end
+  end
+  forget_ground()
+  local r = walk(function(a, b) return a == x and b == y + 1 end, "the sea before " .. x .. "," .. y)
+  if r ~= "there" then return false end
+  for _ = 1, 6 do if not at_sea() then break end press("Up", 6, 30) press("A", 6, 200) end
+  forget_ground()
+  return not at_sea()
+end
+-- The beach from which a map can be reached on foot, the nearest to its door; nil without the whale.
+function beach_for(target)
+  if map() ~= 0 or not has_key(0x0C) then return end
+  local best, far
+  for i = 0, 13 do
+    local x, y = rom8(0x19C85 + 2 * i), rom8(0x19C86 + 2 * i)
+    emu.frameadvance()
+    local first = route(target, x, y)
+    if first then
+      local l = links(0)[first]
+      local d = math.abs(l.x - x) + math.abs(l.y - y)
+      if not far or d < far then best, far = { x, y }, d end
+    end
+  end
+  return best
+end
+-- The Great Bird (Y with Nina in front, from when S C8 is set): over everything, and down on open ground (terrain 0) only.
+function flying() return map() == 0 and rd8(0x100D) == 4 and rd8(0x12C1) ~= 2 and rd8(0x12C1) ~= 0x1C end
+local function has_bird()
+  for i = 0, 3 do if rd8(0x5050 + i) == 4 then return rd8(0x55D9) & 1 == 1 end end
+  return false
+end
+function take_off()
+  if flying() then return true end
+  if map() ~= 0 or not lead("Nina") then return false end
+  for _ = 1, 6 do
+    settle()
+    press("Y", 6, 30)
+    for _ = 1, 40 do
+      if not flying() then break end
+      frames(10)
+      if flying() and rd8(0x12C1) & 2 == 2 then frames(10) return true end
+    end
+  end
+  return false
+end
+function fly(x, y)                                     -- to the field at x, y, and down
+  if not take_off() then return false end
+  for _ = 1, 400 do
+    local a, b = pos()
+    if a == x and b == y then break end
+    local d = a ~= x and (a < x and "Right" or "Left") or (b < y and "Down" or "Up")
+    local n = a ~= x and math.abs(a - x) or math.abs(b - y)
+    if n > 3 then press(d, 4 * (n - 2), 4) else press(d, 2, 16) end
+  end
+  frames(20)
+  local a, b = pos()
+  if a ~= x or b ~= y then return false end
+  for _ = 1, 3 do
+    press("Y", 6, 60)
+    for _ = 1, 20 do if not flying() then frames(20) forget_ground() return true end frames(5) end
+  end
+  return false
+end
+-- A field from where the target can be reached: near its own door first, else near the door of a way that leads there.
+local NO_FIELD = {}
+function field_for(target)
+  local seen, list = {}, {}
+  for i, l in ipairs(links(0)) do if l.x and l.to == target then table.insert(list, 1, i) else list[#list + 1] = i end end
+  for _, i in ipairs(list) do
+    local l = links(0)[i]
+    for r = 1, l.x and not seen[i] and 9 or 0 do
+      for dy = -r, r do
+        for dx = -r, r, math.abs(dy) == r and 1 or 2 * r do
+          local x, y = l.x + dx, l.y + dy
+          if not seen[i] and x > 0 and y > 0 and x < 255 and y < 255 and terrain(x, y) == 0 and not NO_FIELD[key(x, y)] then
+            emu.frameadvance()
+            local open = reachable(x, y)
+            if open[i] then
+              for k in pairs(open) do seen[k] = true end
+              emu.frameadvance()
+              if route(target, x, y) then return { x, y } end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+-- Jean as a giant frog (Y with him in front, world map only; $C3:1C70): hops two tiles, over a gap too, and swims in rivers and
+-- lakes (terrain 9), not in the sea. Sten reaches from pole to pole (terrain A) there.
+local function in_party(id) for i = 0, 3 do if rd8(0x5050 + i) == id then return true end end return false end
+function is_frog() return rd8(0x12C1) == 0x1A end
+local function frog(on)
+  for _ = 1, 6 do
+    if is_frog() == on then return true end
+    if in_battle() or rd8(A_REQ) == 4 then fight() elseif free() then press("Y", 4, 60) else frames(20) end
+  end
+  return is_frog() == on
+end
+local function lands(t) return t <= 2 or t == 6 or t == 9 or t == 10 or t == 15 end
+-- The way to the first place from which route(target) knows on, or into a door that opens on the water: { x, y, how }; how: a number
+-- is a step on foot, "hop" and "swim" are the frog's.
+function frog_way(target)
+  fresh_ground()
+  local sx, sy = pos()
+  local start = key(sx, sy)
+  local from, how, q, h, n, known = { [start] = start }, {}, { start }, 1, 0, {}
+  local door = {}
+  for _, l in ipairs(links(0)) do if l.x and l.to == target then door[key(l.x, l.y)] = true end end
+  local function back_from(k)
+    local way = {}
+    while k ~= start do table.insert(way, 1, { x = k % 256, y = k // 256, how = how[k], d = nil }) k = from[k] end
+    return way
+  end
+  while h <= #q do
+    local k = q[h] h = h + 1
+    local x, y = k % 256, k // 256
+    local on = ground(x, y)
+    if on ~= 9 and not known[k] and h > 2 then           -- a shore not seen yet
+      local open, all = reachable(x, y)
+      n = 0 emu.frameadvance()
+      for t in pairs(all) do known[t] = true end
+      emu.frameadvance()
+      if next(open) and route(target, x, y) then return back_from(k) end
+    elseif h == 2 then local _, all = reachable(x, y) emu.frameadvance() for t in pairs(all) do known[t] = true end emu.frameadvance() end
+    for i = 1, 4 do
+      local dx, dy = DIRS[i][2], DIRS[i][3]
+      local k1, k2 = key(x + dx, y + dy), key(x + 2 * dx, y + 2 * dy)
+      if x + 2 * dx > 0 and x + 2 * dx < 255 and y + 2 * dy > 0 and y + 2 * dy < 255 then
+        local t1, r1 = ground(x + dx, y + dy)
+        if r1 then n = n + 1 end
+        local function add(k3, s) if not from[k3] then from[k3], how[k3] = k, s q[#q + 1] = k3 end end
+        if on == 9 then
+          if t1 == 9 or t1 == 0 then add(k1, "swim")
+          elseif t1 == 4 and door[k1] then add(k1, "swim") return back_from(k1) end
+        else
+          local t2, r2 = ground(x + 2 * dx, y + 2 * dy)
+          if r2 then n = n + 1 end
+          if can(t1) then add(k1, i) end
+          if not lands(on) then                          -- he cannot change on a tile that is only half ground
+          elseif lands(t2) then add(k2, "hop") elseif t1 == 9 then add(k1, "hop") end
+        end
+      end
+    end
+    n = n + 0.3
+    if n >= 40 then n = 0 THINKING = emu.framecount() emu.frameadvance() end
+  end
+end
+function frog_go(way)
+  if not lead("Jean") then return false end
+  local i = 1
+  while way[i] do
+    if in_battle() or rd8(A_REQ) == 4 then fight() end
+    if map() ~= 0 then return true end
+    local w = way[i]
+    if type(w.how) == "number" then                      -- on foot, as far as it goes
+      while way[i + 1] and type(way[i + 1].how) == "number" do i = i + 1 end
+      w = way[i]
+      if not frog(false) then return false end
+      if walk(function(a, b) return a == w.x and b == w.y end, "the shore") ~= "there" then return map() ~= 0 end
+    else
+      if not frog(true) then return false end
+      local x, y = pos()
+      local d = w.x > x and 2 or w.x < x and 4 or w.y > y and 3 or 1
+      local ok = false
+      for _ = 1, 12 do
+        press(DIRS[d][1], 3, 6)
+        for _ = 1, 50 do if not free() or rd8(0x0E52) == 0 and rd8(0x12C2) % 10 == 0 then break end emu.frameadvance() end
+        if in_battle() or rd8(A_REQ) == 4 then fight() frames(20) if not frog(true) then return false end end
+        if map() ~= 0 or mode() == 0 then break end
+        local a, b = pos()
+        if a == w.x and b == w.y then ok = true break end
+        if a ~= x or b ~= y then return false end        -- somewhere else: plan again
+      end
+      if map() ~= 0 or mode() == 0 then
+        wait_until(function() return free() or mode() == 4 end, 1500, "new map") frames(16)
+        if not free() then talk_out() end
+        return true
+      end
+      if not ok then return false end
+    end
+    i = i + 1
+  end
+  return frog(false)
+end
+local POLES = { { 145, 47, 4 }, { 143, 47, 2 }, { 197, 39, 4 }, { 195, 39, 2 } }      -- on the world map; the other side is two tiles on
+-- A way over the world map that needs one of them. True when it was taken.
+function across(target)
+  if map() ~= 0 then return false end
+  if in_party(6) then
+    local _, all = reachable()
+    emu.frameadvance()
+    for _, p in ipairs(POLES) do
+      if all[key(p[1], p[2])] and route(target, p[1] + 2 * DIRS[p[3]][2], p[2]) then
+        note(string.format("pole at %d,%d for %X", p[1], p[2], target))
+        return pole(p[1], p[2], p[3])
+      end
+    end
+  end
+  if in_party(5) then
+    for _ = 1, 4 do
+      local way = frog_way(target)
+      if not way then return false end
+      note(string.format("frog, %d steps, for %X", #way, target))
+      if frog_go(way) then return true end
+    end
+  end
+  return false
+end
 function goto_map(target, tries)
-  local searched = 0
+  local searched, flown, went_out = 0, false, false
   for _ = 1, tries or 60 do
     if not free() then talk_out() end
     settle()
     if arrived(target) then return true end
     local here = map()
-    local first = route(target)
-    if not first then
+    local first = not flying() and route(target)
+    local x, y = pos()
+    local l = first and here == 0 and links(0)[first]
+    local bird = has_bird() and (not first and (here == 0 or target ~= 0) or l and not flown and (not leads(0, l, target) or math.abs(l.x - x) + math.abs(l.y - y) > 40))
+    local field = bird and here == 0 and field_for(target)
+    local sand = not first and not bird and not flying() and has_key(0x0C) and (here ~= 0 and { 0 } or beach_for(target))
+    if bird and here ~= 0 and route(0) then
+      goto_map(0)
+    elseif field then
+      note(string.format("flies to %d,%d for %X", field[1], field[2], target))
+      flown = fly(field[1], field[2])
+      if not flown then NO_FIELD[key(field[1], field[2])] = true end
+    elseif sand and here ~= 0 and target ~= 0 and route(0) then
+      goto_map(0)
+    elseif sand and here == 0 then
+      note(string.format("swims to %d,%d for %X", sand[1], sand[2], target))
+      swim(sand[1], sand[2])
+    elseif not first and here ~= 0 and target ~= 0 and not went_out and (in_party(5) or in_party(6)) and place(here) ~= place(target) and route(0) then
+      went_out = true                                    -- there Jean or Sten may know a way
+      goto_map(0)
+    elseif here == 0 and (not first or links(0)[first].to == 0x36 and target ~= 0x36) and across(target) then   -- 36: the maze, whose gate is shut later on
+      settle()
+    elseif not first then
       searched = searched + 1
       if searched > 3 then fail(string.format("no way from %X to %X", here, target)) end
       note("no way on foot: looking for a lift or another way out")
@@ -617,10 +1016,36 @@ function goto_map(target, tries)
       local l = links(here)[first]
       note(string.format("%X: door %d to %X", here, first, l.to))
       local ok, why = take(l)
-      if not ok or map() == here then SHUT[here .. "." .. first] = true note("shut: " .. tostring(why)) end
+      if not ok or (map() == here and l.to ~= here) then SHUT[here .. "." .. first] = true note("shut: " .. tostring(why)) end
     end
   end
   fail(string.format("did not get to %X", target))
+end
+
+-- To one place of a map that is in pieces: where one arrives at x, y.
+function goto_place(target, x, y)
+  local at = target .. "." .. (y * 256 + x)
+  for _ = 1, 40 do
+    local first = route(-1, nil, nil, function(_, k) return k == at end)
+    if not first then return false end
+    if not take(links(map())[first]) then SHUT[map() .. "." .. first] = true end
+    if not free() then talk_out() end
+    local a, b = pos()
+    if map() == target and math.abs(a - x) + math.abs(b - y) <= 2 then return true end
+  end
+  return false
+end
+
+-- Day and night turn on the world map only, two minutes round. To a town by day (or by night): outside until it is time.
+function is_night() return rd8(0x0CB7) == 1 end
+function goto_by_day(target, night)
+  for _ = 1, 4 do
+    goto_map(target)
+    if is_night() == (night or false) then return true end
+    goto_map(0)
+    for _ = 1, 9000 do if is_night() == (night or false) or not free() then break end emu.frameadvance() end
+  end
+  return false
 end
 
 -- Make a member the leader (names as in IDS): the party turns round with L and R.
@@ -629,24 +1054,37 @@ function lead(who)
   for _ = 1, 10 do if members()[1].id == id then return true end press("R", 3, 70) end
   return members()[1].id == id
 end
+-- Sten reaches across a gap from the pole at x, y; d: index in DIRS. True when he stands on the other side.
+function pole(x, y, d)
+  local m = map()
+  if not lead("Sten") then return false end
+  if walk(function(a, b) return a == x and b == y end, "the pole") ~= "there" then return false end
+  for _ = 1, 3 do
+    face(d) press("Y", 4, 200) settle()                    -- Y: the leader's own ability
+    local a, b = pos()
+    if map() ~= m or math.abs(a - x) + math.abs(b - y) > 1 then return true end
+  end
+  return false
+end
 -- At a Dragon God statue that stands at x, y: put this party together (names or ids, the hero first, up to four), as a player does.
 function change_party(x, y, who)
   local want = {}
   for i, w in ipairs(who) do want[i] = IDS[w] or w end
-  local function so() for i = 1, #want do if rd8(0x5050 + i - 1) ~= want[i] then return false end end return true end
+  local function so()                                    -- whoever goes in front: that is lead()
+    for i = 1, #want do
+      local there = false
+      for k = 0, 3 do there = there or rd8(0x5050 + k) == want[i] end
+      if not there then return false end
+    end
+    return true
+  end
   if so() then return true end
   if walk(function(a, b) return a == x and b == y + 1 end, "the statue") ~= "there" then return false end
   face(1) press("A", 3, 30)
   for _ = 1, 20 do if choice() then break end press("A", 3, 30) end
   if not choice() then talk_out() return false end
   press("Right", 3, 12) press("A", 3, 90)
-  local list, n = {}, 0                                -- the party as it is, then the others in the order of their records
-  for i = 0, 3 do local id = rd8(0x5050 + i) if id <= 8 then list[id] = n n = n + 1 end end
-  for i = 0, 8 do local id = rd8(0x51E6 + 64 * i) if id <= 8 and not list[id] and joined(id) then list[id] = n n = n + 1 end end
-  for i, id in ipairs(want) do
-    if i > 1 and list[id] then aim(function(b) return b.x == 5 and b.y >= 9 end, 5, 9 + 2 * list[id]) press("A", 3, 50) end
-  end
-  for _ = 1, 6 do if mode() ~= 6 then break end press("A", 3, 60) end
+  pick_members(want)
   if not free() then talk_out() end
   return so()
 end
@@ -674,6 +1112,13 @@ function talk(slot, reach)
   end
   return false
 end
+-- The person nearest to a tile (at most `far` steps away), since numbers change with the story. talk_near(x, y) goes up and talks it out.
+function near(x, y, far)
+  local best, d = nil, (far or 6) + 1
+  for _, s in ipairs(people()) do local a, b = person(s) local e = math.abs(a - x) + math.abs(b - y) if e < d then best, d = s, e end end
+  return best
+end
+function talk_near(x, y, far) local s = near(x, y, far) if not s then note("nobody near " .. x .. "," .. y) return false end return try_talk(s) end
 function people() local t = {} for i = FIRST_PERSON, 25 do if rd8(A_OCC + i) >= 0x80 then t[#t + 1] = i - FIRST_PERSON end end return t end
 -- Who is who comes from what they say, and is remembered: "inn", "items", "arms", "bank".
 local TRADES = { ["staying with us"] = "inn", ["per night"] = "inn", ["Item Shop"] = "items", ["to the Armory"] = "arms", ["to the Bank"] = "bank" }
@@ -751,8 +1196,12 @@ local function nearest(kind)
     emu.frameadvance()
   end
 end
+local function find_trade(kind)                          -- none known yet: ask round here
+  if not nearest(kind) then explore(function() return nearest(kind) ~= nil end, 25000) end
+  return nearest(kind)
+end
 function rest()                                        -- a night at the nearest inn
-  local m, slot = nearest("inn")
+  local m, slot = find_trade("inn")
   if not m then note("no inn known") return false end
   goto_map(m) say(1, 1)
   try_talk(math.tointeger(slot))
@@ -762,7 +1211,7 @@ function rest()                                        -- a night at the nearest
 end
 -- Buy so many of an item that the bag holds n of it, from an item shop ("items") or armory ("arms").
 function stock(id, n, kind)
-  local m, slot = nearest(kind or "items")
+  local m, slot = find_trade(kind or "items")
   if not m then note("no shop known") return false end
   goto_map(m)
   if count(id) >= n or not try_talk(math.tointeger(slot), true) then return count(id) >= n end
@@ -901,10 +1350,10 @@ end
 -- FAST: no random battles and a strong party, to learn the way; the honest run comes after.
 GOALS = {}
 function goals(list) for _, g in ipairs(list) do GOALS[#GOALS + 1] = g end end
-function strengthen(n) for _, p in ipairs(members()) do if p.id ~= 8 then set_level(p.id, math.min(99, p.level + n)) end end heal() end
+function strengthen(n) for _, p in ipairs(members()) do if p.id ~= 8 then emu.frameadvance() set_level(p.id, math.min(99, p.level + n)) end end heal() end
 function fast()
   encounters(false)
-  for _, p in ipairs(members()) do if p.level < 45 and p.id ~= 8 then set_level(p.id, 45) end end
+  for _, p in ipairs(members()) do if p.level < 45 and p.id ~= 8 then emu.frameadvance() set_level(p.id, 45) end end
   heal()
 end
 function try_goal(i, try)
@@ -946,7 +1395,7 @@ function draw(r)
     for x = math.max(0, cx - 2 * r), math.min(255, cx + 2 * r) do
       local k = key(x, y)
       local q = terrain(x, y)
-      s = s .. (x == cx and y == cy and "@" or who[k] or (f[k] and (q > 2 and string.format("%X", q % 16) or ".")) or (q == 3 and "#") or string.format("%X", q % 16))
+      s = s .. (x == cx and y == cy and "@" or who[k] or (f[k] and can_stand(q) and ".") or (q == 3 and "#") or (q >= 16 and "+") or string.format("%X", q))
       if x % 12 == 0 then emu.frameadvance() end
     end
     print(s)

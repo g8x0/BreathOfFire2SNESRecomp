@@ -35,7 +35,7 @@
 #include "snes_settings_menu.h"
 
 static uint16 W(uint32 a) { return (uint16)(g_ram[a] | g_ram[a + 1] << 8); }
-static int On(void) { return g_bof2_opt[OPT_GUIDE] && Bof2StockCode(); }
+static int On(void) { return g_bof2_opt[OPT_GUIDE]; }
 
 /* ================================================================================ the record */
 
@@ -529,7 +529,7 @@ static void WatchMissable(void)
     static int said = -1;
     const int map = W(0x0C99);
     if (map != said && said >= 0) said = -1;
-    if (!g_bof2_opt[OPT_GUIDE_MISSABLE] || !Bof2StockCode() || map == said || !FgFree()) return;
+    if (!g_bof2_opt[OPT_GUIDE_MISSABLE] || map == said || !FgFree()) return;
     for (int i = 0; i < TOWN_PEOPLE; i++)
         if (kTown[i].map == map && TownWaiting(i)) {
             said = map;

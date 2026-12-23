@@ -30,8 +30,29 @@ static uint8 s_on[BALANCE_COUNT];
 
 int Bof2BalanceOn(int kind) { return s_on[kind]; }
 
+/* Ryusui's translation and the Portuguese one read much of the gear from a copy with room for long names: rows of 32
+ * bytes, the original's 16 first, then the long name. It has to follow what is done to the items' own table. */
+enum { LONG_ITEMS = 0x381910, LONG_ROW = 32, NAME = 8 };
+static int HasLongItems(const uint8 *rom, uint32 size)
+{
+    if (size < LONG_ITEMS + 256 * LONG_ROW) return 0;
+    for (int i = 1; i < 256; i++)
+        if (memcmp(rom + LONG_ITEMS + LONG_ROW * i + NAME, rom + ITEMS + 16 * i + NAME, 16 - NAME)) return 0;
+    return 1;
+}
+static void FillLongItems(uint8 *rom)
+{
+    for (int i = 1; i < 256; i++) {
+        const uint8 *from = rom + ITEMS + 16 * i;
+        uint8 *to = rom + LONG_ITEMS + LONG_ROW * i;
+        memcpy(to + NAME, from + NAME, 16 - NAME);
+        if (from[0] && !to[0]) { memcpy(to, from, NAME); memcpy(to + 16, from, NAME); }   /* the three new items */
+    }
+}
+
 static void Fill(uint8 *rom, uint32 size)
 {
+    const int long_items = HasLongItems(rom, size);
     uint8 fits[BALANCE_COUNT];
     memset(fits, 1, sizeof fits);
     unsigned at = 0;
@@ -56,6 +77,7 @@ static void Fill(uint8 *rom, uint32 size)
         }
     }
     if (s_on[BALANCE_ITEMS]) memcpy(rom + ITEMS + 16 * APPLE, "Apple\0\0", 8);
+    if (s_on[BALANCE_ITEMS] && long_items) FillLongItems(rom);
     /* Names one by one, in the eight letters every window has. A translation's own names are left alone. */
     if (g_bof2_opt[OPT_DE_NAMES]) {
         const int signs = Bof2IconsFill(rom, size);

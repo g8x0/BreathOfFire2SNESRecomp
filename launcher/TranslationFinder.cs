@@ -13,7 +13,7 @@ using Microsoft.Win32;
 /// </summary>
 public static class TranslationFinder
 {
-    public const string Ryusui = "en-ryusui", RyusuiId = "language.ryusui", Definitive = "en-definitive", GetId = "language.definitive", AddId = "language.add", TogetherId = "language.together";
+    public const string Ryusui = "en-ryusui", RyusuiId = "language.ryusui", OriginalId = "language.original", Definitive = "en-definitive", GetId = "language.definitive", AddId = "language.add", TogetherId = "language.together";
     public static readonly Uri DefinitivePage = new("https://www.romhacking.net/hacks/9157/");
     public static readonly Uri RyusuiPage = new("https://www.romhacking.net/translations/1384/");
     private const int MostFiles = 80;
@@ -100,11 +100,13 @@ public sealed partial class GameAdapter
     public const string ModsPage = "Translations and mods";
 
     private bool Playing(string code) => Now.TryGetValue(NativeConfig.LanguageId, out var chosen) && chosen.ValueKind == JsonValueKind.String && chosen.GetString() == code;
+    private bool InEnglish => !Now.TryGetValue(NativeConfig.LanguageId, out var chosen) || chosen.ValueKind != JsonValueKind.String || chosen.GetString() is null or "" or Translations.English;
     private bool Added(string code) => Now.TryGetValue(RomId, out var rom) && rom.GetString() is { Length: > 0 } path && HasPatch(Original, path, code);
 
     /// <summary>What a tool's button says instead of "Open" (ToolWords puts it there), or null.</summary>
     public string? ButtonFor(string tool) => tool switch
     {
+        TranslationFinder.OriginalId => InEnglish ? "It is on" : "Turn on",
         TranslationFinder.RyusuiId => Playing(TranslationFinder.Ryusui) ? "Turn off" : "Turn on",
         TranslationFinder.GetId => !Added(TranslationFinder.Definitive) ? HostPlatform.Mobile ? "Get it" : "Get or add it" : Playing(TranslationFinder.Definitive) ? "Turn off" : "Turn on",
         TranslationFinder.AddId => "Choose file",
@@ -114,6 +116,9 @@ public sealed partial class GameAdapter
 
     private LauncherTool[] LanguageTools => new[]
     {
+        new LauncherTool(TranslationFinder.OriginalId, "Original English" + (InEnglish ? ": ON" : ""),
+            "The game as it came out. This is the way back from every translation: all the options work again, and the translation stays added.",
+            context => Task.FromResult(UseLanguage(context.Profile, Translations.English, "")), Section: ModsPage),
         new LauncherTool(TranslationFinder.RyusuiId, RyusuiTitle + (Playing(TranslationFinder.Ryusui) ? ": ON" : Added(TranslationFinder.Ryusui) ? ": supported and installed" : ": supported"),
             "The new English translation by Ryusui and d4s, version 1.2b. This switches the game to it; press again for the original English.",
             context => Task.FromResult(SwitchRyusui(context)), Section: ModsPage),

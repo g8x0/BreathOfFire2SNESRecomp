@@ -2,6 +2,11 @@
 
 ## Next version
 
+- **Many more options work in the translations.** Ryusui's English, German and Portuguese now also have the Field Guide, enemy HP, battle
+  speed, stats and timer, smooth motion, the sorted bag, the randomizer and the switches of the **Definitive** page, such as **Fusion lasts**.
+  They were off there because nobody had tested them.
+- **An obvious way back from a translation:** **Original English** is now the first button on **Translations and mods**, and every page with
+  greyed-out settings names it. The translation stays added.
 - **Android: a CRT look.** The launcher's Filters page and the in-game settings (GAME, PICTURE) have **Scanlines** and **Old TV**. The Windows
   shaders need desktop OpenGL, so Android draws its own. Asked for in issue 3.
 - **German translation in widescreen:** no more stray pieces of rock beside its see-through battle box. The sides are black there, as beside

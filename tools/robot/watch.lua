@@ -3,6 +3,16 @@
 bugs, album, album_n = {}, {}, 0
 local real, n = emu.frameadvance, 0
 local same, last_sum, black, side = 0, "", 0, { 0, 0 }
+-- The bridge takes one save or load a frame: a second one waits.
+local asked = -1
+for _, f in ipairs{ "save", "load", "saveslot", "loadslot" } do
+  local call = savestate[f]
+  savestate[f] = function(...)
+    if n == asked then real() n = n + 1 end
+    asked = n
+    return call(...)
+  end
+end
 function bug(kind, detail, where)
   local k = kind .. (where or string.format("-%03X", map()))
   if bugs[k] then return end
@@ -21,10 +31,10 @@ local function look()
   if bright <= 0 or m >= 100 then black = black + 1 else black = 0 end
   if black == 80 then bug("black", "nothing on the screen for 40 seconds") end
   if same == 240 and black == 0 then bug("still", "the picture has not changed for two minutes") end
-  -- a side of one colour beside a middle that is a full picture
+  -- a side of one colour beside a middle that is a full picture (a small room in the dark has black in the middle too; 26C: name entry)
   local md = mode()
   for i, s in ipairs{ { l, lc }, { r, rc } } do
-    if (md == 2 or md == 4 or md == 8) and bright == 15 and s[1] >= 99 and m < 45 then side[i] = side[i] + 1 else side[i] = 0 end
+    if (md == 2 or md == 4 or md == 8) and bright == 15 and s[1] >= 99 and m < 45 and not (s[2] == 0 and m >= 12) and rd16(0x0D96) < 0x263 then side[i] = side[i] + 1 else side[i] = 0 end
     if side[i] == 6 then bug(i == 1 and "blank-left" or "blank-right", string.format("side %d%% of colour %d, middle %d%%", s[1], s[2], m), md == 8 and string.format("-battle%03X", rd16(0x0CA8)) or nil) end
   end
   -- one small picture per place and kind of screen, for a look at everything on a page or two

@@ -38,16 +38,21 @@ for _ = 1, 60 do if not in_battle() then break end press("Right", 3, 8) press("A
 wait_until(function() return free() end, 900, "field after fleeing")
 check("fled", stat("fled") == 1 and stat("won") == 1 and stat("wiped") == 0)
 
--- Lost: one HP each against enemies that do not fall.
-battle(0x24) frames(150)
-for i = 0, 3 do if rd8(0x1000 + 0xA0 * i) >= 0x80 then mainmemory.write_u16_le(0x1048 + 0xA0 * i, 1) end end
-for i = 0, 5 do if rd8(0x1400 + 0x80 * i) >= 0x80 then
-  mainmemory.write_u16_le(0x144A + 0x80 * i, 30000) mainmemory.write_u16_le(0x1448 + 0x80 * i, 30000) end end
-for n = 1, 500 do if not in_battle() then break end
-  if n % 60 == 0 then print(rd16(0x1048), rd16(0x10E8), rd16(0x1448)) end press("A", 3, 12) end
-frames(60)
-check("lost", stat("wiped") == 1 and stat("won") == 1 and stat("fled") == 1, stat("wiped"))
-check("four knock-outs", stat("kos") == 4, stat("kos"))
+-- Lost: one HP each against enemies that do not fall. A lucky kill can still win it, then it is fought again.
+local wins
+for _ = 1, 4 do
+  wins = stat("won")
+  battle(0x24) frames(150)
+  for i = 0, 3 do if rd8(0x1000 + 0xA0 * i) >= 0x80 then mainmemory.write_u16_le(0x1048 + 0xA0 * i, 1) end end
+  for i = 0, 5 do if rd8(0x1400 + 0x80 * i) >= 0x80 then
+    mainmemory.write_u16_le(0x144A + 0x80 * i, 30000) mainmemory.write_u16_le(0x1448 + 0x80 * i, 30000) end end
+  for n = 1, 1500 do if not in_battle() then break end press("A", 3, 12) end
+  frames(60)
+  if stat("wiped") > 0 then break end
+  wait_until(function() return free() end, 900, "field after winning") check("a win is not a loss", stat("won") == wins + 1)
+end
+check("lost", stat("wiped") == 1 and stat("won") == wins and stat("fled") == 1, stat("wiped"))
+check("four knock-outs", stat("kos") >= 4 and stat("kos") <= 16, stat("kos"))   -- more when Will gets someone up again
 check("a biggest hit taken", stat("biggest_taken") > 0)
 savestate.loadslot(9) emu.frameadvance() frames(5)
 

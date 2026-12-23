@@ -42,8 +42,9 @@ internal static class Shade
         foreach (var code in new[] { "en-ryusui", "en-definitive", "pt-BR", "de" })
         {
             var off = Off(("language", code));
-            check(new[] { "rando.enabled", "ap.enabled", "retroachievements.enabled", "read.aloud", "read.captions", "extra.enemy_hp", "guide.enabled", "guide.pad", "gba.battle", "gba.portraits", "play.run", "de.enemies", "stats.enabled", "timer.mode", "video.palette_pack", "video.motion", "play.battle_speed" }.All(off.Contains), code + ": what cannot work is greyed out");
-            check(!off.Intersect(new[] { "language", "play.text", "play.battles", "play.exp", "play.zenny", "comfort.flash", "comfort.waves", "wide.enabled", "wide.shape", "wide.battle", "music.original", "music.volume", "fixes.crashes", "fixes.kuwadora", "game.rewind", "video.fullscreen", "input.confirm", "language.zip", "gba.rom" }).Any(), code + ": what works is not");
+            check(new[] { "ap.enabled", "retroachievements.enabled", "read.aloud", "read.captions", "extra.shop_compare", "mouse.enabled", "gba.battle", "gba.portraits", "play.run", "de.names", "video.palette_pack" }.All(off.Contains), code + ": what cannot work is greyed out");
+            check(!off.Intersect(new[] { "language", "play.text", "play.battles", "play.exp", "play.zenny", "comfort.flash", "comfort.waves", "wide.enabled", "wide.shape", "wide.battle", "music.original", "music.volume", "fixes.crashes", "fixes.kuwadora", "game.rewind", "video.fullscreen", "input.confirm", "language.zip", "gba.rom", "extra.enemy_hp", "extra.sort_bag", "guide.enabled", "guide.pad", "stats.enabled", "timer.mode", "video.motion", "play.battle_speed" }).Any(), code + ": what works is not");
+            check(new[] { "rando.enabled", "de.enemies", "de.fusion" }.All(id => off.Contains(id) == (code == "en-definitive")), code + ": the randomizer and the rules, but in the hack");
             check(off.Contains("fixes.agility_up") == (code == "en-definitive"), code + ": a fix the hack has itself");
         }
         var spanish = Off(("language", "es"));
@@ -51,10 +52,10 @@ internal static class Shade
         check(Why("de.enemies", ("language", "en-definitive")) == "Already built into the Definitive Edition." && Why("rando.enabled", ("ap.enabled", "on"))!.Contains("Archipelago") && Why("ap.enabled", ("rando.enabled", "on")) is null
             && Why("retroachievements.enabled", ("rando.enabled", "on")) is not null && Why("de.shops", ("rando.enabled", "on"), ("rando.shops", "on")) is not null && Why("de.shops", ("rando.enabled", "on")) is null, "randomizer, Archipelago and achievements");
         check(Why("video.stretch", ("video.integer", "on")) is not null && Why("video.borders", ("video.stretch", "on")) is not null && Why("music.volume", ("music.original", "on")) is not null && Why("rando.hidden", ("rando.preset", "custom")) is null, "picture and sound");
-        var waiting = Conflicts.Waiting(options, With(adapter, ("language", "en-ryusui"), ("rando.enabled", "on"), ("rando.shops", "on"), ("extra.enemy_hp", "2"), ("de.enemies", "1"), ("de.items", "1"), ("play.exp", "1")));
-        check(waiting.Order().SequenceEqual(new[] { "Enemy HP", "Randomizer", "the Definitive page" }.Order()), "what waits is named once each: " + string.Join(", ", waiting));
+        var waiting = Conflicts.Waiting(options, With(adapter, ("language", "de"), ("ap.enabled", "on"), ("extra.shop_compare", "on"), ("play.run", "1"), ("extra.enemy_hp", "2"), ("de.enemies", "1"), ("play.exp", "1")));
+        check(waiting.Order().SequenceEqual(new[] { "Archipelago", "Compare gear in shops", "Run" }.Order()), "what waits is named once each: " + string.Join(", ", waiting));
         check(Conflicts.Waiting(options, With(adapter)).Count == 0, "and nothing is named when nothing waits");
-        check(Conflicts.PageNote("Randomizer", options, With(adapter, ("language", "en-ryusui")))!.Contains("Nothing on this page works") && Conflicts.PageNote("Gameplay", options, With(adapter, ("language", "en-ryusui")))!.StartsWith("You play in English (Ryusui)") && Conflicts.PageNote("Gameplay", options, With(adapter)) is null, "each page says it at the top");
+        check(Conflicts.PageNote("Archipelago", options, With(adapter, ("language", "en-ryusui")))!.Contains("Nothing on this page works") && Conflicts.PageNote("Gameplay", options, With(adapter, ("language", "en-ryusui")))!.StartsWith("You play in English (Ryusui)") && Conflicts.PageNote("Gameplay", options, With(adapter)) is null, "each page says it at the top");
     }
 
     private static bool Says(Control top, string text) => top.Text.Contains(text) || top.Controls.Cast<Control>().Any(child => Says(child, text));
@@ -92,17 +93,17 @@ internal static class Shade
                     }
                     Page("play", "play");
                     Page("mods", "section:" + GameAdapter.ModsPage);
-                    var buttons = new[] { TranslationFinder.RyusuiId, TranslationFinder.GetId }.Select(id => form.Controls.Find("tool-run:" + id, true).Single().Text).ToArray();
-                    check(buttons[0] == (code == "en-ryusui" ? "Turn off" : "Turn on") && buttons[1] == "Get or add it", code + ": the buttons say what they do: " + string.Join(", ", buttons));
+                    var buttons = new[] { TranslationFinder.RyusuiId, TranslationFinder.GetId, TranslationFinder.OriginalId }.Select(id => form.Controls.Find("tool-run:" + id, true).Single().Text).ToArray();
+                    check(buttons[0] == (code == "en-ryusui" ? "Turn off" : "Turn on") && buttons[1] == "Get or add it" && buttons[2] == (code == "en" ? "It is on" : "Turn on"), code + ": the buttons say what they do: " + string.Join(", ", buttons));
                     check(form.Controls.Find("section-intro", true).Single().Text == Conflicts.Overview, "the page says what is supported and what goes together");
                     Page("language", "language");
                     Page("randomizer", "section:Randomizer");
-                    check(Row("rando.enabled").Enabled == (code == "en") && Said("rando.enabled").Contains("Off in") == (code != "en"), code + ": the randomizer row");
+                    check(Row("rando.enabled").Enabled == (code != "en-definitive") && Said("rando.enabled").Contains("Off in") == (code == "en-definitive"), code + ": the randomizer row");
                     Page("gameplay", "section:Gameplay");
                     check(Row("play.text").Enabled && Row("play.run").Enabled == (code == "en"), code + ": text speed stays, running does not");
                     Page("battles", "section:Battles and menus");
                     Page("definitive", "section:Definitive");
-                    check(Row("de.enemies").Enabled == (code == "en"), code + ": the Definitive rules");
+                    check(Row("de.enemies").Enabled == (code != "en-definitive"), code + ": the Definitive rules");
                     if (code != "en") continue;
                     Page("credits", "credits");
                     check(adapter.Credits.Validated().Groups.Count == 10 && Says(form, "ThegreatBen") && Says(form, "Ryusui"), "the Credits page names the people");

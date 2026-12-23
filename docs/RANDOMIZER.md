@@ -29,8 +29,7 @@ touches a game that has begun. Normal saves are never used. Achievements are off
 ## With other options
 
 - **Archipelago** on: the randomizer stays off and says so.
-- **Translations:** text-only ones work. In a translation that changes the game's own program the randomizer is off and says
-  why. Its names on screen come from the running game, so they are the translation's.
+- **Translations:** it works in all of them but the Definitive Edition, which has shops and treasure of its own. There it is off and says so.
 - **Experience and zenny rates, random battles, smooth battles, widescreen, fixes:** they touch other things and work together.
 - **Options that change the same tables** (chests, dressers, shops, drops): they are applied first and the randomizer goes
   last, so the seed decides those tables. Item strengths and prices keep the other option's values.

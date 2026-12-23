@@ -18,6 +18,10 @@ public static class Conflicts
         "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
         "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
         "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic", "ScreenLook",
+        "BattleSpeed", "SharedExp", "PartyChange", "UncapDamage", "UncapStats", "EnemyHp", "SortBag", "Stats", "Timer", "TimerStart", "TimerSplits", "TimerCorner", "SmoothMotion",
+        "FieldGuide", "GuideKey", "GuideMonsters", "GuideSpoilers", "MissableNotices", "GuideWindow",
+        "DeEnemies", "DeItems", "DeSpells", "DeLearn", "DeStart", "DeLevels", "DeDrops", "DeShops", "DeWisdom",
+        "DeStatus", "DeElements", "DeGear", "DeSkills", "DeFusion", "DeSmoke", "DeWarp", "DeBoombada", "DeEnding",
     };
     /// <summary>What the Definitive Edition does itself, besides every key that starts with "De" (kIn in src/bof2_lang.c).</summary>
     public static readonly IReadOnlySet<string> BuiltIn = new HashSet<string> { "FixAgilityUp", "FixShamanLuck", "SharedExp", "PartyChange", "UncapDamage", "UncapStats" };
@@ -34,7 +38,7 @@ public static class Conflicts
     {
         var language = Language(values);
         var own = language is { OwnCode: true } ? language : null;
-        bool archipelago = own is null && On(values, "ap.enabled"), randomizer = own is null && !archipelago && On(values, "rando.enabled");
+        bool archipelago = own is null && On(values, "ap.enabled"), definitive = own?.Code == TranslationFinder.Definitive, randomizer = !definitive && !archipelago && On(values, "rando.enabled");
         var (section, key) = NativeConfig.KeyOf(id);
 
         if (id == NativeConfig.RetroAchievementsId)
@@ -45,14 +49,14 @@ public static class Conflicts
         if (id.StartsWith("ap.", StringComparison.Ordinal))
             return own is not null ? $"Off in {own.Name}. Archipelago works in {Originals}." : null;
         if (id.StartsWith("rando.", StringComparison.Ordinal))
-            return own is not null ? $"Off in {own.Name}. The randomizer works in {Originals}."
+            return definitive ? "Off in the Definitive Edition, which has its own shops and treasure."
                 : archipelago ? "Off while Archipelago is on: its room places the items."
                 : id is "rando.hidden" or "rando.fishing" && Word(values, "rando.preset") != "custom" ? "Only used when What moves is set to Custom." : null;
 
-        if (own?.Code == TranslationFinder.Definitive && section == "Gameplay" && (BuiltIn.Contains(key) || key.StartsWith("De", StringComparison.Ordinal)))
+        if (definitive && section == "Gameplay" && (BuiltIn.Contains(key) || key.StartsWith("De", StringComparison.Ordinal)))
             return "Already built into the Definitive Edition.";
         if (own is not null && id == "play.run") return $"{own.Name} has its own running: hold B.";
-        if (own is not null && (id is NativeConfig.PalettePackId or "guide.pad" || section == "Gameplay" && key is not ("GbaRom" or "PortraitPatch")) && !Proven.Contains(key))
+        if (own is not null && (id is NativeConfig.PalettePackId || section == "Gameplay" && key is not ("GbaRom" or "PortraitPatch")) && !Proven.Contains(key))
             return $"Off in {own.Name}. It works in {Originals}.";
 
         return id switch
@@ -110,8 +114,9 @@ public static class Conflicts
         if (language?.Code == TranslationFinder.Definitive && section == "Definitive")
             return "You play the Definitive Edition itself, which already has everything on this page. These switches are for the original story.";
         var playing = language is null ? "" : $"You play in {language.Name}. ";
-        if (off == rows.Count) return playing + "Nothing on this page works with what is switched on now. Your choices are kept.";
-        return playing + "Greyed-out rows have no effect with what is switched on now. Each says why, and keeps your choice.";
+        var back = language is { OwnCode: true } ? " To get everything back, open Translations and mods and turn on Original English." : "";
+        if (off == rows.Count) return playing + "Nothing on this page works with what is switched on now. Your choices are kept." + back;
+        return playing + "Greyed-out rows have no effect with what is switched on now. Each says why, and keeps your choice." + back;
     }
 
     public const string Overview =
@@ -119,8 +124,9 @@ public static class Conflicts
 
     public const string Together =
         "ONE AT A TIME: the original English, one translation (Ryusui's, Spanish, Portuguese or German), or the Definitive Edition. Each has its own saves.\n\n"
-        + "WORKS WITH ALL OF THEM: widescreen, save states, rewind, text speed, random battles, experience, zenny, reduced flashing and music packs.\n\n"
-        + "ORIGINAL ENGLISH OR SPANISH ONLY: randomizer, Archipelago, Field Guide, enemy HP, shop comparison, the GBA look, palette packs and the switches on the Definitive page.\n\n"
+        + "WORKS WITH ALL OF THEM: widescreen, save states, rewind, text speed, battle speed, random battles, experience, zenny, Field Guide, enemy HP, stats and timer, smooth motion, reduced flashing and music packs.\n\n"
+        + "ALL BUT THE DEFINITIVE EDITION: the randomizer and the switches on the Definitive page (the hack has those already).\n\n"
+        + "ORIGINAL ENGLISH OR SPANISH ONLY: Archipelago, Run, shop comparison, the mouse in menus, the GBA look and palette packs.\n\n"
         + "ORIGINAL ENGLISH ONLY: RetroAchievements and reading aloud.\n\n"
         + "NOT TOGETHER: the randomizer and Archipelago (Archipelago wins). Both turn RetroAchievements off.\n\n"
         + "Anything that does not fit your choice is greyed out on its page and says why.";

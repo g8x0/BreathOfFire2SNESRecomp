@@ -52,7 +52,7 @@ fits the chests you have opened is used.
 Save states and rewind carry the record too, so going back also takes back what you had not seen yet. States from
 before you turned the guide on still load.
 
-The guide works in English and Spanish. In translations with their own code it stays off (docs/LANGUAGES.md).
+The guide works in the original and in every supported translation. Its own names for monsters and items stay the original English ones.
 
 ## How it works
 

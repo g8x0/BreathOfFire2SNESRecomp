@@ -40,7 +40,7 @@ the hack does. None of the hack's code, text, music or pictures is here.
 `tools/definitive/gen_balance.py ROM RETRANSLATED DEFINITIVE OUT.c` makes the data: 1317 runs of bytes, each with the
 original's bytes beside it, and 16 numbers that sit in code. A switch writes its runs into the loaded cartridge image
 (`bof2_romedit.c`; the player's file is not touched), and only if every one of them finds the original's bytes. A
-translation that moved a table keeps its own numbers, and the log says so. Numbers in code use `mod_operand`.
+translation that moved a table keeps its own numbers, and the log says so; none of the supported ones did. Numbers in code use `mod_operand`.
 
 `DeLevels` changes the experience each level needs, so every member's experience is moved to the same place on the other
 curve when the switch or a save changes sides (`bof2_stats.c`). The side a save is on is kept in `$7E:51DA`, a byte the

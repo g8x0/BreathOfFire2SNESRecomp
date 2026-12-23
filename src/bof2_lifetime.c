@@ -62,7 +62,7 @@ static int active(int i) { return (g_ram[fighter(i)] & 0x80) != 0; }
 
 int Bof2StatsInGame(void)
 {
-    return !memcmp(&g_ram[MAGIC], "SAN!BOF2", 8) && rd16(MAP) != TITLE_MAP && !s_menu;
+    return (!memcmp(&g_ram[MAGIC], "SAN!BOF2", 8) || !memcmp(&g_ram[MAGIC], "D4S!BOF2", 8) /* translations with their own code */) && rd16(MAP) != TITLE_MAP && !s_menu;
 }
 
 void Bof2StatsListen(void (*fn)(Bof2EventKind, int, int))

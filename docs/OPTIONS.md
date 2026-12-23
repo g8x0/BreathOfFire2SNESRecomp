@@ -77,7 +77,7 @@ Average steps to a battle in the test cave: 65 at 1/4, 30 at 1/2, 14.5 normal, 7
 The port runs the original battle at 2, 3 or 4 times the pace; nothing in the battle itself is changed, so the same buttons give
 the same fight. Only a round is fast (`$0F00` = 6 while `$0C80` = 8). Choosing commands and the results are not, and neither is a
 round while the action's name is up (`$0EC0`) or a message is (`$1C80`, and half a second after it). The music plays on at its
-own pace. A screen recording or a network game is never sped up. Off with a translation that brings its own code.
+own pace. A screen recording or a network game is never sped up. It works in every supported translation.
 `tools/route/check_battlespeed.py` plays the same battle at 1x and 4x and compares them.
 
 ## Experience and zenny (`bof2_rewards.c`)

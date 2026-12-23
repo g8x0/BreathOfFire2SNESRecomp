@@ -10,7 +10,7 @@ first start: launcher, page Display; Esc menu, GAME, PICTURE. `config.ini`: `[Ga
 - Works with widescreen, running, doors, scrolling text, battles and fades. A door, a menu opening or a battle
   starting is a cut: nothing slides across it.
 - Fighters in battle mostly hop in place, 8 pixels at once, so battles gain less than walking does.
-- Translations with their own program code: off, not tested there.
+- Works in every supported translation.
 
 ## How it works (`src/bof2_motion.c`)
 

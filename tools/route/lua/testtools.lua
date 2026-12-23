@@ -91,9 +91,22 @@ local ROSTER, LIVE = 0x51E0, 0x1040                    -- the first four records
 local function copy(from, to, n)                       -- works on copies of them at $1040, $A0 apart
   for i = 0, n - 1 do w8(to + i, rd8(from + i)) end
 end
-local function save_live() for i = 0, 3 do copy(LIVE + 0xA0 * i, ROSTER + 64 * i, 64) end end
+local save_live, load_live                             -- between the records and those copies: slot i is whoever stands i-th in the party
+local function by_slot(f)
+  for i = 0, 3 do
+    local id = rd8(0x5050 + i)
+    if id <= 8 then for k = 0, 8 do local r = ROSTER + 64 * k if rd8(r + 6) == id and rd8(r + 7) > 0 then f(LIVE + 0xA0 * i, r) break end end end
+  end
+end
+function save_live()
+  by_slot(function(l, r) if rd8(l + 6) == rd8(r + 6) and rd8(l + 7) > 0 then local joined = rd8(r + 4) copy(l, r, 64) w8(r + 4, joined) end end)
+end
+function load_live() by_slot(function(l, r) copy(r, l, 64) end) end
 save_party = save_live
-local function load_live() for i = 0, 3 do copy(ROSTER + 64 * i, LIVE + 0xA0 * i, 64) end end
+-- The same by who it is: R and L turn the copies and the list at $5050 round, but not the records.
+local function each_live(f) for i = 0, 3 do local a = LIVE + 0xA0 * i if rd8(0x5050 + i) ~= 0xFF then f(a, record(rd8(a + 6))) end end end
+local function save_who() each_live(function(a, b) local joined = rd8(b + 4) copy(a, b, 64) w8(b + 4, joined) end) end   -- the copy of someone new still says "not joined"
+local function load_who() each_live(function(a, b) copy(b, a, 64) end) end
 function record(id)
   for i = 0, 8 do local a = 0x51E0 + 64 * i if rd8(a + 6) == id then return a end end
   fail("no record for character " .. id)
@@ -102,7 +115,7 @@ local function add16(a, d, top) mainmemory.write_u16_le(a, math.min(rd16(a) + d,
 -- Raise a character to a level with the ROM's own EXP, gain and spell tables. Levels only go up.
 function set_level(who, level)
   local id = IDS[who] or who
-  save_live()
+  save_who()
   local a = record(id)
   local from = rd8(a + 7)
   if level < from or level > 99 then fail("set_level: " .. who .. " is level " .. from) end
@@ -123,7 +136,7 @@ function set_level(who, level)
     for i = 0, 2 do w8(a + 0x2E + i, rom8(EXP + 0x126 * id + 3 * (level - 2) + i)) end
   end
   w8(a + 7, level)
-  load_live()
+  load_who()
   local o, list = SPELLS + rom16(SPELLS + 2 * id), 0x5420 + 32 * id
   while rom8(o) ~= 0 do
     if rom8(o) <= level then learn(list, rom8(o + 1)) end
@@ -138,13 +151,13 @@ function learn(list, spell)
   end
 end
 function heal()
-  save_live()
+  save_who()
   for i = 0, 8 do
     local a = 0x51E0 + 64 * i
     mainmemory.write_u16_le(a + 8, rd16(a + 0x0A)) mainmemory.write_u16_le(a + 0x0C, rd16(a + 0x0E))
     w8(a + 5, 0)
   end
-  load_live()
+  load_who()
 end
 -- party("Ryu", "Bow", ...): one to four. Everyone in the party list must be among the first four records, or the
 -- menu loops for ever ($C3:6A65), so the records are swapped into place. The map is loaded again for the walkers.

@@ -1,6 +1,7 @@
 /* Readers for the game's own data (bof2_gamedata.h). Offsets are places in the USA cartridge file; what the tables
  * mean was worked out from the code that reads them, named beside each reader. */
 #include "bof2_gamedata.h"
+#include "bof2_lang.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,11 +19,14 @@ static uint32 Rom24(uint32 a) { return GdRom16(a) | (uint32)GdRom(a + 2) << 16; 
 
 /* ================================================================================ names */
 
+/* Names are always the original game's: a translation has other text at these places (Bof2LangStockByte). */
+static int Stock16(uint32 a) { return Bof2LangStockByte(a) | Bof2LangStockByte(a + 1) << 8; }
+
 static void Name(uint32 at, int len, char *out)
 {
     int n = 0;
     for (int i = 0; i < len; i++) {
-        const uint8 c = GdRom(at + (uint32)i);
+        const uint8 c = Bof2LangStockByte(at + (uint32)i);
         if (!c) break;
         out[n++] = c == 0xFF ? ' ' : (char)c;
     }
@@ -45,17 +49,17 @@ void GdPlaceName(int map, char out[GD_NAME])
 /* The script: four banks, offsets at $E2:E000, a dictionary at $E2:DE00. A line starts with the speaker's name. */
 void GdSpeaker(int id, char out[GD_NAME])
 {
-    const uint32 bank = id < GdRom16(0x22DDF2) ? 0x290000 : id < GdRom16(0x22DDF4) ? 0x2A0000 :
-                        id < GdRom16(0x22DDF6) ? 0x2B0000 : 0x2C0000;
-    uint32 at = bank + GdRom16(0x22E000 + 2u * (uint32)id);
+    const uint32 bank = id < Stock16(0x22DDF2) ? 0x290000 : id < Stock16(0x22DDF4) ? 0x2A0000 :
+                        id < Stock16(0x22DDF6) ? 0x2B0000 : 0x2C0000;
+    uint32 at = bank + Stock16(0x22E000 + 2u * (uint32)id);
     int n = 0;
     for (int guard = 0; guard < 40 && n < GD_NAME - 1; guard++) {
-        const uint8 c = GdRom(at++);
+        const uint8 c = Bof2LangStockByte(at++);
         if (c >= 0x20) { out[n++] = c == 0xFF ? ' ' : (char)c; continue; }
         if (c == 3) {
-            const uint32 word = 0x22D000 + GdRom16(0x22DE00 + 2u * GdRom(at++));
-            for (int i = 0; i < GdRom(word) && n < GD_NAME - 1; i++) {
-                const uint8 g = GdRom(word + 1 + (uint32)i);
+            const uint32 word = 0x22D000 + Stock16(0x22DE00 + 2u * Bof2LangStockByte(at++));
+            for (int i = 0; i < Bof2LangStockByte(word) && n < GD_NAME - 1; i++) {
+                const uint8 g = Bof2LangStockByte(word + 1 + (uint32)i);
                 out[n++] = g == 0xFF ? ' ' : (char)g;
             }
             continue;
@@ -613,8 +617,8 @@ void GdText(GdCanvas *c, int x, int y, const char *text, uint32 colour, int scal
             uint8 a, b = 0;
             if (own) a = own[v];
             else {
-                const uint32 tile = 0x176100 + (GdRom16(0x185A1 + 4u * g + (v >= 8 ? 2 : 0)) & 0x3FFu) * 16 + (v & 7u) * 2;
-                a = GdRom(tile); b = GdRom(tile + 1);
+                const uint32 tile = 0x176100 + (Stock16(0x185A1 + 4u * g + (v >= 8 ? 2 : 0)) & 0x3FFu) * 16 + (v & 7u) * 2;
+                a = Bof2LangStockByte(tile); b = Bof2LangStockByte(tile + 1);   /* a translation's font has other signs */
             }
             for (int u = 0; u < 8; u++) {
                 const int k = (a >> (7 - u) & 1) | (b >> (7 - u) & 1) << 1;

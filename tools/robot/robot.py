@@ -18,7 +18,7 @@ DE = "DeEnemies DeItems DeSpells DeLearn DeStart DeLevels DeDrops DeShops DeWisd
 QOL = ("TextSpeed=2,Run=2,BattleSpeed=2,ReduceFlashing=1,WaveEffects=0,SmoothBattles=1,FixCrashes=1,FixAgilityUp=1,FixShamanLuck=1,"
        "FixKuwadora=1,FixBabaruku=1,FixEnemyMagic=1,Stats=1,Timer=2,Mouse=1,SmoothMotion=1,EnemyHp=2,ShopCompare=1,ShopOwned=1,"
        "ClearNotes=1,SortBag=1,FieldGuide=1,MissableNotices=1,GuideWindow=1")
-OWN = "TextSpeed=2,ReduceFlashing=1,WaveEffects=0,SmoothBattles=1,FixCrashes=1,FixKuwadora=1,FixBabaruku=1,FixEnemyMagic=1"
+OWN = "BattleSpeed=2,Stats=1,Timer=2,SmoothMotion=1,EnemyHp=2,SortBag=1,FieldGuide=1,MissableNotices=1,GuideWindow=1,TextSpeed=2,ReduceFlashing=1,WaveEffects=0,SmoothBattles=1,FixCrashes=1,FixKuwadora=1,FixBabaruku=1,FixEnemyMagic=1"
 SETUPS = {   # environment of the test build
     "original": {"BOF2_OPTIONS": "TextSpeed=2", "BOF2_WS": "0"},
     "everything": {"BOF2_OPTIONS": QOL, "BOF2_WS": "32:9"},
@@ -26,6 +26,7 @@ SETUPS = {   # environment of the test build
     "rules": {"BOF2_OPTIONS": "TextSpeed=2,SharedExp=2,PartyChange=1," + ",".join(k + "=1" for k in DE), "BOF2_WS": "16:9"},
     "randomizer": {"BOF2_OPTIONS": "TextSpeed=2", "BOF2_WS": "16:9", "BOF2_RANDO": "Enabled=on,Seed=ROBOT,Shops=on,Drops=on"},
     "ryusui": {"BOF2_LANG": "en-ryusui", "BOF2_OPTIONS": OWN, "BOF2_WS": "16:9"},
+    "ryusui-plain": {"BOF2_LANG": "en-ryusui", "BOF2_OPTIONS": "", "BOF2_WS": "0"},   # the patch alone, to see whose a fault is
     "definitive": {"BOF2_LANG": "en-definitive", "BOF2_OPTIONS": OWN, "BOF2_WS": "16:9"},
     "spanish": {"BOF2_LANG": "es", "BOF2_OPTIONS": QOL, "BOF2_WS": "16:9"},
     "portuguese": {"BOF2_LANG": "pt-BR", "BOF2_OPTIONS": OWN, "BOF2_WS": "16:9"},
@@ -37,13 +38,18 @@ SHOW = re.compile(r"^(GOAL|LESSON|BUG|BOSS|STORY|STRONGER|FAIL|PASS|SAY|  (last|
 
 
 def convert(data):
-    """A battery save of the original for a translation with its own code: another signature, and the sum over each slot."""
+    """A battery save of the original for a translation with its own code: another signature, and the sum of the 16-bit words of each slot."""
     d = bytearray(data)
     for s in range(0, len(d), 0x800):
         if d[s:s + 0x800].find(b"SAN!BOF2") >= 0:
             d[s:s + 0x800] = d[s:s + 0x800].replace(b"SAN!BOF2", b"D4S!BOF2")
-            d[s:s + 2] = (sum(d[s + 2:s + 0x800]) & 0xFFFF).to_bytes(2, "little")
+            d[s:s + 2] = (sum(int.from_bytes(d[i:i + 2], "little") for i in range(s + 2, s + 0x800, 2)) & 0xFFFF).to_bytes(2, "little")
     return bytes(d)
+
+
+def slim(text):
+    """A script without comments and indents (the lines stay, for error messages): the bridge takes 64 KB at once."""
+    return "\n".join("" if s.startswith("--") else re.sub(r"\s+-- [^\"']*$", "", s) for s in (line.strip() for line in text.splitlines()))
 
 
 def lua(v):
@@ -57,6 +63,7 @@ def main():
     ap.add_argument("--patches", type=Path, help="folder with the tester's own translation patches")
     ap.add_argument("--gba", help="the tester's own GBA ROM, for the gba setup")
     ap.add_argument("--port", type=int, default=4600); ap.add_argument("--minutes", type=float, default=20)
+    ap.add_argument("--width", help="another width for this setup: 0 (as on the SNES), 16:9, 21:9, 32:9")
     ap.add_argument("--album", action="store_true"); ap.add_argument("--all", action="store_true", help="show every line")
     ap.add_argument("--survey", help="n/of: load every map and write the road atlas to WORK; run it once, in parts at the same time")
     ap.add_argument("--live", action="store_true", help="stay open and take orders"); ap.add_argument("--ask", help="give an order to the run of this name")
@@ -99,6 +106,7 @@ def main():
     roads = {}
     for f in a.work.glob("atlas-*.json"): roads.update(json.loads(f.read_text()))
     env = {k: v for k, v in os.environ.items() if not k.startswith("BOF2_")}
+    env_setup = dict(env_setup, **({"BOF2_WS": a.width} if a.width else {}))
     env.update(env_setup, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="dummy", SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x0001/0x0001",
                SNESRECOMP_LUA_PORT=str(a.port), SNESRECOMP_LUA_PAUSED="1", BOF2_TTS_LOG=str(data / "text.txt"))   # every page of dialogue, to read what happened
     env["BOF2_OPTIONS"] += ",ReadAloud=1"
@@ -106,7 +114,8 @@ def main():
     cmd = [str(Path(a.exe).resolve()), "--no-launcher", "--rom", a.rom, "--data-dir", str(data), "--unpaced"]
     if start.suffix == ".sav": cmd += ["--load-state", str(start.resolve())]
     log = open(data / "game.log", "w")
-    proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
     book = open(data / "run.txt", "w", encoding="utf-8")
     t0, ok, frame = time.monotonic(), True, 0
 
@@ -127,7 +136,7 @@ def main():
     def play(what, text, limit, soft=False):
         """Run a script to its end. soft: an error is an answer, not the end of the run."""
         nonlocal ok, frame
-        r = c.run(text)
+        r = c.run(slim(text))
         take(r.get("output") or "")
         end = time.monotonic() + limit
         while True:
@@ -200,7 +209,7 @@ def main():
     try:
         with connect(a.port, proc) as c:
             for lib in (ROOT / "tools/route/lua/bof2.lua", ROOT / "tools/route/lua/testtools.lua", HERE / "player.lua"):
-                c.eval(lib.read_text(encoding="utf-8"))
+                c.eval(slim(lib.read_text(encoding="utf-8")))
             c.eval(f'OUT = "{(data / "found").as_posix()}/" ALBUM = {str(a.album).lower()} FAST = {str(a.fast).lower()} SETUP = "{a.setup}" '
                    + (f'OWN_CODE = "{code}" ' if code in OWN_CODE else "") + f'GBA = {lua(a.gba) if a.gba else "nil"}')
             items = list(memory.items())
@@ -235,7 +244,10 @@ def main():
     now.update(learned)
     memory_file.write_text(json.dumps(now, indent=0, sort_keys=True))
     text = (data / "game.log").read_text(errors="replace")
-    centre = re.findall(r"\[ws_center\] frame \d+: (\w+)", text)
+    centre = [m[0] for m in re.findall(r"\[ws_center\] frame \d+: (\w+) differs on \d+ lines \([\d-]+\), x (\d+)-(\d+)", text)
+              if int(m[1]) < 250 and int(m[2]) > 5           # a battle view that slides shows its new edge one frame early
+              # At 32:9 someone past the far left edge has the sprite number of someone on the right; only the check mixes them up.
+              and not (m[0] == "OBJ" and env_setup["BOF2_WS"] == "32:9")]
     if centre: print(f"BUG centre: the middle of the wide picture differs on {len(centre)} frames: {sorted(set(centre))}")
     for line in sorted(set(re.findall(r".*(?:refus|mismatch|assert|unhandled|corrupt|FATAL|Error).*", text)))[:8]: print("LOG " + line[:300])
     print(f"{'DONE' if ok else 'NOT DONE'} {name}: {frame} frames, {frame / 3600:.0f} game minutes in {time.monotonic() - t0:.0f} s; {data.name}")

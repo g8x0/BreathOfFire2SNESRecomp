@@ -43,6 +43,6 @@ void Bof2BagAfterFrame(void)
 {
     const int mode = g_ram[MODE], shop = (g_ram[SCREEN] | g_ram[SCREEN + 1] << 8) == SHOP;
     const int now = mode == BATTLE ? 3 : shop ? 2 : mode == MENU ? 1 : 0;
-    if (now && s_was == 0 && g_bof2_opt[OPT_BAG] && Bof2StockCode()) Sort();
+    if (now && s_was == 0 && g_bof2_opt[OPT_BAG]) Sort();   /* the bag and the items' table are the same in every translation */
     s_was = now;
 }

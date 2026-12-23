@@ -244,9 +244,9 @@ void Bof2RandoOnMachineReady(void)
     memcpy(s_run, s_set, sizeof s_run);
     if (!s_set[ENABLED]) return;
     if (Bof2ApOn()) { fprintf(stderr, "[rando] off: Archipelago places the items\n"); return; }
-    if (!Bof2StockCode()) {
-        fprintf(stderr, "[rando] off: this translation has program parts of its own\n");
-        snes_osd_push("Randomizer is off: this translation changes the game's program. Play in English to use it", 8000);
+    if (Bof2LangDefinitive()) {   /* the translations keep the places, shops and drops where the original has them */
+        fprintf(stderr, "[rando] off: the Definitive Edition has shops and treasure of its own\n");
+        snes_osd_push("Randomizer is off: the Definitive Edition has its own shops and treasure", 8000);
         return;
     }
     const uint8 *rom = g_snes->cart->rom;
@@ -288,7 +288,7 @@ static int Zero(void *ud) { (void)ud; return 0; }
 /* Why the whole page rests: the language, or Archipelago, which places the items itself. launcher/Conflicts.cs says the same. */
 static const char *Resting(void)
 {
-    if (!Bof2StockCode()) return "Off in this language. The randomizer works in the original English and Spanish.";
+    if (Bof2LangDefinitive()) return "Off in the Definitive Edition, which has its own shops and treasure.";
     return Bof2ApOn() ? "Off while Archipelago is on: its room places the items." : NULL;
 }
 static int Dimmed(void *ud) { const int i = (int)(intptr_t)ud; return Resting() || (i && !s_set[ENABLED]) || ((i == HIDDEN || i == FISHING) && s_set[PRESET] != 3); }
