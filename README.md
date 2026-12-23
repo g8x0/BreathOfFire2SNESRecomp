@@ -6,10 +6,15 @@ Guide, a randomizer, Archipelago, music packs, translations and more than a hund
 
 **It plays exactly as the original until you turn something on.** You never edit a file.
 
-[**Download**](https://github.com/rages4calm/BreathOfFire2SNESRecomp/releases/latest) · [Quick start](#quick-start) · [Esc menu](#the-in-game-menu-press-esc) ·
+[**Download**](https://github.com/rages4calm/BreathOfFire2SNESRecomp/releases/latest) · [**Trailer**](https://www.youtube.com/watch?v=BSvCgMME4ac) · [Quick start](#quick-start) · [Esc menu](#the-in-game-menu-press-esc) ·
 [Features](#features) · [Cheats](#cheats) · [Controls](#controls) · [Launcher](#the-companion-launcher) · [FAQ](#faq) · [Every setting](docs/SETTINGS.md)
 
 **Discord:** `chrono.trigger` (project author) · [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP)
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=BSvCgMME4ac"><img src="docs/images/trailer.jpg" alt="Watch the trailer on YouTube" width="80%"></a><br>
+  <a href="https://www.youtube.com/watch?v=BSvCgMME4ac"><b>▶ Watch the trailer</b></a> (3:47)
+</p>
 
 <p align="center">
   <img src="docs/images/ultrawide-world.png" alt="The world map in 32:9 ultrawide" width="98%">
