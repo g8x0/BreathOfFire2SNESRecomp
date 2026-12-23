@@ -6,7 +6,7 @@ usage: robot.py --exe build-lua/BreathOfFire2SNESRecomp.exe --rom ROM --work DIR
 
 WORK holds the player's own data and stays outside the repo. Setups are below; tools/robot/README.md has the rest.
 """
-import argparse, json, os, re, shutil, subprocess, sys, time
+import argparse, glob, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -80,6 +80,7 @@ def main():
             if time.monotonic() > end: sys.exit("no answer")
             time.sleep(0.05)
         time.sleep(0.05); print((d / "answer.txt").read_text(encoding="utf-8"), end=""); return
+    a.story = [f for s in a.story for f in (sorted(glob.glob(s)) or [s])]           # PowerShell leaves *.lua as it is
     env_setup = SETUPS[a.setup]
     code = env_setup.get("BOF2_LANG", "")
     start = Path(a.start)

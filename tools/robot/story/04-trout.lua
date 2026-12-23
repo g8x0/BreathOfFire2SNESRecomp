@@ -1,5 +1,6 @@
 -- Chapter 4, from HomeTown with the thief girl in tow: Bow is cleared, Kilgore's second job, Trout, the errand to Gate, and the
--- whale: Jean the frog goes down the river to W-Cape, Katt breaks what is in the way in there.
+-- whale: Jean the frog goes down the river to W-Cape, Katt breaks what is in the way in there. With the whale to Tunlan's circus,
+-- where Spar is let go for an Uparupa (a cave on the sea, west of Coursair), and with Spar to the Wise Tree.
 -- An honest run: Bow has been away since chapter 1 and is about ten levels behind; the others carry him here.
 local function scene(done, cap)                        -- a long scene with pauses in which he seems to be free
   local f0 = emu.framecount()
@@ -7,6 +8,48 @@ local function scene(done, cap)                        -- a long scene with paus
   return done()
 end
 local STATUE = { 59, 51 }                              -- the Dragon God in HomeTown
+local TUNLAN = { 50, 61 }                              -- and in Tunlan
+local function tent()                                  -- to the chief of the circus: outside Tunlan, by day; 100 coins each time
+  if map() == 0x10D then return end
+  goto_by_day(0x14)
+  goto_map(0)
+  walk(function(a, b) return a == 104 and b == 118 end, "the tent")
+  scene(function() return map() ~= 0 and free() end, 900)
+  if map() ~= 0x10E then fail("not in the tent") end
+  talk_near(19, 20, 2)
+  take(links(0x10E)[1])
+  take({ x = 23, y = 19, to = 0x12C })
+  take({ x = 23, y = 17, to = 0x10D })
+end
+local function talk_to_all() for i = #people(), 1, -1 do if in_battle() then return end try_talk(people()[i]) end end
+-- The Uparupa of the hole at x, y: the fruit goes before it, and he keeps six tiles away. The hole's object ($1700, 48 bytes each;
+-- +2: 2 waits, 3 looks out, 4 eats, 5 has swallowed and can be caught, 1 is gone) says when to run. A player who is too late starts
+-- his save again; so does this.
+local function catch(x, y)
+  local o
+  for a = 0x1700, 0x19D0, 0x30 do if rd8(a + 1) == 0x16 and rd16(a + 6) // 16 == x and rd16(a + 9) // 16 == y - 1 then o = a end end
+  if not o then return false end
+  for try = 1, 8 do
+    savestate.save(OUT .. "fruit.sav") frames(2)
+    walk(function(a, b) return a == x and b == y end, "the hole")
+    face(1)
+    say(1) press("A", 3, 40) talk_out(3000, 20)
+    walk(function(a, b) return math.max(math.abs(a - x), math.abs(b - y)) >= 6 end, "away from the hole")
+    for _ = 1, 400 do if rd8(o + 2) == 3 then break end emu.frameadvance() end
+    for _ = 1, 10 do
+      if rd8(o + 2) < 3 then break end
+      walk(function(a, b) return a == x and (b == y or b == y + 1) end, "the Uparupa")
+      while rd8(o + 2) == 4 do emu.frameadvance() end
+      face(1)
+      say(2)                                           -- not free it: the chief wants it
+      press("A", 2, 6)
+      if not free() then scene(function() return has_key(0x10) end, 3000) break end
+    end
+    if has_key(0x10) then return true end
+    savestate.load(OUT .. "fruit.sav") frames(30 + 7 * try)
+  end
+  return false
+end
 local function past(flag) return S(flag) or S(0x69) end
 goals{
   { "hand the thief over at Trout's", function() return S(0x60) or S(0x62) end, function()
@@ -91,5 +134,38 @@ goals{
     goto_map(0x111)
     talk_near(22, 21, 3)
     scene(function() return has_key(0x0C) end, 4000)
+  end },
+  { "Tunlan's circus: what the chief wants", function() return S(0x6D) or S(0x6B) end, function()
+    tent()
+    say(2, 1)
+    talk_to_all()
+    scene(function() return S(0x6D) end, 1500)
+  end },
+  { "a fruit for the Uparupa", function() return N(0x17) or S(0x6B) end, function()
+    goto_place(0x2D, 70, 34)
+    if map() ~= 0x2D then goto_map(0x2D) goto_place(0x2D, 70, 34) end
+    talk_near(72, 27, 4)                               -- 200 coins for how it is done
+    talk_near(74, 23, 4)                               -- 1000 for the fruit
+    talk_near(72, 19, 4)
+  end },
+  { "catch the Uparupa", function() return has_key(0x10) or S(0x6B) end, function()
+    goto_map(0x188)
+    heal_up(0.7)
+    catch(34, 24)                                      -- the right one of the eight holes
+  end },
+  { "beat the chief: Spar is free", function() return joined(7) end, function()
+    heal_up(0.8)
+    tent()
+    say(2)                                             -- the money, the Uparupa, not yet
+    talk_to_all()
+    scene(function() return joined(7) end, 40000)
+  end },
+  { "Spar leads to the Wise Tree", function() return chapter() >= 5 end, function()
+    goto_map(0x14)
+    change_party(TUNLAN[1], TUNLAN[2], { "Ryu", "Sten", "Nina", "Spar" })
+    lead("Spar")                                       -- the thick wood lets nobody else through
+    goto_map(0x180)
+    talk_near(39, 28, 3)
+    scene(function() return chapter() >= 5 end, 6000)
   end },
 }

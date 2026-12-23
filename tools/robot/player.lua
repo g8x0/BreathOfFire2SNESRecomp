@@ -128,7 +128,7 @@ local function at_foe(n)                               -- names stand three to a
     if not b then break end
     local col, row = b.x >= 21 and 2 or b.x >= 12 and 1 or 0, b.y >= 24 and 1 or 0
     if col + 3 * row == n then break end
-    press(row < n // 3 and "Down" or row > n // 3 and "Up" or col < n % 3 and "Right" or "Left", 2, 6)
+    press(col + 3 * row < n and "Right" or "Left", 2, 6)  -- to the next one who stands, also in the row below; Down can end at the party
   end
 end
 local function attack(n) if not to_command(0) then return false end press("A", 2, 10) at_foe(n) press("A", 2, 10) return true end
@@ -212,7 +212,7 @@ local function decide(m, party, foe, boss)
   end end end
   -- 3. the enemy to go for: the one nearest its end
   local n, target = 0, 0
-  for i, f in ipairs(foe) do if not n or i == 1 or f.hp < foe[n].hp then n, target = i, i - 1 end end
+  for i, f in ipairs(foe) do if not n or i == 1 or f.hp < foe[n].hp then n, target = i, f.i end end      -- a fallen one leaves its place in the list empty
   -- 4. dragons and attack spells: in a boss battle always, in others while there is plenty of AP
   if boss and m.id == 0 and m.ap >= 0.8 * m.apmax and most > 150 then
     for k = #spells, 1, -1 do local s = spells[k] if s.id >= 0x30 and s.id <= 0x37 and cast(m, s, target) then return "dragon" end end
@@ -426,7 +426,7 @@ function flood(want, taken, bad, sx, sy)               -- shortest way: list of 
     local k = q[h] h = h + 1
     local x, y = k % 256, k // 256
     local on = ground(x, y)                            -- 1 and 2 are the two sides of a ledge: no step from one to the other ($C3:2C1F)
-    n = n + 0.16
+    n = n + 0.25
     if n >= 40 then n = 0 THINKING = emu.framecount() emu.frameadvance() end
     for i = 1, 4 do
       local nx, ny = x + DIRS[i][2], y + DIRS[i][3]
@@ -556,7 +556,7 @@ end
 function talk_out(cap, hold)
   local quiet, f0, presses, asked = 0, emu.framecount(), 0, {}
   while emu.framecount() - f0 < (cap or 20000) do
-    if in_battle() then fight() quiet = 0
+    if in_battle() then local s = emu.framecount() fight() quiet, f0 = 0, f0 + emu.framecount() - s   -- a long battle is no endless text
     elseif mode() == 0x0C and rd8(A_SUB) == 2 then leave_hunt() quiet = 0
     elseif free() then
       quiet = quiet + 1
@@ -740,7 +740,7 @@ local function arrived(target) return map() == target or (target == TOWNSHIP and
 -- The 14 beaches where the whale comes (key item 0C, A on the sand); it swims from one to the other.
 BEACHES = {}
 local SANDY, S_WOOD                                    -- the world map's doors that can be reached from a beach
-function swim(x, y)                                    -- to the beach at x, y
+function swim(x, y, door)                              -- to the beach at x, y, or through a door (a link) on the water
   if #BEACHES == 0 then for i = 0, 13 do BEACHES[i + 1] = { rom8(0x19C85 + 2 * i), rom8(0x19C86 + 2 * i) } end end
   if not at_sea() then
     if not SANDY or S_WOOD ~= (rd8(0x100D) == 7) then
@@ -763,7 +763,7 @@ function swim(x, y)                                    -- to the beach at x, y
     end
     if r ~= "there" then return false end
     local a, b = pos()
-    if a == x and b == y then return true end
+    if a == x and b == y and not door then return true end
     for _ = 1, 6 do
       if at_sea() then break end
       if not occupied()[key(a, b + 1)] then press("A", 3, 200) end
@@ -772,11 +772,15 @@ function swim(x, y)                                    -- to the beach at x, y
     if not at_sea() then return false end
   end
   forget_ground()
+  if door then return take(door) end
   local r = walk(function(a, b) return a == x and b == y + 1 end, "the sea before " .. x .. "," .. y)
   if r ~= "there" then return false end
   for _ = 1, 6 do if not at_sea() then break end press("Up", 6, 30) press("A", 6, 200) end
   forget_ground()
   return not at_sea()
+end
+local function sea_door(target)                        -- a cave that opens on the sea
+  for _, l in ipairs(has_key(0x0C) and links(0) or {}) do if l.to == target and l.x and terrain(l.x, l.y + 1) == 8 then return l end end
 end
 -- The beach from which a map can be reached on foot, the nearest to its door; nil without the whale.
 function beach_for(target)
@@ -797,14 +801,18 @@ end
 -- The Great Bird (Y with Nina in front, from when S C8 is set): over everything, and down on open ground (terrain 0) only.
 function flying() return map() == 0 and rd8(0x100D) == 4 and rd8(0x12C1) ~= 2 and rd8(0x12C1) ~= 0x1C end
 local function has_bird()
-  for i = 0, 3 do if rd8(0x5050 + i) == 4 then return rd8(0x55D9) & 1 == 1 end end
+  for i = 0, 3 do if rd8(0x5050 + i) == 4 then return rd8(0x55D9) & 1 == 1 and rd8(0x55DE) & 1 == 0 end end   -- gone from S F0 on
   return false
 end
 function take_off()
   if flying() then return true end
   if map() ~= 0 or not lead("Nina") then return false end
-  for _ = 1, 6 do
+  for i = 1, 6 do
     settle()
+    if i % 2 == 0 then                                   -- some places will not do: a few steps away
+      local a, b = pos()
+      walk(function(p, q, t) return t == 0 and math.abs(p - a) + math.abs(q - b) == 2 + i end, "room to take off")
+    end
     press("Y", 6, 30)
     for _ = 1, 40 do
       if not flying() then break end
@@ -859,7 +867,7 @@ function field_for(target)
 end
 -- Jean as a giant frog (Y with him in front, world map only; $C3:1C70): hops two tiles, over a gap too, and swims in rivers and
 -- lakes (terrain 9), not in the sea. Sten reaches from pole to pole (terrain A) there.
-local function in_party(id) for i = 0, 3 do if rd8(0x5050 + i) == id then return true end end return false end
+function in_party(id) for i = 0, 3 do if rd8(0x5050 + i) == id then return true end end return false end
 function is_frog() return rd8(0x12C1) == 0x1A end
 local function frog(on)
   for _ = 1, 6 do
@@ -907,7 +915,7 @@ function frog_way(target)
         else
           local t2, r2 = ground(x + 2 * dx, y + 2 * dy)
           if r2 then n = n + 1 end
-          if can(t1) then add(k1, i) end
+          if can(t1) and on + t1 ~= 3 then add(k1, i) end  -- 1 and 2: a ledge, as in flood
           if not lands(on) then                          -- he cannot change on a tile that is only half ground
           elseif lands(t2) then add(k2, "hop") elseif t1 == 9 then add(k1, "hop") end
         end
@@ -979,7 +987,7 @@ function across(target)
   return false
 end
 function goto_map(target, tries)
-  local searched, flown, went_out = 0, false, false
+  local searched, flown, went_out = 0, false, {}
   for _ = 1, tries or 60 do
     if not free() then talk_out() end
     settle()
@@ -990,8 +998,23 @@ function goto_map(target, tries)
     local l = first and here == 0 and links(0)[first]
     local bird = has_bird() and (not first and (here == 0 or target ~= 0) or l and not flown and (not leads(0, l, target) or math.abs(l.x - x) + math.abs(l.y - y) > 40))
     local field = bird and here == 0 and field_for(target)
-    local sand = not first and not bird and not flying() and has_key(0x0C) and (here ~= 0 and { 0 } or beach_for(target))
-    if bird and here ~= 0 and route(0) then
+    local sand = not first and not at_sea() and not bird and not flying() and has_key(0x0C) and (here ~= 0 and { 0 } or beach_for(target))
+    local cave = not first and not flying() and sea_door(target)
+    if here == 0 and at_sea() then                       -- out of a cave on the water: ashore first
+      if cave then swim(nil, nil, cave)
+      else
+        local bx, by, far
+        for i = 0, 13 do
+          local p, q = rom8(0x19C85 + 2 * i), rom8(0x19C86 + 2 * i)
+          local d = math.abs(p - x) + math.abs(q - y)
+          if not far or d < far then bx, by, far = p, q, d end
+        end
+        swim(bx, by)
+      end
+    elseif cave and (here == 0 or route(0)) then
+      if here ~= 0 then goto_map(0) end
+      swim(nil, nil, cave)
+    elseif bird and here ~= 0 and route(0) then
       goto_map(0)
     elseif field then
       note(string.format("flies to %d,%d for %X", field[1], field[2], target))
@@ -1002,8 +1025,8 @@ function goto_map(target, tries)
     elseif sand and here == 0 then
       note(string.format("swims to %d,%d for %X", sand[1], sand[2], target))
       swim(sand[1], sand[2])
-    elseif not first and here ~= 0 and target ~= 0 and not went_out and (in_party(5) or in_party(6)) and place(here) ~= place(target) and route(0) then
-      went_out = true                                    -- there Jean or Sten may know a way
+    elseif not first and here ~= 0 and target ~= 0 and not went_out[here] and (in_party(5) or in_party(6)) and place(here) ~= place(target) and route(0) then
+      went_out[here] = true                              -- there Jean or Sten may know a way
       goto_map(0)
     elseif here == 0 and (not first or links(0)[first].to == 0x36 and target ~= 0x36) and across(target) then   -- 36: the maze, whose gate is shut later on
       settle()
@@ -1063,6 +1086,39 @@ function pole(x, y, d)
     face(d) press("Y", 4, 200) settle()                    -- Y: the leader's own ability
     local a, b = pos()
     if map() ~= m or math.abs(a - x) + math.abs(b - y) > 1 then return true end
+  end
+  return false
+end
+-- Over as many gaps of this map as it takes, until x, y (or a door there) can be walked to. True also when no gap is in the way.
+function swing_to(x, y)
+  local a, b = pos()
+  local todo, seen = { { a, b, {} } }, {}
+  while todo[1] do
+    local at = table.remove(todo, 1)
+    local _, from = reachable(at[1], at[2])
+    for d = 0, 4 do
+      if from[key(x + (d > 0 and DIRS[d][2] or 0), y + (d > 0 and DIRS[d][3] or 0))] then
+        for _, p in ipairs(at[3]) do if not pole(p[1], p[2], p[3]) then return false end end
+        return true
+      end
+    end
+    local found, n = {}, 0
+    for k in pairs(from) do
+      seen[k] = true
+      if terrain(k % 256, k // 256) == 10 then found[#found + 1] = k end
+    end
+    emu.frameadvance()
+    table.sort(found)
+    for _, k in ipairs(found) do
+      for d = 1, 4 do
+        local p, q = k % 256 + 2 * DIRS[d][2], k // 256 + 2 * DIRS[d][3]
+        if not seen[key(p, q)] and terrain(p, q) == 10 then
+          local way = { table.unpack(at[3]) }
+          way[#way + 1] = { k % 256, k // 256, d }
+          todo[#todo + 1] = { p, q, way }
+        end
+      end
+    end
   end
   return false
 end

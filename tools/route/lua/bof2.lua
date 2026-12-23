@@ -117,7 +117,9 @@ end
 function step(d)
   local x, y, m = rd8(A_X), rd8(A_Y), map()
   if no_encounters then mainmemory.write_u8(A_STEPS, 0) end   -- testtools.lua, encounters(false)
-  for _ = 1, 24 do
+  local at
+  for i = 1, 96 do                                      -- under water a step is slow: while he moves, wait
+    if i % 24 == 1 then local now = rd16(0x1006) * 65536 + rd16(0x1009) if i > 1 and now == at then return false end at = now end
     joypad.set(btn(d), 1) emu.frameadvance()
     if rd8(A_X) ~= x or rd8(A_Y) ~= y or map() ~= m or not free() then
       for _ = 1, 3 do if not free() then break end emu.frameadvance() end
