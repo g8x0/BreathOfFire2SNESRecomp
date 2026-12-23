@@ -21,7 +21,7 @@
 extern Ppu *g_ppu;
 
 enum { MODE = 0x0C80, BATTLE = 8, ENEMY = 0x1400, SIZE = 0x80, X = 6, Y = 9, HP = 0x48, MOST = 0x4A };
-enum { LONG = 26, NEVER = 0xFFFF, BOX = 151 };   /* inside of the gauge, pixels; top of the battle's box */
+enum { INSIDE = 26, NEVER = 0xFFFF, BOX = 151 };   /* inside of the gauge, pixels; top of the battle's box */
 enum { INK = 0x0000, RIM = 0x5294, EMPTY = 0x1084 };
 
 static uint16 W(uint32 a) { return (uint16)(g_ram[a] | g_ram[a + 1] << 8); }
@@ -75,8 +75,8 @@ static void Dot(int x, int y, unsigned colour)
 static void Gauge(int x, int y, int lit)
 {
     static const uint16 kBar[3][3] = { { 0x2BE7, 0x0340, 0x0200 }, { 0x3FFF, 0x033F, 0x01D7 }, { 0x3DFF, 0x001F, 0x0012 } };
-    const uint16 *c = kBar[lit * 2 > LONG ? 0 : lit * 4 > LONG ? 1 : 2];
-    const int w = LONG + 4;
+    const uint16 *c = kBar[lit * 2 > INSIDE ? 0 : lit * 4 > INSIDE ? 1 : 2];
+    const int w = INSIDE + 4;
     for (int j = 0; j < 7; j++) for (int i = 0; i < w; i++) {
         const int corner = (i == 0 || i == w - 1) && (j == 0 || j == 6);
         if (corner) continue;
@@ -118,12 +118,12 @@ void Bof2EnemyHpDraw(void)
         if (!ready++) Sprites();
         if (!Standing(x, y)) continue;
         s_drawn |= 1 << i;
-        const int never = most == NEVER, w = LONG + 4;
+        const int never = most == NEVER, w = INSIDE + 4;
         const int numbers = g_bof2_opt[OPT_ENEMY_HP] == 2, low = BOX - (numbers ? 16 : 8);
         int bx = x - w / 2, by = y + 4 < low ? y + 4 : low;
         if (bx < 1) bx = 1;
         if (bx > 255 - w) bx = 255 - w;
-        Gauge(bx, by, never ? 0 : (s_shown[i] * LONG + most - 1) / most);
+        Gauge(bx, by, never ? 0 : (s_shown[i] * INSIDE + most - 1) / most);
         if (numbers) {
             char text[8];
             snprintf(text, sizeof text, never ? "???" : "%d", s_shown[i]);

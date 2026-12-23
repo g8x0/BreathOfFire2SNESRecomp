@@ -58,6 +58,7 @@
 #include "bof2_palette.h"
 #include "bof2_stats.h"
 #include "bof2_timer.h"
+#include "bof2_touch.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -98,6 +99,7 @@ static void Bof2OnMachineReady(void)
     Bof2TestToolsOnMachineReady();
     Bof2SoundOnMachineReady();
     Bof2PlaytestStart();
+    Bof2TouchOnMachineReady();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
 }
 
@@ -113,6 +115,7 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
     Bof2MusicAfterFrame();
     Bof2FfAudioAfterFrame();
     Bof2TtsAfterFrame();
+    Bof2TouchAfterFrame();
 }
 
 /* Always "no picture of my own". Its being here is what counts: the host then leaves the half-pixel (pseudo hi-res)
@@ -143,8 +146,9 @@ static const char *const kTitleActions[] = { "Field guide", "Change party" };
 
 static uint32_t Bof2TitleInputs(uint32_t human)
 {
-    Bof2PartyInputs(human);
-    const uint32_t extra = Bof2GuideTitleInputs(human);
+    const uint32_t actions = human | Bof2TouchActions();   /* the touch panel's Field guide and Change party */
+    Bof2PartyInputs(actions);
+    const uint32_t extra = Bof2GuideTitleInputs(actions);
     return extra | Bof2MouseInputs(human);
 }
 
@@ -235,7 +239,9 @@ static const SnesDesktopHostGame kGameHost = {
     .display_aspect_supported = 1,
     .blur_borders_supported = 1,
     .smoothing_supported = 1,
+#ifndef __ANDROID__   /* the shader stage is desktop OpenGL */
     .shader_supported    = 1,
+#endif
     .color_filter_supported = 1,
     /* Widescreen (src/bof2_widescreen.c). */
     .after_config        = Bof2AfterConfig,

@@ -513,7 +513,7 @@ public static partial class NativeConfig
         var (document, configRevision) = new NativeFileStore(Path.Combine(gameFolder, ConfigFile)).ReadIni();
         foreach (var field in Fields)
         {
-            var option = options.First(o => o.Id == field.Option.Id);
+            var option = options.FirstOrDefault(o => o.Id == field.Option.Id) ?? field.Option;   // a row this system does not show
             var text = document?.Get(field.Section, field.Key);
             // The renderer has an older key, OutputMethod, that decides while Renderer is missing or empty.
             if (field.Key == "Renderer" && string.IsNullOrWhiteSpace(text is null ? null : StripComment(text)))
@@ -526,7 +526,7 @@ public static partial class NativeConfig
         if (document is not null && KeysAreOld(document))
             foreach (var (id, old) in OldStateKeys)
             {
-                var now = options.First(o => o.Id == id).DefaultValue;
+                var now = Fields.First(field => field.Option.Id == id).Option.DefaultValue;
                 if (old.Contains(values[id].GetString(), StringComparer.OrdinalIgnoreCase)
                     && !Fields.Any(field => field.Section == "KeyMap" && field.Option.Id != id && values[field.Option.Id].GetString() == now.GetString())
                     && !LoadSlots.Concat(SaveSlots).Any(slot => values[slot.Id].GetString() == now.GetString()))

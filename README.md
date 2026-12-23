@@ -1,6 +1,6 @@
 <h1 align="center"><img src="docs/images/logo.png" alt="Breath of Fire II Recomp" width="720"></h1>
 
-**Breath of Fire II** (SNES, USA) as a native Windows game: widescreen up to 32:9, smooth motion, save anywhere, a Field
+**Breath of Fire II** (SNES, USA) as a native game for Windows and Android: widescreen up to 32:9, smooth motion, save anywhere, a Field
 Guide, a randomizer, Archipelago, music packs, translations and more than a hundred settings, all changed in the launcher or
 **while you play with Esc**. It is built on [snesrecomp](https://github.com/rages4calm/snesrecomp) from your own ROM.
 
@@ -35,6 +35,11 @@ You need Windows 10 or 11, 64-bit. The Companion also needs Microsoft's free
 missing. The game itself does not need it: `BreathOfFire2SNESRecomp.exe` asks for the ROM when you start it alone.
 
 Updates come from the Companion's **Updates** page and keep your saves and settings.
+
+**Android:** install `breathoffire2-x.y.z-android-arm64.apk` from the same page (64-bit ARM, Android 8 or newer). It has
+touch controls that change with what you are doing, and nearly every feature of the Windows version. It is new and has not
+been run on a real phone or tablet yet, so please [say what you find](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issues).
+More in [docs/ANDROID.md](docs/ANDROID.md).
 
 ## The in-game menu: press Esc
 
@@ -382,7 +387,7 @@ palette packs, plays the jukebox, backs up saves and updates the game.
 **Which ROM works?** Only the unpatched USA version [below](#rom-identity), with or without a 512-byte copier header. The game and the
 Companion check it and refuse any other file. Please don't ask where to find one.
 
-**Is this an emulator?** Not in the usual sense. The game's code was translated to C and compiled into a Windows program.
+**Is this an emulator?** Not in the usual sense. The game's code was translated to C and compiled into a normal program.
 Parts that could not be translated safely still run in a built-in interpreter, and the console's picture and sound chips
 are recreated in software. How much is native: [docs/NATIVE_CODE.md](docs/NATIVE_CODE.md).
 
@@ -391,7 +396,7 @@ are recreated in software. How much is native: [docs/NATIVE_CODE.md](docs/NATIVE
 **Windows warns about an unknown publisher.** The programs are not signed. Compare the zip with the `.sha256` file on the
 release page.
 
-**Is there a version for Linux, Steam Deck, Android or Mac?** Not now. This is a Windows program.
+**Is there a version for Android, Linux, Steam Deck or Mac?** Android: yes, see [docs/ANDROID.md](docs/ANDROID.md). The others: not now.
 
 **How do I update?** Companion, **Updates**. Or unzip the new version over the old one. Settings and saves stay.
 
@@ -494,7 +499,7 @@ The release zip is made with `scripts/package_release.sh` and tested with `scrip
 | `recomp/` | Analysis input: `bank*.cfg`, `symbols.toml` |
 | `src/` | Host code for this game |
 | `src/gen/` | Generated C. Never committed |
-| `launcher/` | The Breath of Fire II Companion |
+| `launcher/` | The Breath of Fire II Companion; `launcher/android/` is the app with the touch controls |
 | `scripts/` | Packaging and release tests |
 | `tools/` | `regen.sh`, the headless test route, developer test tools |
 | `snesrecomp/` | Framework submodule |
@@ -503,7 +508,7 @@ The release zip is made with `scripts/package_release.sh` and tested with `scrip
 
 | For players | For the curious |
 |---|---|
-| [Every setting](docs/SETTINGS.md) · [Cheats](docs/CHEATS.md) · [Controls](docs/CONTROLS.md) · [Mouse](docs/MOUSE.md) | [How widescreen works](docs/WIDESCREEN.md) · [Smooth motion](docs/SMOOTH_MOTION.md) |
+| [Every setting](docs/SETTINGS.md) · [Cheats](docs/CHEATS.md) · [Controls](docs/CONTROLS.md) · [Mouse](docs/MOUSE.md) · [Android](docs/ANDROID.md) | [How widescreen works](docs/WIDESCREEN.md) · [Smooth motion](docs/SMOOTH_MOTION.md) |
 | [Field Guide](docs/FIELD_GUIDE.md) · [Battles and menus](docs/BATTLES_AND_MENUS.md) · [Definitive](docs/DEFINITIVE.md) · [Stats and timer](docs/STATS.md) | [Bugs of the original](docs/FIXES.md) · [Slowdown](docs/LAG.md) |
 | [Randomizer](docs/RANDOMIZER.md) · [Archipelago](docs/ARCHIPELAGO.md) · [RetroAchievements](docs/RETROACHIEVEMENTS.md) | [Native code](docs/NATIVE_CODE.md) · [How the options work](docs/OPTIONS.md) |
 | [Music packs](docs/MUSIC.md) · [Jukebox](docs/JUKEBOX.md) · [Read aloud](docs/READ_ALOUD.md) · [Languages](docs/LANGUAGES.md) · [GBA look](docs/GBA.md) · [Palette packs](docs/PALETTE_PACKS.md) | [Changes in each version](CHANGELOG.md) · [Libraries and licences](THIRD-PARTY.md) |

@@ -13,7 +13,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-SIDE, ROWS, COLS = 28, 20, 32
+SIDE, ROWS, COLS = 36, 20, 32    # 36 columns: 32:9 with square pixels shows 34, and a hit shakes the ground
+NEAR = 28                        # the columns the settings below were picked for; the others go on from them
 P = ctypes.c_void_p
 # 2C4 is one boss as large as the picture. The others are the title logo, which no battle uses.
 SKIP = {0x2C4, 0x2E3, 0x2E5, 0x2ED, 0x2EF, 0x2F1, 0x2FA, 0x2FD}
@@ -72,21 +73,32 @@ def cells(pic):
     return np.ascontiguousarray(f(lift))
 
 
-def solve(lib, pic, left, how, keep):
+def turn(side):
+    """A left side back to front, with the picture cells counted from the right."""
+    return (side // COLS * COLS + COLS - 1 - side % COLS)[:, ::-1].astype(np.int16)
+
+
+def solve(lib, pic, left, how, keep, near=None):
     ROWS = len(pic) // 8
     o, ban = SET[how], np.zeros(ROWS * COLS, np.uint8)
     for x0, x1, y0, y1 in keep:
         for r in range(y0, y1 + 1):
             for x in range(x0, x1 + 1): ban[r * COLS + (COLS - 1 - x if left else x)] = 1
-    out, seam, F = np.zeros((ROWS, SIDE), np.int16), np.zeros((ROWS, SIDE), np.float32), ctypes.c_float
+    F = ctypes.c_float
     pix = cells(pic[:, ::-1] if left else pic)
-    lib.solve(pix.ctypes.data_as(P), ban.ctypes.data_as(P), SIDE, min(o["want"], 200) if ROWS > 20 else o["want"], F(o["pw"]), F(o["edge"]), F(o["hold"]),
-              out.ctypes.data_as(P), seam.ctypes.data_as(P))
-    return (out // COLS * COLS + COLS - 1 - out % COLS)[:, ::-1] if left else out
+    def run(side, have, kept):
+        out, seam = np.zeros((ROWS, side), np.int16), np.zeros((ROWS, side), np.float32)
+        lib.solve(pix.ctypes.data_as(P), ban.ctypes.data_as(P), side, min(o["want"], 200) if ROWS > 20 else o["want"], F(o["pw"]), F(o["edge"]), F(o["hold"]),
+                  have.ctypes.data_as(P), kept, out.ctypes.data_as(P), seam.ctypes.data_as(P))
+        return out
+    have = np.zeros((ROWS, SIDE), np.int16)
+    have[:, :NEAR] = run(NEAR, have, 0) if near is None else turn(near) if left else near
+    out = run(SIDE, np.ascontiguousarray(have), NEAR)
+    return turn(out) if left else out
 
 
 def by_hand(k, left, right, done):
-    """What no setting gets right. Column 27 of the left side and column 0 of the right one touch the picture."""
+    """What no setting gets right. The last column of the left side and column 0 of the right one touch the picture."""
     at = lambda col, row: row * COLS + col
     for y in range(ROWS):
         for x in range(SIDE):
@@ -98,8 +110,11 @@ def by_hand(k, left, right, done):
             if k == 0x2C5:                              # the same place as 2C0, in the dark and with a boss in it
                 col, row = done[0x2C0][0][y, x] % COLS, done[0x2C0][0][y, x] // COLS
                 left[y, x] = at(col, row) if y > 8 and not (col in range(1, 19) and row < 15) else at(0, 0)
-            if k == 0x2C9 and 2 <= x < 10 and 1 <= y < 7: left[y, x] = left[y, x + 8]      # half a statue: floor instead
-            if k == 0x2F7 and x < 8 and y > 11: left[y, x] = left[ROWS - 3, 0]             # crumbs in the pit
+            if k in (0x2C0, 0x2D1) and x < 8:           # the far end goes on at the slope of the eight columns before it
+                left[y, x] = left[y + 2 if y + 2 < ROWS else y, x + 8]
+            if k == 0x2D3 and x >= NEAR: right[y, x] = right[max(y - 2, 0), x - 8]
+            if k == 0x2C9 and 10 <= x < 18 and 1 <= y < 7: left[y, x] = left[y, x + 8]      # half a statue: floor instead
+            if k == 0x2F7 and x < 16 and y > 11: left[y, x] = left[ROWS - 3, 0]             # crumbs in the pit
             if k == 0x2CF:                              # two walks leave to the right, nothing between them
                 n = x // 4 + 1; col = 28 + x % 4
                 right[y, x] = at(col, y + n) if y + n <= 6 else at(col, y - n) if y - n >= 7 else at(0, 0)
@@ -117,9 +132,9 @@ def toolkit(lib, ent, pic, left):
     class Ext(ctypes.Structure):
         _fields_ = [("head", ctypes.c_int * 3), ("score", ctypes.c_float * 2), ("side", ctypes.c_uint16 * 1024 * 2)]
     o, e, p = Ext(), np.ascontiguousarray(ent), np.ascontiguousarray(pic)
-    assert lib.toolkit(e.ctypes.data_as(P), p.ctypes.data_as(P), COLS, ROWS, SIDE, ctypes.byref(o))
+    assert lib.toolkit(e.ctypes.data_as(P), p.ctypes.data_as(P), COLS, ROWS, NEAR, ctypes.byref(o))
     first = {int(v): i for i, v in reversed(list(enumerate(ent.flat)))}
-    return np.array([first[v] for v in o.side[0 if left else 1][:ROWS * SIDE]]).reshape(ROWS, SIDE)
+    return np.array([first[v] for v in o.side[0 if left else 1][:ROWS * NEAR]]).reshape(ROWS, NEAR)
 
 
 def fnv(ent):
@@ -168,7 +183,7 @@ def main():
             Image.fromarray(np.concatenate([draw(pic, side[0]), pic, draw(pic, side[1])], 1)).save(work / f"tall-{k:03X}.png")
             continue
         ent, pic, first = ground(states / f"{k:03X}.sav", FRAMES.get(k, (None,))[0])
-        side = [toolkit(lib, ent, pic, not i) if how == "T" else solve(lib, pic, not i, how, KEEP.get((k, i), []))
+        side = [solve(lib, pic, not i, "A", KEEP.get((k, i), []), toolkit(lib, ent, pic, not i)) if how == "T" else solve(lib, pic, not i, how, KEEP.get((k, i), []))
                 for i, how in enumerate((LEFT[k], RIGHT[k]))]
         side = done[k] = by_hand(k, *(np.array(q) for q in side), done)
         assert max(q.max() for q in side) < ROWS * COLS
@@ -184,7 +199,7 @@ def main():
         sheet.save(work / f"sheet-{i // 16}.png")
     if a.only: return
     text = ["/* Made by tools/widescreen/make_sides.py. For each battle ground: a hash of its tilemap, the map row it starts at and, row by row, which cell",
-            " * of the picture each of the 28 cells to the left and to the right copies. Two letters a cell, 36 * a + b with",
+            " * of the picture each of the 36 cells to the left and to the right copies. Two letters a cell, 36 * a + b with",
             " * 0-9 A-Z a-z for 0 to 61: row * 32 + column. Nothing is mirrored. Positions only; nothing of the game is in here. */",
             '#include "bof2_battle_sides.h"', "", "const Bof2BattleSides kBof2BattleSides[] = {"]
     dig = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"

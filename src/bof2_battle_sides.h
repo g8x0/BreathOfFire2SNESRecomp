@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 /* How the battle grounds go on at the sides in widescreen. Made ahead of time; see tools/widescreen/make_sides.py. */
-enum { kBattleSideCols = 28, kBattleSideRows = 20, kBattleSideMaxRows = 64 };
+enum { kBattleSideCols = 36, kBattleSideRows = 20, kBattleSideMaxRows = 64 };
 typedef struct Bof2BattleSides {
     uint64_t map;                       /* FNV-1a over 640 tilemap entries, 20 rows from first */
     int first;                          /* the map row the picture starts at */

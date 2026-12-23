@@ -1,5 +1,7 @@
 using System.IO.Compression;
+#if WINDOWS
 using System.Windows.Forms;
+#endif
 using Companion.Launcher.Core;
 using Companion.Launcher.Music;
 
@@ -83,17 +85,24 @@ public static class MusicTracks
     }
 
     public static LauncherTool ByTitleTool(GameAdapter adapter) => new("music.by-title", "Music pack with song names",
-        "For a pack whose files have song names and no track numbers. Choose its ZIP, or any track in its folder. Packs with track numbers go on the Music page.",
+        "For a pack whose files have song names and no track numbers. Choose its ZIP" + (HostPlatform.Mobile ? "" : ", or any track in its folder") + ". Packs with track numbers go on the Music page.",
         async context =>
         {
-            using var dialog = new OpenFileDialog { Title = "Choose the ZIP, or any .pcm file in the pack's folder", Filter = "Music packs (*.zip;*.pcm)|*.zip;*.pcm" };
-            if (dialog.ShowDialog(context.Owner as IWin32Window) != DialogResult.OK) return LauncherToolResult.Success("Nothing was changed.");
+            string? source;
+#if WINDOWS
+            using (var dialog = new OpenFileDialog { Title = "Choose the ZIP, or any .pcm file in the pack's folder", Filter = "Music packs (*.zip;*.pcm)|*.zip;*.pcm" })
+                source = dialog.ShowDialog(context.Owner as IWin32Window) == DialogResult.OK ? dialog.FileName : null;
+#else
+            source = HostPlatform.PickZip is { } pick ? await pick(context.Owner, "Choose the music pack's ZIP file") : null;
+#endif
+            if (source is null) return LauncherToolResult.Success("Nothing was changed.");
             try
             {
-                var status = await Task.Run(() => ImportByTitleAsync(adapter, context.Profile, dialog.FileName, context.Progress, context.CancellationToken));
+                var status = await Task.Run(() => ImportByTitleAsync(adapter, context.Profile, source, context.Progress, context.CancellationToken));
                 return LauncherToolResult.Success(status.Summary(All.Count) + " The Music page lists them.");
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) { return LauncherToolResult.Failure(error.Message + " The previous music was kept."); }
+            finally { if (HostPlatform.Mobile) File.Delete(source); }   // the picker's private copy
         });
 
     /// <summary>Copies the tracks it can name into a temporary folder under their numbers and imports that.</summary>

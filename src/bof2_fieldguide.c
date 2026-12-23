@@ -68,7 +68,7 @@ static Block *Find(Record *r, int map, int at, int make)
 {
     if (map < 0 || map >= GD_MAPS) return NULL;
     for (int i = r->first[map]; i; i = r->block[i - 1].next) if (r->block[i - 1].at == at) return &r->block[i - 1];
-    if (!make) return NULL;
+    if (!make || r->blocks == 0xFFFF) return NULL;   /* the record counts them in 16 bits */
     if (r->blocks == r->room) {
         const int room = r->room ? r->room * 2 : 64;
         Block *more = (Block *)realloc(r->block, (size_t)room * sizeof(Block));

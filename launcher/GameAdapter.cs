@@ -14,13 +14,16 @@ using Companion.Launcher.Updates;
 /// keybinds.ini (NativeConfig), retroachievements.token and saves\.
 /// </summary>
 public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IUpdatableGame, IGameDiagnostics,
-    IMusicPackGame, IJukeboxGame, IGameTools, IGamePresets
+    IMusicPackGame, IJukeboxGame, IGameTools, IGamePresets, IGameVersion
 {
     public const string GameId = "breath-of-fire-2";
     public const string FolderId = "game.folder", RomId = "rom.path";
     public const string TokenFile = "retroachievements.token";
     public static readonly ProfileDescriptor Original = new("original", "USA", "original");
     private static readonly string[] LauncherKeys = { FolderId, RomId, ArchipelagoTools.KeyItemsId, ArchipelagoTools.ProgressionId };
+
+    /// <summary>The repository's VERSION, which every host project is built with.</summary>
+    public string DisplayVersion { get; } = typeof(GameAdapter).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
 
     /// <summary>The whole Definitive page in one step. Every option of that page is in both sets.</summary>
     public IReadOnlyList<OptionPreset> Presets { get; } = new[]
@@ -73,7 +76,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     // saves\ ...) are carried to the new version by the library. The release must not ship any file players change.
 
     public static bool HoldsGame(string? folder) =>
-        folder is { Length: > 0 } && Path.IsPathFullyQualified(folder) && File.Exists(Path.Combine(folder, GameProcess.ExeName));
+        folder is { Length: > 0 } && Path.IsPathFullyQualified(folder) && File.Exists(Path.Combine(folder, GameProcess.Marker));
 
     private static bool Usable(string? folder) => folder is { Length: > 0 } && Path.IsPathFullyQualified(folder) && Directory.Exists(folder);
 
@@ -89,7 +92,9 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         options.AddRange(NativeConfig.Options(folder, ConnectedControllers(folder)));
         options.Add(PatchZip);
         options.InsertRange(options.FindIndex(option => option.Id == NativeConfig.PalettePackId) + 1, PaletteSources);
-        return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options, Branding: KeyArt.Theme(root) with { Sounds = UiSoundsArt.Ensure(root, folder, DefaultRom(folder)) });
+        // The sounds are made by running the game as a program, which an Android app cannot do.
+        var sounds = HostPlatform.Mobile ? null : UiSoundsArt.Ensure(root, folder, DefaultRom(folder));
+        return new(GameId, "Breath of Fire\u00A0II", "SNES recomp port · USA", options.Where(HostPlatform.Offers).ToList(), Branding: KeyArt.Theme(root) with { Sounds = sounds });
     }
 
     /// <summary>The controllers connected now, as the game names them. Only asked when the game's own SDL3.dll is there.</summary>
@@ -115,7 +120,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) { }
         candidates.Add(Path.Combine(folder, RomCheck.FileName));
         return candidates.FirstOrDefault(path => RomCheck.Check(path).Kind == RomCheck.Kind.Usa)
-            ?? candidates.FirstOrDefault(File.Exists) ?? candidates[^1];
+            ?? candidates.FirstOrDefault(File.Exists) ?? (HostPlatform.Mobile ? "" : candidates[^1]);
     }
 
     // ---------------------------------------------------------------- settings
@@ -157,9 +162,9 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     public override IReadOnlyList<string> ValidateCustom(ProfileDescriptor profile, IReadOnlyDictionary<string, JsonElement> values)
     {
         var errors = new List<string>();
-        if (!values.TryGetValue(FolderId, out var folder) || !Path.IsPathFullyQualified(folder.GetString() ?? ""))
+        if (!HostPlatform.Mobile && (!values.TryGetValue(FolderId, out var folder) || !Path.IsPathFullyQualified(folder.GetString() ?? "")))
             errors.Add("Game folder: enter the full path of the folder holding " + GameProcess.ExeName + ".");
-        if (!values.TryGetValue(RomId, out var rom) || !Path.IsPathFullyQualified(rom.GetString() ?? ""))
+        if (!values.TryGetValue(RomId, out var rom) || !(HostPlatform.Mobile && rom.GetString() is "" or null) && !Path.IsPathFullyQualified(rom.GetString() ?? ""))
             errors.Add("Your ROM: enter the full path of your Breath of Fire II (USA) ROM.");
         errors.AddRange(NativeConfig.Problems(values));
         if (ZipProblem(values) is { } zipProblem) errors.Add(zipProblem);
@@ -175,6 +180,10 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         using var gate = new FileStream(Path.Combine(ProfileDirectory(profile), "game-files.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var current = ReadSettings(profile);
         if (current.Revision != expectedRevision) throw new SettingsConflictException();
+        // Rows this system does not show keep what the files say.
+        var all = values.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        foreach (var pair in current.Values) all.TryAdd(pair.Key, pair.Value);
+        values = all;
         if (GbaProblem(current.Values, values) is { } gba) throw new SettingsValidationException(new[] { gba });
 
         // The launcher's own file: its two keys, plus anything else a newer launcher saved there.
@@ -235,7 +244,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
 
     public override Readiness CheckReady(ProfileDescriptor profile, IReadOnlyDictionary<string, JsonElement> values)
     {
-        var folder = values.TryGetValue(FolderId, out var f) ? f.GetString() ?? "" : "";
+        var folder = FolderIn(values);
         if (!HoldsGame(folder)) return new(false, "Choose the game folder to begin.") { Choose = new[] { FolderId, RomId } };
         var rom = RomCheck.Check(values.TryGetValue(RomId, out var r) ? r.GetString() ?? "" : "");
         if (rom.Kind != RomCheck.Kind.Usa) return new(false, rom.Message) { Choose = new[] { RomId } };
@@ -250,9 +259,11 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         if (resume) throw new NotSupportedException("This game has no resume.");
         var ready = CheckReady(profile, values);
         if (!ready.Ready) throw new InvalidOperationException(ready.Summary);
-        var folder = values[FolderId].GetString()!;
-        return new(Path.Combine(folder, GameProcess.ExeName), folder, new[] { "--no-launcher", "--rom", values[RomId].GetString()! });
+        var folder = FolderIn(values);
+        return new(HostPlatform.Mobile ? HostPlatform.PackageRoute : Path.Combine(folder, GameProcess.ExeName), folder, new[] { "--no-launcher", "--rom", values[RomId].GetString()! });
     }
+
+    private string FolderIn(IReadOnlyDictionary<string, JsonElement> values) => HostPlatform.Mobile ? StartupFolder : Text(values, FolderId) ?? "";
 
     /// <summary>The game folder in the saved launcher settings (a new one is used once it is saved).</summary>
     public string CurrentFolder(ProfileDescriptor profile)
@@ -279,7 +290,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     public string MusicDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), "music");
     public string TrackFileName(int number) => $"bof2_msu-{number}.pcm";
     public IReadOnlyList<KnownMusicPack> KnownPacks => MusicTracks.Packs;
-    public IReadOnlyList<LauncherTool> Tools => ApTools.Concat(new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() }).ToArray();
+    public IReadOnlyList<LauncherTool> Tools => ApTools.Concat(new[] { MusicTracks.ByTitleTool(this), CheckGbaTool() }).Where(HostPlatform.Offers).ToArray();
 
     // ---------------------------------------------------------------- jukebox (src/bof2_jukebox.c, docs/JUKEBOX.md)
     // The game's own --jukebox stdin mode: `rate`, `play`, PCM on stdout, loop/ended JSON on stderr, exit 2 = refusal.
@@ -306,6 +317,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
 
     public string? JukeboxUnavailableReason(ProfileDescriptor profile)
     {
+        if (HostPlatform.Mobile) return "The jukebox runs in the Windows version. In the game itself, the music plays as always.";
         if (!HoldsGame(CurrentFolder(profile))) return "Choose the game folder on the Play page first.";
         var check = RomCheck.Check(CurrentRom(profile));
         return check.Kind == RomCheck.Kind.Usa ? null : check.Message;

@@ -15,6 +15,7 @@ public static class Voices
     {
         var list = new List<ChoiceItem> { new("", "Default") };
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+#if WINDOWS
         foreach (var path in Keys)
         {
             try
@@ -30,6 +31,7 @@ public static class Voices
             }
             catch (Exception) { /* no registry access: this key's voices are left out */ }
         }
+#endif
         return list.ToArray();
     }
 

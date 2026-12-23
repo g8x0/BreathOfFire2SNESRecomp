@@ -40,9 +40,24 @@ endif()
 # Must precede the include: runner.cmake reads it to add the loader sources.
 set(SNESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Mod package loader + trusted plugins (required for every title)" FORCE)
+if(ANDROID)
+    # scripts/package_android.sh takes only a release build; the engine's own default is the shorter "quick" compile.
+    set(SNESRECOMP_BUILD_PROFILE release CACHE STRING "quick: shorter compile; release: optimized player build")
+    include(cmake/portable_deps.cmake)
+    set(CMAKE_DISABLE_FIND_PACKAGE_CURL ON)
+endif()
 include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 
-add_executable(BreathOfFire2SNESRecomp
+if(ANDROID)
+    # SDLActivity loads the game as libmain.so.
+    add_library(BreathOfFire2SNESRecomp SHARED)
+    set_target_properties(BreathOfFire2SNESRecomp PROPERTIES OUTPUT_NAME main)
+    # 16 KB memory pages (Android 15 and newer devices).
+    target_link_options(BreathOfFire2SNESRecomp PRIVATE -Wl,-z,max-page-size=16384)
+else()
+    add_executable(BreathOfFire2SNESRecomp)
+endif()
+target_sources(BreathOfFire2SNESRecomp PRIVATE
     ${SNESRECOMP_RUNNER_SOURCES}
     src/main.c
     src/host_contract.c
@@ -105,6 +120,8 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_music.c
     src/bof2_ffaudio.c
     src/bof2_tts.c
+    src/bof2_touch.c
+    $<$<PLATFORM_ID:Android>:src/bof2_stb.c>
 )
 
 # The IPS and BPS reader for translations from the player's own patch (src/bof2_lang.c).
@@ -202,6 +219,12 @@ target_include_directories(BreathOfFire2SNESRecomp PRIVATE
     ${CMAKE_SOURCE_DIR}/recomp
 )
 target_link_libraries(BreathOfFire2SNESRecomp PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES})
+if(NOT WIN32)
+    # A few Windows C runtime names in src/bof2_*.c (src/bof2_port.h).
+    file(GLOB _bof2_sources CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/bof2_*.c)
+    set_source_files_properties(${_bof2_sources} ${SNESRECOMP_ROOT}/runner/src/desktop/host_main.c
+        PROPERTIES COMPILE_OPTIONS "-include;${CMAKE_SOURCE_DIR}/src/bof2_port.h")
+endif()
 # Text read aloud (src/bof2_tts.c) speaks through SAPI 5.
 if(WIN32)
     target_link_libraries(BreathOfFire2SNESRecomp PRIVATE sapi ole32 advapi32)
@@ -242,16 +265,24 @@ snesrecomp_target_rom_cache(BreathOfFire2SNESRecomp)
 # Archipelago client: libcurl and yyjson, fetched pinned (cmake/archipelago.cmake), and zlib, which the engine links
 # already. Without it the menu says the build has no client.
 option(BOF2_ARCHIPELAGO "Build the Archipelago multiworld client" ON)
-if(BOF2_ARCHIPELAGO AND WIN32)
+if(BOF2_ARCHIPELAGO)
     include(cmake/archipelago.cmake)
     target_sources(BreathOfFire2SNESRecomp PRIVATE src/bof2_ws.c)
-    # crypt32: the stored password (DPAPI). bcrypt: the WebSocket key, frame masks and the SHA-1 upgrade check.
-    target_link_libraries(BreathOfFire2SNESRecomp PRIVATE CURL::libcurl_static bof2_yyjson ZLIB::ZLIB crypt32 bcrypt)
+    target_link_libraries(BreathOfFire2SNESRecomp PRIVATE CURL::libcurl_static bof2_yyjson ZLIB::ZLIB)
+    if(WIN32)
+        # crypt32: the stored password (DPAPI). bcrypt: the WebSocket key, frame masks and the SHA-1 upgrade check.
+        target_link_libraries(BreathOfFire2SNESRecomp PRIVATE crypt32 bcrypt)
+    else()
+        # mbedcrypto: the SHA-1 upgrade check. The same libcurl carries RetroAchievements: the engine's own
+        # find_package(CURL) is skipped on Android.
+        target_link_libraries(BreathOfFire2SNESRecomp PRIVATE mbedcrypto)
+        target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE SNESRECOMP_RA_CURL=1)
+    endif()
     target_compile_definitions(BreathOfFire2SNESRecomp PRIVATE BOF2_ARCHIPELAGO=1)
     # The WebSocket client on its own, for tools/test/ws/ws_test.py.
     add_executable(bof2_ws_test EXCLUDE_FROM_ALL tools/test/ws/ws_client.c src/bof2_ws.c)
     target_include_directories(bof2_ws_test PRIVATE src)
-    target_link_libraries(bof2_ws_test PRIVATE CURL::libcurl_static ZLIB::ZLIB bcrypt)
+    target_link_libraries(bof2_ws_test PRIVATE CURL::libcurl_static ZLIB::ZLIB $<IF:$<BOOL:${WIN32}>,bcrypt,mbedcrypto>)
 endif()
 
 # bof2.apworld, the world Archipelago generates with: cmake --build build --target apworld

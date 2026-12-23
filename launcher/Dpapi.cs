@@ -2,7 +2,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 
 /// <summary>Windows DPAPI for the current user (CryptProtectData), as the game reads it back with
-/// CryptUnprotectData in src/bof2_ap.c: UTF-8 bytes, base64 text, no entropy.</summary>
+/// CryptUnprotectData in src/bof2_ap.c: UTF-8 bytes, base64 text, no entropy. Android has no DPAPI: there the text is
+/// base64 only, in the app's private storage.</summary>
 public static class Dpapi
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -25,6 +26,7 @@ public static class Dpapi
 
     private static byte[] Run(byte[] data, bool protect)
     {
+        if (!OperatingSystem.IsWindows()) return data;
         var handle = GCHandle.Alloc(data, GCHandleType.Pinned);
         try
         {

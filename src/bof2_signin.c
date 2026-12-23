@@ -319,6 +319,7 @@ static void poll_nav(uint32_t pad, uint32_t ticks)
 static void handle_key(int key, int repeat) { (void)key; (void)repeat; }
 
 static int is_open(void) { return !s_close; }
+bool Bof2SignInIsOpen(void) { return s_open && !s_close; }
 
 static void on_close(void)
 {

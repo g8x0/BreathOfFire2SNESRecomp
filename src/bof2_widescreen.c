@@ -401,11 +401,35 @@ static int Parallax(int layer) { return layer == 1 && g_ram[0x0D22] != g_ram[0x0
 /* A small BG2 tilemap that holds one room and much empty floor around it, not a pattern: it would show a second room. */
 static uint16_t s_empty_entry;
 
+/* In a sliding room the end that moves is on BG2, beside a window that hides it elsewhere. Where it reaches the console's
+ * left or right edge it goes on to its own end: the columns up to the next empty one. */
+static int s_room_end[2];
+
 static WsShadowSource EmptyProvide(void *context, uint32_t tx, uint32_t ty, uint16_t *entry)
 {
-    (void)context; (void)tx; (void)ty;
-    *entry = s_empty_entry;
+    const Ppu *ppu = context;
+    const int x = (int)tx - (kBias >> 3);
+    *entry = x > s_room_end[0] && x < s_room_end[1] ? ppu->vram[(PPU_bgTilemapAdr(ppu, 1) + (ty & 31) * 32 + (tx & 31)) & 0x7FFF]
+                                                    : s_empty_entry;
     return kWsShadowMarginOverride;
+}
+
+static void RoomEnds(const Ppu *ppu)
+{
+    const unsigned base = PPU_bgTilemapAdr(ppu, 1);
+    const int first = ppu->hScroll[1] >> 3, last = (ppu->hScroll[1] + 255) >> 3;
+    const int masked = (ppu->screenWindowed[0] & 2) && (ppu->windowsel >> 4 & 15) == 2 && ppu->window1left <= ppu->window1right;
+    s_room_end[0] = first; s_room_end[1] = last + 1;
+    for (int right = 0; masked && right < 2; right++) {
+        if (right ? ppu->window1right >= 255 : ppu->window1left == 0) continue;
+        for (int n = 0; n < 32; n++) {
+            const int x = right ? last + n : first - n;
+            int empty = 1;
+            for (int y = 0; y < 32 && empty; y++) empty = ppu->vram[(base + y * 32 + (x & 31)) & 0x7FFF] == s_empty_entry;
+            if (empty) break;
+            s_room_end[right] = right ? x + 1 : x - 1;
+        }
+    }
 }
 
 static int RoomPicture(const Ppu *ppu)
@@ -429,20 +453,30 @@ static int RoomPicture(const Ppu *ppu)
 }
 
 /* On these maps the ground itself (grass, water, sky, forest, rock) stops in one straight line at the last listed
- * block, where the console's camera never comes. Past it the last four columns go on. Found by looking at every map;
- * no rule tells such an edge from a town wall that really ends there. */
-static int RunsOn(int layer)
+ * block, where the console's camera never comes. Past it the last columns go on. Found by looking at every map; no
+ * rule tells such an edge from a town wall that really ends there. left and right (metatile columns, 0: none) are for
+ * maps whose last block holds something only in part, or a second copy of the town that the console never shows.
+ * kOuter: the empty block is forest or sky itself, so a row that ends before the widest one needs nothing. */
+enum { kOuter = 0x80 };
+typedef struct { uint16_t map; uint8_t layers, period, left, right; } OpenMap;   /* period: tile columns to repeat, 0: found by Period() */
+static const OpenMap kOpen[] = {
+    {0x001, 3 | kOuter, 0, 0, 58}, {0x004, 3}, {0x00F, 3, 0, 0, 54}, {0x011, 3, 16, 0, 56}, {0x012, 3}, {0x014, 3, 2},
+    {0x015, 3, 0, 0, 56}, {0x017, 3, 2}, {0x01B, 3 | kOuter}, {0x01D, 3}, {0x01E, 3, 0, 0, 80}, {0x01F, 2}, {0x021, 3}, {0x02E, 3 | kOuter, 32},
+    {0x02F, 3}, {0x03A, 3}, {0x05A, 1}, {0x05B, 1}, {0x062, 2}, {0x064, 1}, {0x06D, 3}, {0x06E, 3, 0, 32, 64}, {0x06F, 3},
+    {0x180, 3}, {0x181, 1, 0, 28, 72}, {0x186, 3}, {0x187, 3}, {0x189, 3}, {0x1C1, 1}, {0x1CE, 3}};
+
+static const OpenMap *Open(void)
 {
-    static const struct { uint16_t map; uint8_t layers; } kMaps[] = {
-        {0x00F, 3}, {0x011, 3}, {0x01E, 3}, {0x01F, 2}, {0x021, 3}, {0x062, 2}, {0x06D, 3}, {0x186, 3}, {0x187, 3}, {0x1C1, 1}};
     const unsigned map = W(0x0C99);
-    for (unsigned i = 0; i < sizeof kMaps / sizeof *kMaps; i++) if (kMaps[i].map == map) return kMaps[i].layers >> layer & 1;
-    return 0;
+    for (unsigned i = 0; i < sizeof kOpen / sizeof *kOpen; i++) if (kOpen[i].map == map) return &kOpen[i];
+    return NULL;
 }
 
-/* s_ends[layer][right][row of blocks]: the last listed block's column where something goes on past it, else kNoEnd. */
-enum { kNoEnd = 99 };
-static int8_t s_ends[2][2][16];
+/* s_ends[layer][right][row of blocks]: where something goes on past the map, else kNoEnd. Left: the first tile column
+ * that counts; right: the first that does not. s_period: how many columns repeat past it. */
+enum { kNoEnd = 9999 };
+static int16_t s_ends[2][2][16];
+static uint8_t s_period[2][2][16];
 static uint8_t s_far[2][16];       /* for a far view: the block that goes on, [right][row] */
 
 static unsigned BlockAt(int layer, int bx, unsigned by)
@@ -460,21 +494,58 @@ static int DarkCells(unsigned block)
     return n;
 }
 
+/* How many columns to repeat at an edge: the distance at which the ground looks the same again, so that trees and
+ * bricks meet. Four, when no distance fits clearly better. */
+static int Period(int edge, int right, unsigned by)
+{
+    static struct { uint32_t key; int period; } s_known[2][16];
+    const int block = right ? (edge - 1) >> 5 : edge >> 5;
+    const uint32_t key = 0x80000000u | (uint32_t)W(0x0C99) << 18 | (uint32_t)BlockAt(0, block, by) << 10 | (uint32_t)edge;
+    if (s_known[right][by].key == key) return s_known[right][by].period;
+    const int layers = (s_map.flags & 6) == 2 ? 2 : 1;
+    int best = 4, same[33] = {0};
+    for (int p = 4; p <= 28; p += 2) {
+        for (int layer = 0; layer < layers; layer++)
+            for (int c = 0; c < 4; c++) {
+                const int x = right ? edge - 1 - c : edge + c, from = right ? x - p : x + p;
+                for (unsigned y = by * 32; y < by * 32 + 32; y++) same[p] += Entry(layer, (unsigned)x & 511, y) == Entry(layer, (unsigned)from & 511, y);
+            }
+        if (same[p] > same[best] + 12 * layers) best = p;
+    }
+    s_known[right][by].key = key;
+    return s_known[right][by].period = best;
+}
+
 static void EndsUpdate(int layer)
 {
     const int side = g_ppu->extraLeftRight, parallax = Parallax(layer);
-    memset(s_ends[layer], kNoEnd, sizeof s_ends[layer]);
-    if (s_map.world || !(parallax || RunsOn(layer))) return;
+    const OpenMap *open = Open();
+    for (int i = 0; i < 32; i++) s_ends[layer][i >> 4][i & 15] = kNoEnd;
+    if (s_map.world || !(parallax || (open && open->layers >> layer & 1))) return;
     const unsigned fill = s_map.fill[layer];
     for (int k = 0; k <= 1; k++) {
         const unsigned by = (unsigned)(s_cam[layer][1] + k * 223) >> 8 & 15;
+        if (!parallax && open->map == 0x014 && layer && by == 3) continue;   /* only a palm at the edge there; above and below it is sky and sea */
         for (int right = 0; right <= 1; right++) {
             const int step = right ? 1 : -1, far = (right ? s_cam[layer][0] + 255 + side : s_cam[layer][0] - side) >> 8;
-            int bx = (right ? s_cam[layer][0] + 255 : s_cam[layer][0]) >> 8;
+            const int seen = right ? s_cam[layer][0] + 255 : s_cam[layer][0];   /* the console's own last pixel column */
+            const int limit = parallax || !open ? 0 : (right ? open->right : open->left) * 2;
+            int bx = seen >> 8;
             if (bx > 15 || BlockAt(layer, bx, by) == fill) continue;   /* the console shows the fill itself */
             while (bx != far + step && bx + step >= 0 && bx + step <= 15 && BlockAt(layer, bx + step, by) != fill) bx += step;
             const unsigned block = BlockAt(layer, bx, by);
-            s_ends[layer][right][by] = (int8_t)bx;
+            int end = right ? bx * 32 + 32 : bx * 32;
+            if (!parallax && (open->layers & kOuter)) {
+                int wider = 0;
+                for (int i = 0; i < 256 && !wider; i++) wider = (right ? (i & 15) > bx : (i & 15) < bx) && BlockAt(layer, i & 15, (unsigned)i >> 4) != fill;
+                if (wider) continue;
+            }
+            if (limit && (right ? limit < end && seen < limit * 8 : limit > end && seen >= limit * 8)) end = limit;
+            s_ends[layer][right][by] = (int16_t)end;
+            if (!parallax)
+                s_period[layer][right][by] = (uint8_t)(open->period ? open->period
+                                                   : !(end & 31) && bx - step >= 0 && bx - step <= 15 && BlockAt(layer, bx - step, by) == block ? 32
+                                                   : Period(end, right, by));
             s_far[right][by] = (uint8_t)block;
             if (parallax && bx - step >= 0 && bx - step <= 15) {
                 /* Of the last two blocks the one with fewer holes: a block can have some where the ground hides it. */
@@ -491,12 +562,14 @@ static WsShadowSource Provide(void *context, uint32_t wtx, uint32_t wty, uint16_
     const int tx = (int)wtx - (kBias >> 3), ty = (int)wty - (kBias >> 3);   /* may lie outside 0..511 */
     const unsigned x = (unsigned)tx & 511, y = (unsigned)ty & 511;
     if (!s_map.world) {
-        const int bx = tx >> 5, l = s_ends[layer][0][y >> 5], r = s_ends[layer][1][y >> 5];
-        const int west = l != kNoEnd && bx < l, east = r != kNoEnd && bx > r;
+        const unsigned by = y >> 5;
+        const int l = s_ends[layer][0][by], r = s_ends[layer][1][by];
+        const int west = l != kNoEnd && tx < l, east = r != kNoEnd && tx >= r;
         if (west || east) {
-            /* A far view goes on with a whole block, the ground with its last four columns. */
-            *entry = Parallax(layer) ? Word(MetaIn(s_far[east][y >> 5], (x >> 1) & 15, (y >> 1) & 15), x, y)
-                                     : Entry(layer, (unsigned)(west ? l * 32 : r * 32 + 24) + (x & 7), y);
+            /* A far view goes on with a whole block, the ground with its last columns. */
+            const int p = s_period[layer][east][by];
+            *entry = Parallax(layer) ? Word(MetaIn(s_far[east][by], (x >> 1) & 15, (y >> 1) & 15), x, y)
+                                     : Entry(layer, (unsigned)(west ? l + (p - 1 - (l - 1 - tx) % p) : r - p + (tx - r) % p) & 511, y);
             return kWsShadowMarginOverride;
         }
         /* Past the map's left and right edges there is nothing, unless the console's own picture reaches across. */
@@ -600,7 +673,9 @@ static void SpriteSides(int right, int field)
     for (unsigned s = 0; s < 128; s++) {
         const int x = (g_ppu->oam[2 * s] & 0xFF) | (g_ppu->highOam[s >> 2] >> ((s & 3) * 2) & 1) << 8;
         int t = b && s < b->n ? b->x[s] : x < 256 + right ? x : x - 512;
-        if (b && field && (t < -32 || t > 255) && HiddenRoom(t + 8, (g_ppu->oam[2 * s] >> 8) + 8)) t = -1024;
+        /* Its middle decides. The new place keeps the low nine bits: the engine takes no other for this sprite. */
+        const int half = g_ppu->highOam[s >> 2] >> ((s & 3) * 2 + 1) & 1 ? 8 : 4;
+        if (b && field && (t < -32 || t > 255) && HiddenRoom(t + half, (g_ppu->oam[2 * s] >> 8) + half)) t = (t & 511) - 1024;
         PpuWsSetOamFullX(g_ppu, s, (int16_t)t);
         /* Hints count only for a sprite past an edge; smooth motion may put one there that is not yet. */
         if (t >= 128) rh[s >> 3] |= (uint8_t)(1u << (s & 7));
@@ -659,13 +734,16 @@ enum { kBg2_Off, kBg2_Map, kBg2_Repeat, kBg2_Room, kBg2_Clamped };
 static WsGuard *s_guard[2];
 
 static int InBattle(void) { return g_ram[0x0C80] == 8; }
+extern int snes_frame_counter;
+enum { kOpening = 64 };
+static int s_battle_from;    /* the frame the battle began */
 
 static void FieldPolicy(const Ppu *ppu)
 {
     const unsigned on = ppu->screenEnabled[0] | ppu->screenEnabled[1];
     if ((ppu->inidisp & 0x80) || !(ppu->inidisp & 15)) { s_rooms.dark = 1; s_pic.why = "black"; return; }
     if (InBattle()) { s_pic.why = "battle"; return; }
-    if ((ppu->bgmode & 7) != 1 || ppu->bgXsc[0] != 0x4D || !(on & 1)) { s_pic.why = "not a map picture"; return; }
+    if ((ppu->bgmode & 7) != 1 || ppu->bgXsc[0] != 0x4D || !(on & 3)) { s_pic.why = "not a map picture"; return; }
     if (g_ram[0x0D20] & 8) { s_pic.why = "one-screen picture"; return; }
     if (!MapOpen()) { s_pic.why = "no map data"; return; }
     if (!s_guard[0]) for (int i = 0; i < 2; i++) if (!(s_guard[i] = WsGuardCreate(&(WsGuardConfig){23, 46, 1, false}))) return;
@@ -686,7 +764,9 @@ static void FieldPolicy(const Ppu *ppu)
         CameraProven(ppu, layer, scene, ok);
         if (!layer) s_pic.misses = st.misses;
     }
-    if (!proof[0]) { s_pic.why = "picture differs from the map"; return; }
+    /* Late in the story the burnt fields show the second layer alone. */
+    if (!(on & 1) && proof[1] != 2) { s_pic.why = "not a map picture"; return; }
+    if (!proof[0] && (on & 1)) { s_pic.why = "picture differs from the map"; return; }
     /* All one tile on every layer: an empty room, whose sides are empty too; elsewhere stay narrow. */
     if (proof[0] == 1 && proof[1] < 2 && !s_rooms.have) { s_pic.why = "empty picture"; return; }
     s_pic.second = !(on & 2) ? kBg2_Off
@@ -704,7 +784,8 @@ static void FieldPolicy(const Ppu *ppu)
     if (s_pic.second == kBg2_Room) {
         WsShadowSetWorld(1, ppu->hScroll[1] + kBias, ppu->vScroll[1] + kBias);
         WsShadowSetScroll(1, ppu->hScroll[1], ppu->vScroll[1]);
-        WsShadowSetWorldProvider(1, EmptyProvide, NULL, false);
+        RoomEnds(ppu);
+        WsShadowSetWorldProvider(1, EmptyProvide, (void *)(uintptr_t)ppu, false);
         WsShadowSetBlankTile(1, -1);
     }
     WsShadowFrame(g_ppu);
@@ -724,15 +805,168 @@ static uint8_t s_ground[224];      /* lines of this picture that show the battle
 static int s_band[2];              /* first line of the ground and the line after its last, of the last picture that had one */
 static WsPictureExtension s_ext;
 
-static int GroundLine(const Ppu *ppu)
+/* Layers that show the battle ground: BG1, and BG2 while a spell shakes the ground with it. */
+static unsigned GroundLayers(const Ppu *ppu)
 {
-    return (ppu->bgmode & 7) == 1 && !(ppu->inidisp & 0x80) && (ppu->bgXsc[0] & 0xFC) == 0x4C &&
-           ((ppu->screenEnabled[0] | ppu->screenEnabled[1]) & 1);
+    const unsigned on = ppu->screenEnabled[0] | ppu->screenEnabled[1];
+    if ((ppu->bgmode & 7) != 1 || (ppu->inidisp & 0x80) || (ppu->bgXsc[0] & 0xFC) != 0x4C) return 0;
+    return (on & 1) | (ppu->bgXsc[1] == ppu->bgXsc[0] ? on & 2 : 0);
+}
+
+static int GroundLine(const Ppu *ppu) { return GroundLayers(ppu) != 0; }
+
+/* A spell's picture on BG2. Its tilemap repeats, and the game hides the repeats with a window, on its own screen only.
+ * So the last picture tells which copy of each drawn part (columns with a gap of four round them) could be seen, and only
+ * that one goes on past the edges. A picture without such a gap repeats all the way. */
+enum { kEffectParts = 9 };
+static struct {
+    int on, cols, whole, at, next;      /* tilemap columns; no gap; the last picture's scroll and this one's, counted on without wrapping */
+    uint16_t none;                      /* an empty tile */
+    int8_t part[64];                    /* each column's part, -1 in a gap */
+    int start[kEffectParts], width[kEffectParts];
+    int edge_left, edge_right;          /* its first and last column there */
+    int left, right;                    /* a part that ends right at the console's edge and is solid there: it goes on. -1: none */
+    uint8_t seen[kEffectParts][8];      /* copy -4..3 of the part was on screen */
+    uint8_t clear[1024];
+} s_effect;
+static int EffectCopy(int x, int part)
+{
+    return ((x - s_effect.start[part]) & ~(s_effect.cols - 1)) / s_effect.cols - ((s_effect.at >> 3) & ~(s_effect.cols - 1)) / s_effect.cols + 4;
+}
+
+static struct { uint16_t x, y; uint32_t open; } s_effect_line[28];   /* every eighth line: the scroll; tile columns the windows leave */
+
+static unsigned EffectWord(const Ppu *ppu, int x, int y)
+{
+    const int wide = ppu->bgXsc[1] & 1, tall = ppu->bgXsc[1] & 2;
+    return (((ppu->bgXsc[1] & 0xFCu) << 8) + (unsigned)(y & 31) * 32 + (unsigned)(x & 31) + (wide && (x & 32) ? 0x400 : 0) +
+            (tall && (y & 32) ? wide ? 0x800 : 0x400 : 0)) & 0x7FFF;
+}
+
+static void EffectLine(const Ppu *ppu, unsigned line)
+{
+    if (line < 4 || line > 224 || (line & 7) != 4) return;
+    uint32_t open = 0;
+    if ((ppu->screenEnabled[0] | ppu->screenEnabled[1]) & 2 && ppu->bgXsc[1] != ppu->bgXsc[0]) {
+        const unsigned sel = ppu->windowsel >> 4 & 15, logic = ppu->wbgobjlog >> 2 & 3;
+        const int masked = (ppu->screenEnabled[0] & 2 ? ppu->screenWindowed[0] : ppu->screenWindowed[1]) & 2;
+        for (int c = 0; c < 32; c++) {
+            const int x = c * 8 + 4;
+            const int one = (x >= ppu->window1left && x <= ppu->window1right) ^ (int)(sel & 1);
+            const int two = (x >= ppu->window2left && x <= ppu->window2right) ^ (int)(sel >> 2 & 1);
+            const int cut = !(sel & 10) ? 0 : !(sel & 8) ? one : !(sel & 2) ? two
+                          : logic == 0 ? one | two : logic == 1 ? one & two : logic == 2 ? one ^ two : !(one ^ two);
+            if (!masked || !cut) open |= 1u << c;
+        }
+    }
+    s_effect_line[line >> 3].x = (uint16_t)ppu->hScroll[1];
+    s_effect_line[line >> 3].y = (uint16_t)ppu->vScroll[1];
+    s_effect_line[line >> 3].open = open;
+}
+
+static WsShadowSource EffectProvide(void *context, uint32_t wtx, uint32_t wty, uint16_t *entry)
+{
+    const Ppu *ppu = context;
+    const int x = (int)wtx - (kBias >> 3), y = (int)wty - (kBias >> 3), part = s_effect.part[x & (s_effect.cols - 1)];
+    int show = s_effect.whole;
+    const int edge = s_effect.next >> 3, on = x < edge ? s_effect.left : x > edge + 31 ? s_effect.right : -1;
+    if (on >= 0) {
+        const int w = s_effect.width[on], in = (x - s_effect.start[on]) & (s_effect.cols - 1);
+        /* Inside the part itself nothing changes; outside it its own columns repeat. */
+        const int first = x < edge ? s_effect.edge_left : s_effect.edge_right - w + 1;
+        *entry = ppu->vram[EffectWord(ppu, in < w && x >= first && x < first + w ? x : s_effect.start[on] + (((x - first) % w) + w) % w, y)];
+        return kWsShadowMarginOverride;
+    }
+    if (!show && part >= 0) {
+        const int copy = EffectCopy(x, part);
+        show = copy >= 0 && copy < 8 && s_effect.seen[part][copy];
+    }
+    *entry = show ? ppu->vram[EffectWord(ppu, x, y)] : s_effect.none;
+    return kWsShadowMarginOverride;
+}
+
+/* A breath or a beam fills the screen up to its edge and has nothing drawn past it: the part whose last column, solid from
+ * top to bottom, is within two columns of column x, the console's last one. in: the way to the middle. */
+static int EffectEdge(const Ppu *ppu, int x, int in, int *column)
+{
+    for (int i = -2; i <= 2; i++) {
+        const int at = x + i, part = s_effect.part[at & (s_effect.cols - 1)];
+        if (part < 0 || s_effect.part[(at - in) & (s_effect.cols - 1)] >= 0 || s_effect.width[part] < 8) continue;
+        const int copy = EffectCopy(at, part);
+        if (copy < 0 || copy > 7 || !s_effect.seen[part][copy]) continue;
+        int solid = 0;
+        for (int y = 0; y < 16; y++) {
+            const unsigned tile = PPU_bgTileAdr(ppu, 1) + (ppu->vram[EffectWord(ppu, at, (ppu->vScroll[1] >> 3) + y)] & 0x3FF) * 16;
+            unsigned all = 0xFF;
+            for (unsigned row = 0; row < 8; row++) {
+                const unsigned v = ppu->vram[(tile + row) & 0x7FFF] | ppu->vram[(tile + 8 + row) & 0x7FFF];
+                all &= v | v >> 8;
+            }
+            solid += all == 0xFF;
+        }
+        if (solid >= 14) { *column = at; return part; }
+    }
+    return -1;
+}
+
+static int EffectOpen(const Ppu *ppu)
+{
+    const int cols = ppu->bgXsc[1] & 1 ? 64 : 32, rows = ppu->bgXsc[1] & 2 ? 64 : 32;
+    const int known = s_effect.on && s_effect.cols == cols && s_effect.next > -kBias / 2 && s_effect.next < kBias / 2;
+    int found = 0, last = -1, parts = 0;
+    uint8_t drawn[64] = {0};
+    for (unsigned t = 0; t < 1024; t++) s_effect.clear[t] = Flat(ppu, 1, (uint16_t)t) == -2;
+    for (int x = 0; x < cols; x++)
+        for (int y = 0; y < rows; y++) {
+            const uint16_t e = ppu->vram[EffectWord(ppu, x, y)];
+            if (s_effect.clear[e & 0x3FF]) { s_effect.none = e; found = 1; } else drawn[x] = 1;
+        }
+    s_effect.on = 1;
+    if (!found) s_effect.none = 0;   /* drawn all over: no gap, and it repeats */
+    s_effect.cols = cols;
+    /* Parts, from the first column after a gap on. */
+    int from = -1;
+    for (int x = 0; x < cols && from < 0; x++)
+        if (drawn[x] && !drawn[(x - 1) & (cols - 1)] && !drawn[(x - 2) & (cols - 1)] && !drawn[(x - 3) & (cols - 1)] && !drawn[(x - 4) & (cols - 1)]) from = x;
+    memset(s_effect.part, -1, sizeof s_effect.part);
+    s_effect.whole = from < 0;
+    s_effect.left = s_effect.right = -1;
+    for (int i = 0; from >= 0 && i < cols; i++) {
+        const int x = (from + i) & (cols - 1);
+        if (!drawn[x]) continue;
+        if (last < 0 || i - last > 4) { if (parts == kEffectParts) { s_effect.whole = 1; break; } s_effect.start[parts++] = from + i; }
+        s_effect.part[x] = (int8_t)(parts - 1);
+        s_effect.width[parts - 1] = from + i - s_effect.start[parts - 1] + 1;
+        last = i;
+    }
+    /* What the last picture showed, by the scroll it had. */
+    const int now = ppu->hScroll[1] & 1023, before = known ? s_effect.next : now;
+    s_effect.at = before;
+    memset(s_effect.seen, 0, sizeof s_effect.seen);
+    for (int i = 0; known && i < 28; i++) {
+        const int shift = ((((int)s_effect_line[i].x - before) + 512) & 1023) - 512 + before;
+        for (int c = 0; c < 32; c++) {
+            if (!(s_effect_line[i].open >> c & 1)) continue;
+            const int x = (shift + c * 8 + 4) >> 3, y = (s_effect_line[i].y + i * 8 + 4) >> 3, part = s_effect.part[x & (cols - 1)];
+            if (part < 0 || s_effect.clear[ppu->vram[EffectWord(ppu, x, y)] & 0x3FF]) continue;
+            const int copy = EffectCopy(x, part);
+            if (copy >= 0 && copy < 8) s_effect.seen[part][copy] = 1;
+        }
+    }
+    s_effect.next = ((now - before + 512) & 1023) - 512 + before;
+    s_effect.left = EffectEdge(ppu, s_effect.next >> 3, 1, &s_effect.edge_left);
+    s_effect.right = EffectEdge(ppu, (s_effect.next >> 3) + 31, -1, &s_effect.edge_right);
+    WsShadowSetWorld(1, (uint32_t)(s_effect.next + kBias), (uint32_t)(ppu->vScroll[1] + kBias));
+    WsShadowSetScroll(1, ppu->hScroll[1], ppu->vScroll[1]);
+    WsShadowSetWorldProvider(1, EffectProvide, (void *)ppu, false);
+    WsShadowSetBlankTile(1, -1);
+    return 1;
 }
 
 /* The sides of this ground, from the table made ahead of time (bof2_battle_sides.c), or else from the toolkit's solver,
  * which draws a ground the table does not know (a hack's) well enough most of the time. */
-static uint16_t s_side[2][kBattleSideMaxRows][kWsPictureMaxSide];   /* [left, right][row][columns from the picture out] */
+static uint16_t s_side[2][kBattleSideMaxRows][kBattleSideCols];   /* [left, right][row][columns from the picture out] */
+static int s_side_cols;   /* filled: all of them, or what the toolkit's extender can do (32) for a ground without a table */
 
 static int GroundRows(const Ppu *ppu) { return (ppu->bgXsc[0] & 2) ? 64 : 32; }
 
@@ -798,7 +1032,7 @@ static WsShadowSource BattleProvide(void *context, uint32_t tx, uint32_t ty, uin
     (void)context;
     /* Override, not MarginOverride: when a hit shakes the ground, the tile across the edge is a side tile. */
     const int x = (int)tx - (kBias >> 3), out = x < 0 ? -1 - x : x - 32;
-    if (out < 0 || out >= kBattleSideCols) return kWsShadowMiss;
+    if (out < 0 || out >= s_side_cols) return kWsShadowMiss;
     const int y = s_side_row[((int)ty - (kBias >> 3)) & (s_side_rows - 1)];
     *entry = s_side[x >= 0][y][out];
     return kWsShadowOverride;
@@ -812,7 +1046,9 @@ static void BattlePolicy(const Ppu *ppu)
     static int whole;                  /* the sides are made for the whole map: it may travel as far as it likes */
     const int budget = g_ppu->extraLeftRight;
     if (!InBattle() || s_set[kSet_Sides] != kSides_Art || !(ppu->inidisp & 15) || !(g_ram[0x0D20] & 8) || !GroundLine(ppu)) return;
-    const int high = GroundRows(ppu) * 8, scroll = ppu->vScroll[0] & (high - 1);
+    const unsigned layers = GroundLayers(ppu);
+    const int main = layers & 1 ? 0 : 1;
+    const int high = GroundRows(ppu) * 8, scroll = ppu->vScroll[main] & (high - 1);
     int y = ((scroll - first * 8 + high / 2) & (high - 1)) - high / 2;
     if (!key || (!whole && (y < -16 || y > 16)) || GroundMap(ppu, first) != key) {
         first = ((scroll + 4) >> 3) & (GroundRows(ppu) - 1);
@@ -820,10 +1056,11 @@ static void BattlePolicy(const Ppu *ppu)
         const Bof2BattleSides *made = FindSides(ppu, &first, &map);
         key = 0;
         score[0] = score[1] = 0;
+        s_side_cols = made || kBattleSideCols < kWsPictureMaxSide ? kBattleSideCols : kWsPictureMaxSide;
         if (made) ReadSides(ppu, made);
         else {
-            if (!WsPictureExtendLayer(ppu, 0, 4, 0, first, 32, kBattleSideRows, kBattleSideCols, &s_ext)) return;
-            for (int r = 0; r < kBattleSideRows; r++) for (int c = 0; c < kBattleSideCols; c++) {
+            if (!WsPictureExtendLayer(ppu, 0, 4, 0, first, 32, kBattleSideRows, s_side_cols, &s_ext)) return;
+            for (int r = 0; r < kBattleSideRows; r++) for (int c = 0; c < s_side_cols; c++) {
                 WsPictureExtensionEntry(&s_ext, -1 - c, r, &s_side[0][r][c]);
                 WsPictureExtensionEntry(&s_ext, 32 + c, r, &s_side[1][r][c]);
             }
@@ -840,21 +1077,31 @@ static void BattlePolicy(const Ppu *ppu)
     s_pic.left = score[0] <= limit ? budget : 0;
     s_pic.right = score[1] <= limit ? budget : 0;
     if (!s_pic.left && !s_pic.right) return;
-    const int x = ((ppu->hScroll[0] + 256) & 511) - 256;
-    WsShadowSetWorld(0, (uint32_t)(x + kBias), (uint32_t)(y + kBias));
-    WsShadowSetScroll(0, ppu->hScroll[0], ppu->vScroll[0]);
-    WsShadowSetWorldProvider(0, BattleProvide, NULL, true);
-    WsShadowSetBlankTile(0, -1);
+    for (int layer = 0; layer < 2; layer++) {
+        if (!(layers >> layer & 1)) continue;
+        const int x = ((ppu->hScroll[layer] + 256) & 511) - 256;
+        const int down = ((((int)ppu->vScroll[layer] & (high - 1)) - first * 8 + high / 2) & (high - 1)) - high / 2;
+        WsShadowSetWorld(layer, (uint32_t)(x + kBias), (uint32_t)(down + kBias));
+        WsShadowSetScroll(layer, ppu->hScroll[layer], ppu->vScroll[layer]);
+        WsShadowSetWorldProvider(layer, BattleProvide, NULL, true);
+        WsShadowSetBlankTile(layer, -1);
+    }
+    const int effect = !(layers & 2) && ((ppu->screenEnabled[0] | ppu->screenEnabled[1]) & 2) && EffectOpen(ppu);
+    if (!effect) s_effect.on = 0;
     WsShadowFrame(g_ppu);
+    if (effect) WsShadowUseVram(2);
     PpuSetExtraSideSpace(g_ppu, s_pic.left, s_pic.right, 0);
-    PpuSetWidescreenLayerClamp(g_ppu, 0x0E);
+    PpuSetWidescreenLayerClamp(g_ppu, effect || (layers & 2) ? 0x0C : 0x0E);
+    /* A battle opens with a wipe from both edges: here from the edges of the whole width. */
+    const int opening = (unsigned)(snes_frame_counter - s_battle_from) < kOpening;
+    PpuSetWidescreenWindowScale(g_ppu, opening ? 0x20 : 0, opening ? 3 : 0);   /* the brightening; WipeLine does the black */
     SpriteSides(s_pic.right, 0);
 }
 
 /* After the picture is drawn: the sides that have no art, beside the ground only. The box below stays on black. */
 static void BattleSides(void)
 {
-    if (!InBattle()) { s_band[0] = s_band[1] = 0; return; }
+    if (!InBattle()) { s_band[0] = s_band[1] = 0; s_battle_from = snes_frame_counter; return; }
     int first = -1, last = -1, n = 0;
     for (int y = 0; y < 224; y++) if (s_ground[y]) { if (first < 0) first = y; last = y; n++; }
     if (n >= 64 && last - first + 1 == n && last < 208) { s_band[0] = first; s_band[1] = last + 1; }
@@ -910,6 +1157,47 @@ static void WindowTint(unsigned line)
     memcpy(row, middle, sizeof middle);
 }
 
+/* A dragon's breath is a pattern all over the screen, on BG2 and BG3, that a window cuts to its shape, and the window begins one column in.
+ * One that begins at the edge goes on in the sides, so these lines are drawn again that way, for the sides and that one
+ * column. */
+static void BreathLine(const Ppu *ppu, unsigned line)
+{
+    if (!s_effect.on || !(s_pic.left || s_pic.right) || line < 1 || line > 224 || !GroundLine(ppu)) return;
+    if (!((ppu->screenWindowed[0] | ppu->screenWindowed[1]) & 2) || !(ppu->windowsel & 0x20)) return;
+    const uint8_t l = ppu->window1left, w = ppu->window1right;
+    if (l >= w || !(l == 1 || w == 254)) return;
+    uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)(line - 1) * g_ppu->renderPitch] + g_ppu->extraLeftRight, middle[256];
+    memcpy(middle, row, sizeof middle);
+    if (l == 1) g_ppu->window1left = 0;
+    if (w == 254) g_ppu->window1right = 255;
+    const int third = ppu->screenWindowed[1] & 4;
+    PpuSetWidescreenLayerClamp(g_ppu, third ? 0x08 : 0x0C);
+    PpuSetWidescreenBg3Widen(g_ppu, third ? 1 : 0);
+    ppu_renderRasterLine(g_ppu, (int)line);
+    PpuSetWidescreenLayerClamp(g_ppu, 0x0C);
+    PpuSetWidescreenBg3Widen(g_ppu, 0);
+    g_ppu->window1left = l;
+    g_ppu->window1right = w;
+    memcpy(row + (l == 1), middle + (l == 1), sizeof *row * (size_t)(256 - (l == 1) - (w == 254)));
+}
+
+/* The first half of a battle's opening wipe uncovers each line from one edge of the console's screen, with window 2. Here
+ * it starts at the edge of the whole width, so until it is half way across some of what is drawn is still covered. */
+static void WipeLine(const Ppu *ppu, unsigned line)
+{
+    if (!InBattle() || !(s_pic.left && s_pic.right) || (unsigned)(snes_frame_counter - s_battle_from) >= kOpening) return;
+    if (line < 1 || line > 224 || !GroundLine(ppu) || !(ppu->windowsel & 8) || !(ppu->screenWindowed[0] & 1)) return;
+    const int side = ppu->extraLeftRight, wide = 256 + 2 * side, l = ppu->window2left, r = ppu->window2right;
+    uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)(line - 1) * g_ppu->renderPitch];
+    if (l == 0 && r < 128) {
+        const int open = (r + 1) * wide / 256;
+        memset(row + open, 0, sizeof *row * (size_t)(side + r + 1 - open));
+    } else if (r == 255 && l >= 128) {
+        const int open = (256 - l) * wide / 256;
+        memset(row + side + l, 0, sizeof *row * (size_t)(wide - open - side - l));
+    }
+}
+
 /* The driver calls this after it has drawn the line. Once the first line decides to widen, it is drawn again with
  * its sides, from the same registers. */
 static void Observe(const Ppu *ppu, unsigned line, void *context)
@@ -917,10 +1205,13 @@ static void Observe(const Ppu *ppu, unsigned line, void *context)
     Bof2PanelRecord(ppu, line, context);
     if (line >= 1 && line <= 224) s_ground[line - 1] = (uint8_t)GroundLine(ppu);
     WindowTint(line);
-    if (line != kObserveLine) return;
+    if (InBattle()) { EffectLine(ppu, line); if (line != kObserveLine) BreathLine(ppu, line); }
+    if (line != kObserveLine) { WipeLine(ppu, line); return; }
     FieldPolicy(ppu);
     BattlePolicy(ppu);
     if (s_pic.left || s_pic.right) ppu_renderRasterLine(g_ppu, (int)line);
+    if (InBattle()) BreathLine(ppu, line);
+    WipeLine(ppu, line);
 }
 
 void Bof2WideDrawPpuFrame(void)
@@ -943,6 +1234,7 @@ void Bof2WideDrawPpuFrame(void)
     PpuWsSetOamRightHints(g_ppu, NULL);
     PpuWsSetOamLeftHints(g_ppu, NULL);
     PpuWsEnableOamFullX(g_ppu, false);
+    PpuSetWidescreenWindowScale(g_ppu, 0, 0);
     const size_t budget = g_ppu->extraLeftRight;
     for (int y = 0; y < 224; y++) {
         uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];

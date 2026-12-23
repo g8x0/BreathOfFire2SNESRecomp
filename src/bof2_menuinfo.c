@@ -260,9 +260,11 @@ void Bof2MenuInfoDraw(void)
     char text[24];
     Count(id, &bag, &store, &worn);
     if (shop == 2) {
-        Bof2ThinText("Own", 0, 16, 128);
-        snprintf(text, sizeof text, "%d", bag + store);
-        Bof2ThinText(text, 0, 88 - 8 * (int)strlen(text), 144);
+        /* The original writes the name and the number in the bag here, or nothing when the bag has none. */
+        if (!bag) Bof2ThinText("Own", 0, 16, 128);
+        if (bag && store) Bof2Window(8, 197, 11, 3);
+        snprintf(text, sizeof text, bag ? "Stored%3d" : "%d", store);
+        if (!bag || store) Bof2ThinText(text, 0, 88 - 8 * (int)strlen(text), bag ? 201 : 144);
     } else {
         Bof2Window(104, 197, 18, 3);
         snprintf(text, sizeof text, "Own %d", bag + store);

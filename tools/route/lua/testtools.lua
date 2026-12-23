@@ -19,7 +19,7 @@ function entrances()
     if rom8(o) < 0x80 then
       for _ = 1, 2 do
         local n = rom8(o) o = o + 1
-        if n > 60 then break end                        -- not a door list
+        if n > 60 and m > 0 then break end              -- not a door list; the world map has more
         for _ = 1, n do add(m, portal(o)) o = o + 7 end
       end
     end

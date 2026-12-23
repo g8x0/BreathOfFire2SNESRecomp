@@ -33,7 +33,8 @@ Next-level experience is on the original's menu page too.
 
 ## Show what you own in shops
 
-Bag and storage together, and how many are worn. In an item shop the number stands above the game's "Empty".
+Bag and storage together, and how many are worn. An item shop already shows how many
+are in the bag; there the port adds how many are stored, or "Own" when the bag has none.
 
 ## Clearer descriptions (`src/bof2_notes.c`)
 

@@ -14,6 +14,7 @@ Thank you to everyone below. The full texts are in the `licenses` folder of the 
 | [rcheevos](https://github.com/RetroAchievements/rcheevos) | RetroAchievements | MIT |
 | [zlib](https://zlib.net) | compression | zlib |
 | [curl](https://curl.se) (libcurl) | the connection to an Archipelago server | curl licence (MIT style) |
+| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 3.6 | secure connections on Android | Apache 2.0 or GPL 2 or later |
 | [yyjson](https://github.com/ibireme/yyjson) | Archipelago messages | MIT |
 | [stb_image](https://github.com/nothings/stb) | reading pictures | public domain or MIT |
 | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (mingw-w64, libc++, compiler-rt, winpthreads) | compiler runtime | Apache 2.0 with LLVM exception, MIT, Zope and others |
@@ -36,6 +37,8 @@ research reference for where things are in the original program; none of its fil
 names; their code was written new. **GBA Portraits** by GoodLuckTrying, with Zarby89 and abyssonym, is not in the download either; the
 game can read the patch you add.
 
-The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the download.
+The launcher runs on Microsoft's .NET 8 Desktop Runtime, which is not in the Windows download. The Android app carries
+.NET for Android (MIT) and [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT) with SkiaSharp and HarfBuzz (MIT),
+the Inter font (SIL OFL 1.1), and AndroidX and Kotlin (Apache 2.0).
 
 None of these cover the game. Breath of Fire II is © Capcom, and no part of it is in this repository or the download.

@@ -1,5 +1,18 @@
 # Changes
 
+## 0.3.0
+
+- **Android.** The same game and the same Companion as an app, with touch controls that change with what you are doing.
+  It is new and has not been run on a phone by us yet, so please report what goes wrong. See `docs/ANDROID.md`.
+- Widescreen battles: the ground reaches the edges of a 32:9 screen everywhere. Spells and breath attacks go on into the
+  sides instead of stopping in a straight line, an earthquake shakes the sides too, and the opening of a battle starts at
+  the edges of the whole screen.
+- Widescreen outdoors: grass, water, forest and rock no longer end in a straight line on about twenty more maps. The burnt
+  fields late in the story are wide now. A room with a sliding part is no longer cut off at the right.
+- Widescreen: no more half chests and floating chests in the sides.
+- Item shops with "Compare gear in shops" on: "Own" and "Stored" are readable.
+- Field Guide: opening it at a bad moment can no longer go wrong.
+
 ## 0.2.5
 
 - Widescreen, dark cave with a circle of light around the party: a piece of the circle no longer shows at the far left and right.

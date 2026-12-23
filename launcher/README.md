@@ -1,6 +1,6 @@
 # Breath of Fire II Companion
 
-The game's launcher, built on the shared Companion Launcher packages (0.16.0). It changes the
+The game's launcher, built on the shared Companion Launcher packages (0.17.1). It changes the
 game's own files beside the executable and nothing else.
 
 | Page | What it does | Game file |
@@ -62,6 +62,21 @@ To publish it into a release folder:
 
 ```sh
 dotnet publish launcher/Game.Companion.csproj -c Release -o <folder> --nologo -v quiet -p:DebugType=none
+```
+
+## Android
+
+`android/` is the same launcher as an Android app, with the game inside it. It shares every `.cs` file of this folder;
+`HostPlatform.cs` lists the rows and tools a phone does not show. `android/java` holds the game's screen and its touch
+buttons (`TouchLayout.java`: where they are, when they show and what they say). `scripts/package_android.sh` builds the
+APK around a finished `libmain.so`. The app icon is `assets/icons/bof2-game.png`, 272 pixels wide, in the middle of an
+empty 432-pixel square.
+
+The touch layout has its own test, which needs only a JDK (from the repository's folder):
+
+```sh
+javac -d <empty folder> launcher/android/java/TouchLayout.java launcher/android/tests/TouchLayoutTest.java
+java -ea -cp <empty folder> org.breathoffire2.companion.TouchLayoutTest
 ```
 
 ## Tests

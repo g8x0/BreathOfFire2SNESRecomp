@@ -18,5 +18,6 @@ const char *Bof2RomPath(void);
 
 /* Adds the SIGN IN and SIGN OUT rows and the panel behind them. */
 void Bof2SignInOnMachineReady(void);
+bool Bof2SignInIsOpen(void);
 
 #endif

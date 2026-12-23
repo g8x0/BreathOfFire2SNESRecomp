@@ -49,6 +49,7 @@ public sealed partial class GameAdapter
     {
         problem = null;
         var found = FindArchipelago();
+#if WINDOWS
         if (found is not null || context.Owner is not IWin32Window owner) return found;
         using var dialog = new FolderBrowserDialog
         {
@@ -63,6 +64,9 @@ public sealed partial class GameAdapter
         }
         RememberArchipelago(dialog.SelectedPath);
         return dialog.SelectedPath;
+#else
+        return found;
+#endif
     }
 
     private string ToolGameFolder(LauncherToolContext context) => Text(context.Values, FolderId) is { Length: > 0 } folder ? folder : CurrentFolder(context.Profile);
@@ -113,6 +117,7 @@ public sealed partial class GameAdapter
         var intoPlayers = path is not null;
         if (path is null)
         {
+#if WINDOWS
             if (context.Owner is not IWin32Window owner)
             {
                 return Task.FromResult(Result(new(false, "Archipelago was not found, so there is no Players folder to save into. " + ArchipelagoTools.DownloadHint)));
@@ -130,6 +135,9 @@ public sealed partial class GameAdapter
             if (dialog.ShowDialog(owner) != DialogResult.OK) throw new OperationCanceledException();
             path = dialog.FileName;
             intoPlayers = players is not null && SamePath(Path.GetDirectoryName(path), players);
+#else
+            return Task.FromResult(Result(new(false, "Archipelago was not found, so there is no Players folder to save into. " + ArchipelagoTools.DownloadHint)));
+#endif
         }
         try { ArchipelagoTools.WriteYaml(path, YamlFor(context.Values)); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

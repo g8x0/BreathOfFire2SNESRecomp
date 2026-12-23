@@ -17,7 +17,7 @@ NEEDED = [
     GAME, "SDL3.dll", "librashader.dll", "config.default.ini", "recomplauncher.json",
     COMPANION + ".exe", COMPANION + ".dll", COMPANION + ".runtimeconfig.json", COMPANION + ".deps.json",
     "README.md", "docs/images/logo.png", "CHANGELOG.md", "LICENSE", "THIRD-PARTY.md", "docs/CONTROLS.md", "docs/RETROACHIEVEMENTS.md", "docs/COMPANION.md",
-    "docs/RANDOMIZER.md", "docs/ARCHIPELAGO.md", "archipelago/bof2.apworld", "licenses/curl-LICENSE.txt", "licenses/yyjson-LICENSE.txt",
+    "docs/RANDOMIZER.md", "docs/ARCHIPELAGO.md", "docs/ANDROID.md", "archipelago/bof2.apworld", "licenses/curl-LICENSE.txt", "licenses/yyjson-LICENSE.txt",
     "licenses/snesrecomp-LICENSE.md", "licenses/snesrecomp-THIRD_PARTY_ATTRIBUTION.md", "licenses/rcheevos-LICENSE.txt",
     "licenses/SDL3-LICENSE.txt", "licenses/zlib-LICENSE.txt", "licenses/llvm-mingw-LICENSE.txt",
     "licenses/CompanionLauncher-LICENSE.txt", "assets/shaders/_licenses/librashader-MPL-2.0.md",

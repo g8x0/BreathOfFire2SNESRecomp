@@ -67,6 +67,8 @@ static void Rebuild(void)
 #ifdef _WIN32
     char dir[MAX_PATH];
     if (GetTempPathA(sizeof dir, dir)) snprintf(tmp, sizeof tmp, "%sbof2-padmap-%lu.ini", dir, (unsigned long)GetCurrentProcessId());
+#elif defined(__ANDROID__)
+    if (!snesrecomp_exe_dir_path("padmap.tmp", tmp, sizeof tmp)) tmp[0] = 0;   /* an app has no /tmp */
 #else
     snprintf(tmp, sizeof tmp, "/tmp/bof2-padmap-%d.ini", (int)getpid());
 #endif

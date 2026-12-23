@@ -68,6 +68,7 @@ void TownName(int person, char out[GD_NAME]);
 /* ---- the panel */
 void FgUiRegister(void);
 void FgUiOpen(void);
+int FgUiIsOpen(void);
 void FgUiTest(const char *args);          /* test builds */
 void FgUiShaman(int member, char *out, size_t cap);
 

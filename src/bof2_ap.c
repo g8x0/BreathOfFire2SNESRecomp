@@ -125,6 +125,18 @@ static void ReadPassword(char *out, size_t cap)
             LocalFree(plain.pbData);
         } else fprintf(stderr, "[ap] the stored password cannot be read (saved by another Windows user?)\n");
     }
+#else
+    /* No DPAPI: the launcher writes base64 of the UTF-8 text (launcher/Dpapi.cs), so it is not readable at a glance;
+     * what protects it is the app's private storage. */
+    static const char k[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    unsigned acc = 0, bits = 0;
+    size_t n = 0;
+    for (const char *s = v, *p; *s && (p = strchr(k, *s)) != NULL; s++) {
+        acc = acc << 6 | (unsigned)(p - k);
+        if ((bits += 6) >= 8) { bits -= 8; if (n + 1 < cap) out[n++] = (char)(acc >> bits & 0xFF); }
+    }
+    out[n] = 0;
+    SecureZeroMemory(v, sizeof v);
 #endif
 }
 
@@ -691,9 +703,7 @@ void Bof2ApOnMachineReady(void)
     ReadPassword(nc.password, sizeof nc.password);
     Bof2ApNetSetScoutList(ids, s_n);
     Bof2ApNetStart(&nc);
-#ifdef _WIN32
     SecureZeroMemory(nc.password, sizeof nc.password);
-#endif
 
     /* The save folder belongs to the room. Without an answer the last room of this slot goes on. */
     Clean(s_cfg.slot, slot, sizeof slot);

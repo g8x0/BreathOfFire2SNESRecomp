@@ -130,7 +130,12 @@ static const Option kOptions[OPT_COUNT] = {
     [OPT_SHARE] = { "SharedExp", "SHARED EXPERIENCE", kShare, 4, 0, PAGE_DEFINITIVE, Bof2ShareApply,
         "Members who stay out of the fight learn too. EQUAL also lifts everyone to the most experience anyone has." },
     [OPT_PARTY] = { "PartyChange", "CHANGE PARTY", kParty, 3, 0, PAGE_DEFINITIVE, Bof2PartyApply,
-        "Opens the party screen while you walk: L3 or E, or Start as well. Needs five members and a home in Township, and not where the story needs certain members." },
+#ifdef __ANDROID__
+        "Opens the party screen while you walk: Change party in the touch panel, or Start as well."
+#else
+        "Opens the party screen while you walk: L3 or E, or Start as well."
+#endif
+        " Needs five members and a home in Township, and not where the story needs certain members." },
     [OPT_UNCAP_DAMAGE] = { "UncapDamage", "UNCAPPED DAMAGE", kOnOff, 2, 0, PAGE_DEFINITIVE, Bof2UncapApply,
         "A hit can do up to 9999 instead of 999." },
     [OPT_UNCAP_STATS] = { "UncapStats", "UNCAPPED STATS", kOnOff, 2, 0, PAGE_DEFINITIVE, Bof2UncapApply,
@@ -241,9 +246,23 @@ void Bof2OptionsExtraRow(const SnesSettingItem *item)
     if (snes_settings_menu_count() == before) fprintf(stderr, "[options] ERROR: the settings menu is full, no room for %s\n", item->label);
 }
 
+/* A phone has no mouse, no keys and one window. A tap is the mouse there, and the touch panel has its switch. */
+static int Hidden(int i)
+{
+#ifdef __ANDROID__
+    return i == OPT_MOUSE || i == OPT_POINTER || i == OPT_GUIDE_KEY || i == OPT_GUIDE_WINDOW;
+#else
+    (void)i;
+    return 0;
+#endif
+}
+
 /* The value in effect: the setting, or the original game where the language cannot have the option. */
 static void Use(int i)
 {
+#ifdef __ANDROID__
+    if (Hidden(i)) { g_bof2_opt[i] = i == OPT_MOUSE ? 1 : i == OPT_POINTER ? 2 : 0; return; }
+#endif
     const int works = Bof2LangOptionWorks(kOptions[i].key);
     g_bof2_opt[i] = works ? s_config[i] : i == OPT_CRASHES ? 0 : kOptions[i].normal;
 }
@@ -333,6 +352,9 @@ void Bof2OptionsOnMachineReady(void)
     Bof2LangMenuRows();
     wanted++;
     for (int p = 0; p < PAGES; p++) {
+#ifdef __ANDROID__
+        if (p == PAGE_MOUSE) continue;
+#endif
         const int page = s_page[p] = snes_settings_menu_new_page();
         snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Page, .label = kPages[p], .target = page,
                                                    .help = kPageHelp[p] });
@@ -351,7 +373,7 @@ void Bof2OptionsOnMachineReady(void)
             wanted++;
         }
         for (int i = 0; i < OPT_COUNT; i++) {
-            if (kOptions[i].page != p) continue;
+            if (kOptions[i].page != p || Hidden(i)) continue;
             snes_settings_menu_add(&(SnesSettingItem){ .kind = kSnesSetting_Choice, .label = kOptions[i].label,
                 .choices = kOptions[i].choices, .count = kOptions[i].count, .get = OnGet, .set = OnSet,
                 .ud = (void *)(intptr_t)i, .dimmed = OnDimmed, .page = page,

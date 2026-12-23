@@ -957,6 +957,7 @@ static int Requested(void)
     return 1;
 }
 static int IsOpen(void) { return s_open; }
+int FgUiIsOpen(void) { return s_open; }
 static void Close(void) { s_open = 0; s_request = 0; }
 
 static int Image(const uint32_t **px, int *w, int *h)

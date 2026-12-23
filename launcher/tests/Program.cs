@@ -439,6 +439,20 @@ try
     sideRead = Adapter(side).ReadSettings(profile).Values;
     Check(ApIni() == apBefore && sideRead[ArchipelagoTools.KeyItemsId].GetString() == "vanilla" && sideRead[ArchipelagoTools.ProgressionId].GetString() == "off", "the two YAML choices are the launcher's own and survive a restart");
 
+    // ---- the Android app: the rows and tools it leaves out, and what they keep
+    var allRows = sideAdapter.Definition.Options;
+    var phoneRows = allRows.Where(option => HostPlatform.Offers(option, windows: false, mobile: true)).ToList();
+    var hiddenRows = allRows.Except(phoneRows).ToList();
+    Check(allRows.All(option => HostPlatform.Offers(option, windows: true, mobile: false)) && sideAdapter.Tools.Count == 6, "Windows shows every row and tool");
+    Check(HostPlatform.PhoneHides.All(id => hiddenRows.Any(option => option.Id == id)), "every row named as hidden on a phone exists");
+    Check(new[] { GameAdapter.RomId, NativeConfig.PalettePackId, GameAdapter.PaletteFileId, GameAdapter.PaletteFolderId, NativeConfig.LanguageId, NativeConfig.GbaRomId, "read.captions", "guide.enabled", "guide.pad",
+        "rando.enabled", "ap.enabled", NativeConfig.ApPasswordId, "de.party", "wide.enabled", "video.motion" }.All(id => phoneRows.Any(option => option.Id == id)), "a phone keeps the rest");
+    Check(!phoneRows.Any(option => option.Kind == OptionKind.Key), "a phone shows no keys");
+    var (phoneValues, _) = NativeConfig.Read(side, phoneRows);
+    var (allValues, _) = NativeConfig.Read(side, allRows);
+    Check(phoneValues.Count == allValues.Count && phoneValues.All(pair => pair.Value.GetRawText() == allValues[pair.Key].GetRawText()), "hidden rows are still read from the files");
+    Check(string.Join(" ", sideAdapter.Tools.Where(tool => HostPlatform.Offers(tool, mobile: true)).Select(tool => tool.Id)) == "ap-test music.by-title gba-check", "a phone's tools");
+
     // ---- Archipelago: the player YAML
     var yamlValues = new Dictionary<string, JsonElement> { ["ap.slot"] = OptionValue.From(" Ryu's 1 "), ["ap.deathlink"] = OptionValue.From("on"), [ArchipelagoTools.ProgressionId] = OptionValue.From("off") };
     Check(GameAdapter.YamlFor(yamlValues) == "# Breath of Fire II player options, saved by Breath of Fire II Companion.\n"

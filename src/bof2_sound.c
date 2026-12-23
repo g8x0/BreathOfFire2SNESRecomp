@@ -133,6 +133,9 @@ void Bof2SoundOnMachineReady(void)
     if (Blocked(SND_FAST_FORWARD)) g_bof2_sound[SND_FAST_FORWARD] = 1;   /* sped up, as the console would */
     if (Blocked(SND_READ)) g_bof2_sound[SND_READ] = 0;
     if (Blocked(SND_CAPTIONS)) g_bof2_sound[SND_CAPTIONS] = 0;
+#ifndef _WIN32
+    g_bof2_sound[SND_READ] = 0;
+#endif
     Bof2MusicOnMachineReady();
     Bof2FfAudioOnMachineReady();
     Bof2TtsOnMachineReady();
@@ -146,6 +149,7 @@ void Bof2SoundOnMachineReady(void)
     Add((SnesSettingItem){ .kind = kSnesSetting_Info, .label = "MUSIC PACK", .value_text = PackText, .page = page });
     for (int i = SND_ORIGINAL; i <= SND_FAST_FORWARD; i++) AddRow(i, page);
     Add((SnesSettingItem){ .kind = kSnesSetting_Header, .label = "READING", .page = page });
+#ifdef _WIN32   /* the voices are Windows' own */
     AddRow(SND_READ, page);
     const char *const *voices;
     const int count = Bof2TtsVoices(&voices);
@@ -154,6 +158,9 @@ void Bof2SoundOnMachineReady(void)
         .help = "The voices installed in Windows. More can be added in Windows Settings, under Speech." });
     AddRow(SND_SPEED, page);
     AddRow(SND_VOICE_VOLUME, page);
+#else
+    (void)NoVoice;
+#endif
     AddRow(SND_CAPTIONS, page);
     s_wanted += Bof2JukeboxOnMachineReady();
 

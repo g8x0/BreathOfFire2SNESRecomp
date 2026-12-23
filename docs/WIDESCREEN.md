@@ -28,9 +28,13 @@ This reading was compared cell by cell with VRAM on 315 maps.
   like clouds or water: the sides get the plain colour (`RoomPicture()`, any layer whose whole outer frame is one flat tile).
 - **Shaking screens.** A falling rock or an earthquake moves the scroll by 8 pixels and more (`$0E57`, `$0E59`), and work RAM
   is a frame ahead of the picture then. The distance between scroll and camera of the last proven picture decides.
-- **Edges.** On ten maps the ground (grass, water, sky, forest) stops in a straight line where the console's camera
-  never comes. There the last four columns go on. The list is `RunsOn()`. Far backgrounds that scroll at another speed
-  go on with their last block.
+- **Edges.** On 30 maps the ground (grass, water, sky, forest) stops in a straight line where the console's camera
+  never comes. There the last columns go on. The list is `kOpen`: which maps, which layers, and where needed the column to
+  stop at and the distance after which the pattern repeats; `Period()` finds that distance otherwise. Far backgrounds that
+  scroll at another speed go on with their last block.
+- **Burnt fields.** Late in the story some fields show BG2 alone. A proven BG2 is enough to widen them.
+- **Sliding rooms** (map 192). The end that moves is on BG2, beside a window. Where it reaches the console's edge it goes
+  on to its own end (`RoomEnds()`).
 - **People and things.** The game drops objects more than 64 pixels off its 256-pixel screen. A hook on that test
   (`$C0:6202`) uses a wider window while sides show. The sprite lists have fixed sizes, so an object only the wider
   window keeps gives way when a list is nearly full. Two more hooks (`$C0:5A47`, `$C0:5B91`) note each sprite's full X.
@@ -43,6 +47,10 @@ This reading was compared cell by cell with VRAM on 315 maps.
   over the whole 64 rows of the map: their sides are made for all of it. Others hold a second and third picture for later in
   the fight (cracked, burning, dry), each with its own entry. Ground 2C4 is one large boss and is always blurred. The box with names and commands, the
   party and the enemies stay where they are.
+- **Spells and breath.** They are drawn on BG2, in a tilemap that repeats. The sides show only the copy the console's own
+  picture showed (`EffectOpen()`, `EffectProvide()`), so nothing appears twice. A beam or a breath that fills the screen up to its
+  edge goes on past it (`EffectEdge()`, `BreathLine()`). An earthquake moves the ground itself to BG2 (`GroundLayers()`).
+- **Opening of a battle.** The black wipe starts at the edges of the whole width (`WipeLine()`).
 
 ## Lit areas
 

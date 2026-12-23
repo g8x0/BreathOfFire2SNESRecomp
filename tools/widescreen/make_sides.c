@@ -32,9 +32,10 @@ static float below(int a, int b) {
     if (b >= C) v = fminf(v, D(a, b - C));
     return v;
 }
-/* pix: N cells * 192 floats. ban: N bytes, 1 = never used, 2 = only by a step with a slope */
+/* pix: N cells * 192 floats. ban: N bytes, 1 = never used, 2 = only by a step with a slope.
+ * have: the cells of the first `kept` columns, already decided; the rest goes on from them */
 __declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, int want, float pw, float edge,
-                                float hold, int16_t *out, float *seam) {
+                                float hold, const int16_t *have, int kept, int16_t *out, float *seam) {
     g_pow = pw; g_edge = edge;
     uniq = 0; int *rep = malloc(sizeof(int) * N);
     for (int c = 0; c < N; c++) {
@@ -79,6 +80,7 @@ __declspec(dllexport) int solve(const float *pix, const uint8_t *ban, int side, 
 #define SRC(x,y,l) src[((x)*R+(y))*L+(l)]
 #define OWN(x,y,l) own[((x)*R+(y))*L+(l)]
     for (int x = 0; x < side; x++) for (int y = 0; y < R; y++) for (int l = 0; l < L; l++) {
+        if (x < kept) { SRC(x, y, l) = have[y * side + x]; continue; }
         int dx = lx[sel[l]], dy = ly[sel[l]], k = x / dx + 1, fy = y - dy * k, fx = C + x - dx * k; float o = 0;
         /* a slope that leaves the picture holds its last row: right for what is flat there, dear for anything else */
         if (fy < 0) { o += hold * (fy < -4 ? 2 : 1); fy = 0; } if (fy >= R) { o += hold * (fy > R + 4 ? 2 : 1); fy = R - 1; }
