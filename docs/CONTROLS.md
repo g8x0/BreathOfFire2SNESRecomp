@@ -19,10 +19,10 @@ Every key and button can be changed in the Breath of Fire II Companion. You neve
 |---|---|
 | Esc | In-game settings |
 | Tab (hold) | Fast-forward |
-| Backspace | Rewind |
-| Shift+F1 to Shift+F10 | Save state in slot 1 to 10 |
-| F1 to F10 | Load state from slot 1 to 10 |
-| F11 | Save-state list |
+| F8 | Rewind |
+| Shift+F1 to Shift+F4 | Save state in slot 1 to 4 |
+| F1 to F4 | Load state from slot 1 to 4 |
+| F7 | Save-state list: loads and saves every slot |
 | P / Shift+P | Pause with a dimmed picture / pause |
 | Alt+Enter | Window or fullscreen |
 | Ctrl+Up / Ctrl+Down | Bigger or smaller window |
@@ -63,8 +63,11 @@ starts the strip again.
 ## Save states and the game's own saves
 
 Saving at a Dragon God statue works as on the Super Nintendo, and the game writes it to disk within a second. The last
-save before it is kept beside it, in `saves/save.srm.bak`. A save state keeps any moment, in ten slots. Loading one never
+save before it is kept beside it, in `saves/save.srm.bak`. A save state keeps any moment, in twelve slots. Loading one never
 replaces your statue saves with older ones: the saves you have now stay. The Companion's **Saves** page makes full
 backups.
+
+States from version 0.2.2 and earlier are converted when the game starts. The original stays beside each one, with `.old`
+after its name.
 
 **Resume on start** saves the moment in slot 1 when you quit and goes on from it the next time. It is off at first.

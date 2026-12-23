@@ -152,7 +152,7 @@ void Bof2SystemOnMachineReady(void)
 
     row((SnesSettingItem){ .kind = kSnesSetting_Header, .label = "SAVES AND SPEED" });
     row((SnesSettingItem){ .kind = kSnesSetting_Toggle, .label = "REWIND", .get = rewind_get, .set = rewind_set,
-        .help = "STEP BACK A FEW SECONDS WITH BACKSPACE OR SELECT+R3. OFF USES A LITTLE LESS MEMORY." });
+        .help = "STEP BACK A FEW SECONDS WITH F8 OR SELECT+R3. OFF USES A LITTLE LESS MEMORY." });
     row((SnesSettingItem){ .kind = kSnesSetting_Choice, .label = "REWIND LENGTH", .indent = 1, .get = depth_get, .set = depth_set,
         .choices = kDepthNames, .count = 3, .dimmed = rewind_off,
         .help = "HOW FAR BACK YOU CAN GO. LONGER USES MORE MEMORY." });

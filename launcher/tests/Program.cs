@@ -91,9 +91,22 @@ try
     Check(File.ReadAllText(Path.Combine(game, "config.ini")) == Config, "a launcher-only change leaves config.ini alone");
     Save(adapter, ("video.scale", OptionValue.From(5)), ("game.resume", OptionValue.From(true)), ("input.pad_enabled", OptionValue.From(false)), ("key.save1", OptionValue.From("Ctrl+F5")));
     var written = File.ReadAllText(Path.Combine(game, "config.ini"));
-    var expected = Config.Replace("WindowScale = 4   # mine", "WindowScale = 5 # mine").Replace("Autosave = true", "Autosave = 1").Replace("EnableGamepad1 = true", "EnableGamepad1 = false").Replace("Save = Shift+F1,", "Save = Ctrl+F5,");
+    var expected = Config.Replace("WindowScale = 4   # mine", "WindowScale = 5 # mine").Replace("Autosave = true", "Autosave = 1").Replace("EnableGamepad1 = true", "EnableGamepad1 = false").Replace("Save = Shift+F1,", "Save = Ctrl+F5,").Replace("Shift+F10,Ctrl+F1\n", "Shift+F10,Ctrl+F1\nKeyMapVersion=2\n");
     Check(written == expected, "four keys changed; comments, spelling, an eleventh slot and unknown sections kept");
     Check(!File.Exists(Path.Combine(game, "keybinds.ini")), "keybinds.ini untouched");
+
+    // ---- the save-state menu and rewind moved to F7 and F8: once, and only from the keys the game shipped with
+    var oldKeys = NewGame("oldkeys", "[KeyMap]\nLoad = F1,F2,F3,F4,F5,F6,F7,F8,F9,F10\nRewind = Backspace\nSaveStateMenu = F11\nPause = Shift+P\n");
+    var oldRead = Adapter(oldKeys).ReadSettings(profile).Values;
+    Check(oldRead["key.rewind"].GetString() == "F8" && oldRead["key.statemenu"].GetString() == "F7" && !oldRead.ContainsKey("key.load5"), "an old file shows F7 and F8, and keys for slots 1 to 4 only");
+    Save(Adapter(oldKeys), ("key.pause", OptionValue.From("Home")));
+    var movedText = File.ReadAllText(Path.Combine(oldKeys, "config.ini"));
+    Check(movedText.Contains("Rewind = F8\n") && movedText.Contains("SaveStateMenu = F7\n") && movedText.Contains("KeyMapVersion=2") && movedText.Contains("F9,F10"), "saving a key writes the moved keys and the file's key version");
+    Save(Adapter(oldKeys), ("key.rewind", OptionValue.From("Backspace")));
+    Check(Adapter(oldKeys).ReadSettings(profile).Values["key.rewind"].GetString() == "Backspace", "Backspace chosen again afterwards stays");
+    var ownKeys = NewGame("ownkeys", "[KeyMap]\nRewind = Home\nSaveStateMenu = F11\nPause = F7\n");
+    var ownRead = Adapter(ownKeys).ReadSettings(profile).Values;
+    Check(ownRead["key.rewind"].GetString() == "Home" && ownRead["key.statemenu"].GetString() == "F11", "the player's own keys stay, and a key in use is not taken");
     Save(adapter, ("pad.a", OptionValue.From("Space")));
     var keybinds = File.ReadAllText(Path.Combine(game, "keybinds.ini"));
     Check(keybinds.Contains("[player1]") && Regex.IsMatch(keybinds, @"(?m)^a\s*=\s*Space\s*$") && Regex.IsMatch(keybinds, @"(?m)^select\s*=\s*Right Shift\s*$"), "keybinds.ini made whole");

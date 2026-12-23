@@ -1,5 +1,13 @@
 # Changes
 
+## 0.2.3
+
+- New snesrecomp engine.
+- Save-state keys are now the same as in the other ports: F1 to F4 load slots 1 to 4, Shift+F1 to Shift+F4 save them, F7
+  opens the list with all twelve slots, F8 opens rewind. Your settings move over once; keys you chose yourself stay.
+- Save states from earlier versions still load. The game converts them when it starts and keeps the originals.
+- A hotkey with Alt, Ctrl or Shift no longer also presses the game button on its key.
+
 ## 0.2.2
 
 - Definitive names: gear has a small sign for its kind in front (sword, dagger, bow, claws, staff, ring, whip, armor,

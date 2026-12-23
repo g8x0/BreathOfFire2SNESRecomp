@@ -370,8 +370,8 @@ public static partial class NativeConfig
         // ---- Hotkeys
         Hotkey("key.settings", "In-game settings", "SettingsMenu", "Escape", "Opens the settings menu over the game."),
         Hotkey("key.turbo", "Fast-forward (hold)", "Turbo", "Tab", "Hold to run the game faster."),
-        Hotkey("key.rewind", "Rewind", "Rewind", "Backspace", "Opens the rewind strip, to step back a few seconds."),
-        Hotkey("key.statemenu", "Save-state menu", "SaveStateMenu", "F11", "Opens the save-state menu, with a picture of each slot."),
+        Hotkey("key.rewind", "Rewind", "Rewind", "F8", "Opens the rewind strip, to step back a few seconds."),
+        Hotkey("key.statemenu", "Save-state menu", "SaveStateMenu", "F7", "Opens the save-state menu, with a picture of each slot. It loads and saves every slot, also those without a key."),
         Hotkey("key.pause", "Pause", "Pause", "Shift+P", "Pauses the game."),
         Hotkey("key.pausedim", "Pause and dim", "PauseDimmed", "P", "Pauses and darkens the picture."),
         Hotkey("key.reset", "Reset", "Reset", "Ctrl+R", "Restarts the game, like the console's Reset button."),
@@ -394,10 +394,10 @@ public static partial class NativeConfig
 
     // ---------------------------------------------------------------- keys kept in lists and in keybinds.ini
 
-    /// <summary>[KeyMap] Load/Save: one comma list each. The first ten slots have rows; a list's further entries are kept as they are.</summary>
-    private static readonly OptionDefinition[] LoadSlots = Enumerable.Range(1, 10).Select(n =>
+    /// <summary>[KeyMap] Load/Save: one comma list each. The game has keys for slots 1 to 4 only; a list's further entries are kept as they are.</summary>
+    private static readonly OptionDefinition[] LoadSlots = Enumerable.Range(1, 4).Select(n =>
         OptionDefinition.KeyBinding($"key.load{n}", "Save states", $"Load slot {n}", $"F{n}", $"Loads save-state slot {n}.", chords: true)).ToArray();
-    private static readonly OptionDefinition[] SaveSlots = Enumerable.Range(1, 10).Select(n =>
+    private static readonly OptionDefinition[] SaveSlots = Enumerable.Range(1, 4).Select(n =>
         OptionDefinition.KeyBinding($"key.save{n}", "Save states", $"Save slot {n}", $"Shift+F{n}", $"Saves the moment into slot {n}.", chords: true)).ToArray();
 
     /// <summary>keybinds.ini [player1]: the SNES pad on the keyboard.</summary>
@@ -523,6 +523,15 @@ public static partial class NativeConfig
         }
         ReadSlots(document, "Load", LoadSlots, values);
         ReadSlots(document, "Save", SaveSlots, values);
+        if (document is not null && KeysAreOld(document))
+            foreach (var (id, old) in OldStateKeys)
+            {
+                var now = options.First(o => o.Id == id).DefaultValue;
+                if (old.Contains(values[id].GetString(), StringComparer.OrdinalIgnoreCase)
+                    && !Fields.Any(field => field.Section == "KeyMap" && field.Option.Id != id && values[field.Option.Id].GetString() == now.GetString())
+                    && !LoadSlots.Concat(SaveSlots).Any(slot => values[slot.Id].GetString() == now.GetString()))
+                    values[id] = now.Clone();
+            }
         values[PartyKeyId] = document?.Get("Controller", PartyKeySetting) is { } party && int.TryParse(StripComment(party), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var code)
             && KeyNameOf(code) is { } keyName ? OptionValue.From(keyName) : PartyKey.DefaultValue.Clone();
         var (pad, padRevision) = new NativeFileStore(Path.Combine(gameFolder, KeybindsFile)).ReadIni();
@@ -531,6 +540,11 @@ public static partial class NativeConfig
                 ? OptionValue.From(key) : PadKeyOptions[i].DefaultValue.Clone();
         return (values, configRevision + "+" + padRevision + ReadSideFiles(gameFolder, values));
     }
+
+    /// <summary>The keys the save-state menu and rewind had before F7 and F8. The game moves them once in a file without
+    /// KeyMapVersion 2, so the rows show the new keys already; a key saved here comes with that version, and stays.</summary>
+    private static readonly (string Id, string[] Old)[] OldStateKeys = { ("key.statemenu", new[] { "F11" }), ("key.rewind", new[] { "Backspace", "F12" }) };
+    private static bool KeysAreOld(IniDocument document) => !(document.Get("KeyMap", "KeyMapVersion") is { } text && int.TryParse(StripComment(text), out var version) && version >= 2);
 
     private static void ReadSlots(IniDocument? document, string key, OptionDefinition[] slots, Dictionary<string, JsonElement> values)
     {
@@ -575,6 +589,12 @@ public static partial class NativeConfig
             foreach (var field in changed) Write(document, field, after[field.Option.Id]);
             if (loadChanged) WriteSlots(document, "Load", LoadSlots, after);
             if (saveChanged) WriteSlots(document, "Save", SaveSlots, after);
+            if ((loadChanged || saveChanged || changed.Any(field => field.Section == "KeyMap")) && KeysAreOld(document))
+            {
+                foreach (var field in Fields.Where(field => OldStateKeys.Any(old => old.Id == field.Option.Id) && document.Get(field.Section, field.Key) is not null))
+                    Write(document, field, after[field.Option.Id]);
+                document.Set("KeyMap", "KeyMapVersion", "2");
+            }
             if (partyChanged) document.Set("Controller", PartyKeySetting, ScancodeOf(after[PartyKeyId].GetString()!).ToString(CultureInfo.InvariantCulture));
             edits.Add(new(store.FilePath, bytes, revision, document.ToBytes()));
         }
@@ -626,6 +646,7 @@ public static partial class NativeConfig
         var defaults = LoadSlots.Concat(SaveSlots).ToDictionary(o => o.Id, o => o.DefaultValue);
         WriteSlots(document, "Load", LoadSlots, defaults);
         WriteSlots(document, "Save", SaveSlots, defaults);
+        document.Set("KeyMap", "KeyMapVersion", "2");
         return document.ToBytes();
     }
 

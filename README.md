@@ -38,10 +38,10 @@ missing. The game itself does not need it: `BreathOfFire2SNESRecomp.exe` asks fo
 |---|---|---|---|---|
 | Arrow keys | D-pad | | **In-game settings** | **Esc** |
 | X | A (confirm) | | Fast-forward (hold) | Tab |
-| Z | B (cancel) | | Rewind | Backspace |
-| S | X (menu) | | Save state, slots 1-10 | Shift+F1 to Shift+F10 |
-| A | Y | | Load state, slots 1-10 | F1 to F10 |
-| C / V | L / R | | Save-state list | F11 |
+| Z | B (cancel) | | Rewind | F8 |
+| S | X (menu) | | Save state, slots 1-4 | Shift+F1 to Shift+F4 |
+| A | Y | | Load state, slots 1-4 | F1 to F4 |
+| C / V | L / R | | Save-state list, all slots | F7 |
 | Enter | Start | | Window or fullscreen | Alt+Enter |
 | Right Shift | Select | | Screenshot | Print Screen |
 | | | | Field Guide, when it is on | M |
@@ -131,7 +131,7 @@ game plays as the original until you turn something on; only a crash of the orig
 - **Random battles:** none, 1/4, 1/2, normal, or up to 16 times as many. **Experience and zenny** up to
   16x.
 - **Battle speed** 2x to 4x: attacks and spells play out faster; menus, messages and music do not.
-- **Save anywhere:** ten save-state slots with pictures, and **Resume** to go on where you quit.
+- **Save anywhere:** twelve save-state slots with pictures, and **Resume** to go on where you quit.
 - **Rewind** through the last 6, 12 or 24 seconds, also out of a battle.
 - **Fast-forward** at 2x to 16x or without a limit, and screenshots.
 - **Safe saves:** a save at a Dragon God statue is on disk within a second, and the one before is kept.

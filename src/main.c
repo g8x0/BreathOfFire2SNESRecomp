@@ -42,6 +42,7 @@
 #include "bof2_fieldguide.h"
 #include "bof2_romedit.h"
 #include "bof2_icons.h"
+#include "bof2_oldstates.h"
 #include "bof2_testtools.h"
 #include "bof2_lifetime.h"
 #include "bof2_jukebox.h"
@@ -87,6 +88,7 @@ static void Bof2OnMachineReady(void)
     Bof2GbaStart();
     Bof2ApOnMachineReady();       /* first of the two: with it on, the randomizer stands back */
     Bof2RandoOnMachineReady();    /* after the options' own data edits: the tables it shuffles are its own */
+    Bof2OldStatesConvert();       /* before the host resumes or loads one */
     Bof2RomEditStart();           /* the data edits of all of the above */
     Bof2WideOnMachineReady();
     Bof2StatsOnMachineReady();
