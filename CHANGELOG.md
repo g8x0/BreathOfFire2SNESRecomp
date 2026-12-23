@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.1
+
+- **Linux and Steam Deck.** The same game and the same Companion, as one AppImage or as a zip, with nothing to install. It
+  is new: it starts on five distributions in our tests, but we have not played it on a real Linux PC or a Steam Deck, so
+  please report what goes wrong. See `docs/LINUX.md`.
+- Windows and Android are the same as 0.3.0.
+
 ## 0.3.0
 
 - **Android.** The same game and the same Companion as an app, with touch controls that change with what you are doing.
