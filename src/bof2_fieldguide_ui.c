@@ -4,6 +4,7 @@
  * The panel is 448 lines high, two for each of the game's, and as wide as the game's picture up to kMaxW, so 4:3 gets
  * 512 and a wide window gets room for a bigger map. */
 #include "bof2_fieldguide.h"
+#include "bof2_playtest.h"
 #include "bof2_lang.h"
 
 #include <stdarg.h>
@@ -960,6 +961,7 @@ static void Close(void) { s_open = 0; s_request = 0; }
 
 static int Image(const uint32_t **px, int *w, int *h)
 {
+    Bof2PlaytestPanelPump("field guide");
     V = &s_view;
     C = (GdCanvas){ s_px, s_width, kH };
     Draw();

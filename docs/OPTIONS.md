@@ -17,6 +17,7 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 | `TextSpeed` | 0 original, 1 fast, 2 instant | 0 |
 | `Run` | 0 off, 1 hold B, 2 always (B walks) | 0 |
 | `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x, 7 8x, 8 16x | 3 |
+| `BattleSpeed` | 0 normal, 1 2x, 2 3x, 3 4x | 0 |
 | `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x, 8 for 16x | 0 |
 | `ConfirmButton` | 0 right button (Nintendo), 1 bottom button (Xbox) | 0 |
 | `ReduceFlashing` | 0, 1 | 0 |
@@ -69,6 +70,14 @@ steps is counted (`$C3:274A`). At 2x to 16x the count and the roll run again aft
 the story never come here, so they still happen when random battles are off.
 
 Average steps to a battle in the test cave: 65 at 1/4, 30 at 1/2, 14.5 normal, 7.8 at 2x, 5.7 at 3x, 4.7 at 4x.
+
+## Battle speed (`bof2_battlespeed.c`)
+
+The port runs the original battle at 2, 3 or 4 times the pace; nothing in the battle itself is changed, so the same buttons give
+the same fight. Only a round is fast (`$0F00` = 6 while `$0C80` = 8). Choosing commands and the results are not, and neither is a
+round while the action's name is up (`$0EC0`) or a message is (`$1C80`, and half a second after it). The music plays on at its
+own pace. A screen recording or a network game is never sped up. Off with a translation that brings its own code.
+`tools/route/check_battlespeed.py` plays the same battle at 1x and 4x and compares them.
 
 ## Experience and zenny (`bof2_rewards.c`)
 

@@ -66,3 +66,4 @@ __pycache__/
 # Breath of Fire II: the GBA ROM (portraits) and hack archives, player-supplied
 *.gba
 *.7z
+last_run_report.json

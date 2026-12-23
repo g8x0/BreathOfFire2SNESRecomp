@@ -48,6 +48,7 @@ add_executable(BreathOfFire2SNESRecomp
     src/host_contract.c
     src/game_rtl.c
     src/gen_stubs.c
+    src/bof2_playtest.c
     src/bof2_testtools.c
     src/bof2_system.c
     src/bof2_fixes.c
@@ -90,6 +91,7 @@ add_executable(BreathOfFire2SNESRecomp
     src/bof2_rando.c
     src/bof2_rando_gen.c
     src/bof2_saveslots.c
+    src/bof2_battlespeed.c
     src/bof2_lifetime.c
     src/bof2_statspanel.c
     src/bof2_timer.c

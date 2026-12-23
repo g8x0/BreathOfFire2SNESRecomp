@@ -1,5 +1,6 @@
 /* SHOW STATS in the Esc menu: a page over the frozen game with this save's numbers beside everything ever played, and
  * the enemies defeated most. It only reads. A, B, Esc, Backspace or a click closes it. */
+#include "bof2_playtest.h"
 #include "bof2_lifetime.h"
 
 #include <stdio.h>
@@ -30,6 +31,7 @@ static void value(int row, Bof2StatScope scope, char *out, size_t cap)
 
 static int image(const uint32_t **px, int *w, int *h)
 {
+    Bof2PlaytestPanelPump("lifetime stats");
     static const char *const kRows[ROWS] = { "BATTLES", " WON", " FLED", " LOST", "ENEMIES", "BIGGEST HIT", "BIGGEST TAKEN", "KNOCK-OUTS", "FISH CAUGHT",
                                              "STEPS", "ZENNY WON", "EXP WON", "PLAY TIME" };
     const uint32_t white = 0xFFFFFFFFu, dim = 0xFF98A0B0u, gold = 0xFFFFD24Du;

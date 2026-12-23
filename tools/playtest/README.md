@@ -28,7 +28,14 @@ python tools/playtest/lab.py --rom <rom> --state <s.sav> --out <dir> \
 | `--shot NAME`, `--save NAME` | a picture (PNG) or a save state in `<dir>`. `--gpu` draws through the graphics card in a hidden window |
 | `--play` | opens the game at that point for a person. In it, **B** marks a spot |
 
-A mark is a save state, a picture and a line with map and position in `<dir>/data/diagnostics`.
+A mark is a save state, a picture, the three seconds before it and a line with map and position in `<dir>/data/diagnostics`.
+**N** adds a note to the last mark, **comma** copies a report about it. All of it is `src/bof2_playtest.c`, which is off unless a
+file `diagnostics/on.txt` is beside the exe. No release has one: `scripts/check_release.py` refuses it.
+`../test/check_playtest.py` tests both.
+
+`update_copy.py ZIP FOLDER` unpacks a release into a playtester's own copy: it keeps settings, saves and marks, keeps the last exe
+as a backup, and switches the marking keys on there. It stops if the game or the Companion is open.
+
 `--state <dir>/data/diagnostics/mark-….sav` starts from it.
 
 The same actions are Lua functions in `../route/lua/testtools.lua` (`tp`, `battle`, `party`, `set_level`,

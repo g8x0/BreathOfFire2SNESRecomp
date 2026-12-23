@@ -122,8 +122,9 @@ game plays as the original until you turn something on; only a crash of the orig
 ### Play
 - **Hold to sprint:** hold B to walk twice as fast, or always run. The original has no such button.
 - **Text speed:** original, fast or instant.
-- **Random battles:** none, 1/4, 1/2, normal, or up to 4 times as many. **Experience and zenny** up to
+- **Random battles:** none, 1/4, 1/2, normal, or up to 16 times as many. **Experience and zenny** up to
   16x.
+- **Battle speed** 2x to 4x: attacks and spells play out faster; menus, messages and music do not.
 - **Save anywhere:** ten save-state slots with pictures, and **Resume** to go on where you quit.
 - **Rewind** through the last 6, 12 or 24 seconds, also out of a battle.
 - **Fast-forward** at 2x to 16x or without a limit, and screenshots.

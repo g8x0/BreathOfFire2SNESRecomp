@@ -46,6 +46,7 @@ in the environment sets options for a run, such as the whole route.
 | `0_own_intro` | before `1_newgame` or `8_load` in a translation with its own code; `check_lang.py` is beside this file |
 | `text_pages` | a picture of each text page at one speed; `text_pages.py` beside this file compares the speeds |
 | `check_battles` | random battles |
+| `check_battlespeed.py` (beside this file) | battle speed: the same battle at 1x and 4x in real time, memory and music compared |
 | `check_rewards` | experience and zenny |
 | `check_enemyhp` | a gauge under every enemy: all 256 random formations and the scripted battles |
 | `check_gba` | GBA portraits; needs `GBA_ROM` and `PORTRAIT_PATCH` set to the tester's own files |

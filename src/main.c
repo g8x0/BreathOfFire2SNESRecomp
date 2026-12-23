@@ -33,10 +33,12 @@
 #include "bof2_ap.h"
 #include "bof2_lang.h"
 #include "bof2_options.h"
+#include "bof2_battlespeed.h"
 #include "bof2_rando.h"
 #include "bof2_notes.h"
 #include "bof2_gba.h"
 #include "bof2_party.h"
+#include "bof2_playtest.h"
 #include "bof2_fieldguide.h"
 #include "bof2_romedit.h"
 #include "bof2_testtools.h"
@@ -90,6 +92,7 @@ static void Bof2OnMachineReady(void)
     Bof2PaletteOnMachineReady();
     Bof2TestToolsOnMachineReady();
     Bof2SoundOnMachineReady();
+    Bof2PlaytestStart();
     Bof2SystemOnMachineReady();   /* its Esc-menu rows come last, above the host's achievements lines */
 }
 
@@ -114,6 +117,8 @@ static void Bof2BeforeRunFrame(void)
     Bof2StatsBeforeFrame();
     Bof2ApBeforeFrame();
     Bof2MusicBeforeFrame();
+    Bof2BattleSpeedBeforeFrame();
+    Bof2PlaytestBeforeFrame();
 }
 
 /* Host actions the player can bind to any key or button; never seen by the game. */
@@ -158,13 +163,20 @@ static void PrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *fram
     Bof2GuideFrameWidth(*frame_w);
 }
 
-/* The Field Guide first: its key opens it. */
+/* The playtest keys (off for players), then the Field Guide: its key opens it. */
 static int HandleEvent(const SDL_Event *event)
 {
-    return Bof2GuideHandleEvent(event) || Bof2MouseEvent(event);
+    return Bof2PlaytestEvent(event) || Bof2GuideHandleEvent(event) || Bof2MouseEvent(event);
 }
 
 static void Bof2OnReset(void) { Bof2StatsOnReset(); }
+
+/* Asked on every pump of the open settings menu. */
+static int SettingsMenuPump(void)
+{
+    Bof2PlaytestPanelPump("settings menu");
+    return Bof2JukeboxMenuAudio();
+}
 
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Breath of Fire II",
@@ -181,7 +193,7 @@ static const SnesDesktopHostGame kGameHost = {
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
     .prepare_rom         = Bof2PrepareRom,
-    .settings_menu_audio = Bof2JukeboxMenuAudio,
+    .settings_menu_audio = SettingsMenuPump,
     .on_machine_ready    = Bof2OnMachineReady,
     .before_run_frame    = Bof2BeforeRunFrame,
     .after_run_frame     = Bof2AfterRunFrame,

@@ -137,6 +137,8 @@ def main():
         if not ppm.exists(): raise SystemExit(f"FAIL no picture for {name}: see {out / 'shot.log'}")
         print("picture %s %dx%d" % ((out / f"{name}.png",) + png(ppm, out / f"{name}.png")))
     if play:
+        (data / "diagnostics").mkdir(exist_ok=True)
+        (data / "diagnostics" / "on.txt").touch()     # the marking keys
         print("playing; B marks a spot in", data / "diagnostics")
         subprocess.run(base + ["--load-state", str(play)])
 

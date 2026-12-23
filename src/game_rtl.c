@@ -38,6 +38,7 @@
 #include "beam_frame_driver.h"
 #include "bof2_fieldguide.h"
 #include "bof2_picture.h"
+#include "bof2_playtest.h"
 #include "bof2_testtools.h"
 #include "bof2_widescreen.h"
 #include "common_rtl.h"
@@ -54,7 +55,7 @@ void GameRunOneFrame(void)
 void GameDrawPpuFrame(void)
 {
     Bof2WideDrawPpuFrame();
-    Bof2TestToolsAfterDraw();
+    Bof2PlaytestAfterDraw();
 }
 
 /* The master-clock timeline (docs/FRAME_MODEL_HOSTS.md, "Hardware timing rules"): the SPC on the CPU's master

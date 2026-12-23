@@ -3,7 +3,7 @@
 /* The game's own options (docs/OPTIONS.md): one table for config.ini [Gameplay], the Esc menu and the features. */
 #include "mod_hook.h"
 
-enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_SLOWDOWN, OPT_CRASHES,
+enum { OPT_TEXT, OPT_RUN, OPT_BATTLES, OPT_BATTLE_SPEED, OPT_EXP, OPT_ZENNY, OPT_FLASH, OPT_WAVES, OPT_SLOWDOWN, OPT_CRASHES,
        OPT_AGILITY_UP, OPT_SHAMAN_LUCK, OPT_KUWADORA, OPT_BABARUKU, OPT_ENEMY_MAGIC, OPT_CONFIRM,
        /* bof2_lifetime.c, bof2_timer.c */
        OPT_STATS, OPT_TIMER, OPT_TIMER_START, OPT_TIMER_LIST, OPT_TIMER_CORNER,

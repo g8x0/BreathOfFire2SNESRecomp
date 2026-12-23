@@ -127,8 +127,9 @@ def run(a, top):
     check(not found, "release folder complete and clean", "; ".join(found))
 
     # ---- first run, everything beside the exe
-    play(game, TITLE, "--no-launcher", "--rom", a.rom, work=work)
+    play(game, TITLE + "key b 3\nwait 20\nkey n 3\nwait 20\nkey , 3\nwait 20\n", "--no-launcher", "--rom", a.rom, work=work)
     check((game / "config.ini").is_file() and (game / "keybinds.ini").is_file(), "starts with Windows alone on PATH and reaches the title")
+    check(not (game / "diagnostics").exists() and not list(game.rglob("mark-*")), "the playtest keys do nothing and leave nothing in a player's copy")
 
     # ---- as RecompLauncher starts it: nothing may change in the game folder
     clean = unzip(top / "Install folder")
@@ -180,8 +181,9 @@ def run(a, top):
     version = (ROOT / "VERSION").read_text().strip()
     old = unzip(top / "Updating").rename(top / "Updating" / "v0.0.9")
     mine = {"config.ini": b"[General]\nAutosave = 1\n# mine\n", "keybinds.ini": b"[player1]\na = Q\n", "retroachievements.token": b"nobody\nmade-up\n",
-            "rom.cfg": str(a.rom).encode(), "saves/save.srm": b"\x01" * 0x2000, "saves/save3.sav": b"state"}
+            "rom.cfg": str(a.rom).encode(), "saves/save.srm": b"\x01" * 0x2000, "saves/save3.sav": b"state", "diagnostics/on.txt": b"on"}
     (old / "saves").mkdir()
+    (old / "diagnostics").mkdir()   # a playtester's own: an update must not turn the marking keys off
     for name, content in mine.items(): (old / name).write_bytes(content)
     (old / GAME).write_bytes(b"old game")
     new = Path(dotnet("update", a.zip, old, "0.0.9", version, top / "launcher data"))

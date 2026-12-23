@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.1
+
+- Battle speed, 2x to 4x: attacks, spells and enemy turns play out faster. Menus, messages and the music keep their speed.
+  In the Companion and in the Esc menu, off at first.
+
 ## 0.2.0
 
 Everything new is off until you turn it on, except the first and the last three points.
