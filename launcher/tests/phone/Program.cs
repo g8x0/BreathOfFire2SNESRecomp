@@ -98,9 +98,10 @@ internal static class Program
                 Check(Find("tool-run:" + TranslationFinder.RyusuiId)?.Content as string == "Turn off", "its button now says Turn off");
                 view.Navigate("section:Randomizer"); Look("randomizer-ryusui");
                 Control Row(string id) => window.GetVisualDescendants().OfType<Control>().First(control => control.Name == "option:" + id);
-                Check(!Row("rando.enabled").IsEffectivelyEnabled && window.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Name == "option-off:rando.enabled" && block.IsVisible && block.Text!.StartsWith("Off in English (Ryusui)")), "the randomizer is greyed out and says why");
+                Check(Row("rando.enabled").IsEffectivelyEnabled, "the randomizer works with the translation");
                 view.Navigate("section:Gameplay"); Look("gameplay-ryusui");
-                Check(Row("play.text").IsEffectivelyEnabled && !Row("play.run").IsEffectivelyEnabled, "text speed is not, running is");
+                Check(Row("play.text").IsEffectivelyEnabled && !Row("play.run").IsEffectivelyEnabled, "text speed is not greyed out, running is");
+                Check(window.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Name == "option-note:play.run" && block.IsVisible && block.Text!.Contains("English (Ryusui) has its own running")), "and running says why");
                 controller.Commit("play.text", OptionValue.From("1")); for (var i = 0; i < 5; i++) Pump();
                 Check(Row("play.text").IsEffectivelyEnabled && !Row("play.run").IsEffectivelyEnabled, "and that stays so after a change is saved");
                 view.Navigate("section:" + GameAdapter.ModsPage); Pump();
