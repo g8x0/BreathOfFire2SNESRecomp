@@ -9,6 +9,8 @@
   edge from the first picture on; nothing drifts past beside "THE END". All of these were found by the robot player, which now plays the story.
 - **Widescreen, six battle backgrounds:** the sides now go on properly in the cellar fights (the cockroach, the gold fly, Kuwadora) and three
   other backgrounds. Walls, ledges and floors there used to break off in straight blocks.
+- **Widescreen, two more:** the forest around the inn in the woods reaches the left edge, and no slices of stone blocks lie on the floor in the
+  fights in the brick hall.
 - **Widescreen at Highfort:** no second tower in the water beside the island, no loose castle pieces beside the broken bridge, and the castle
   no longer disappears when you stand on the far side of it.
 - **Music packs no longer make the game wait for the disk.** Each track was opened and read while the game stood still for it, so a slow or

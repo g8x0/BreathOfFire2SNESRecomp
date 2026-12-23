@@ -143,6 +143,7 @@ def by_hand(k, left, right, done):
                 n = x // 4 + 1; col = 28 + x % 4; row = y - n + up
                 right[y, x] = (at(col, max(y - n, 0)) if row <= 7 or row >= 11 else at(6 + x, y + 6 + up) if n == 1
                                else at(10 + x % 4, row + 8))
+            if k == 0x2FC and x < SIDE - 4 and y > 16: left[y, x] = left[y - 3, x]         # tops of blocks cut off by the box: floor instead
             if k == 0x2D7:                              # the same pit with floor behind it up to the wall
                 n = x // 4 + 1; row = y - n
                 right[y, x] = (at(28 + x % 4, row) if row >= 9 else at(6 + x, y + 8) if row >= 5 and n == 1

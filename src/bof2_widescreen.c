@@ -481,7 +481,7 @@ enum { kOuter = 0x80, kStray = 0x40 };
 typedef struct { uint16_t map; uint8_t layers, period, left, right; } OpenMap;   /* period: tile columns to repeat, 0: found by Period() */
 static const OpenMap kOpen[] = {
     {0x001, 3 | kOuter, 0, 0, 58}, {0x004, 3}, {0x008, 3 | kStray, 0, 0, 47}, {0x00C, 3 | kStray, 0, 20, 0}, {0x00D, 3 | kStray, 0, 22, 63}, {0x00F, 3, 0, 0, 54}, {0x011, 3, 16, 0, 56}, {0x012, 3}, {0x014, 3, 2},
-    {0x015, 3, 0, 0, 56}, {0x017, 3, 2}, {0x01B, 3 | kOuter}, {0x01D, 3 | kStray, 0, 0, 80}, {0x01E, 2, 0, 0, 80}, {0x01F, 2}, {0x021, 3}, {0x02E, 3 | kOuter, 32},
+    {0x015, 3, 0, 0, 56}, {0x016, 3}, {0x017, 3, 2}, {0x01B, 3 | kOuter}, {0x01D, 3 | kStray, 0, 0, 80}, {0x01E, 2, 0, 0, 80}, {0x01F, 2}, {0x021, 3}, {0x02E, 3 | kOuter, 32},
     {0x02F, 3}, {0x03A, 3}, {0x047, 3}, {0x048, 3}, {0x05A, 1}, {0x05B, 1}, {0x062, 2}, {0x064, 1}, {0x06D, 3}, {0x06E, 3, 0, 32, 64}, {0x06F, 3},
     {0x180, 3}, {0x181, 1, 0, 28, 72}, {0x186, 3}, {0x187, 3}, {0x189, 3}, {0x1C1, 1}, {0x1CE, 3}};
 
