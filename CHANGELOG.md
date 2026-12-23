@@ -6,7 +6,11 @@
   left the map, so walls and chests were cut at the edges of the middle picture. They fit again.
 - **Widescreen, smaller things:** the sides stay on during the earthquake on the world map after Trout; no strip of stone, black or
   clearing in the forest beside three of the township's looks; no green bars beside the whale's throat; the forest at W-Cape reaches the
-  edge from the first picture on. All of these were found by the robot player, which now plays the story.
+  edge from the first picture on; nothing drifts past beside "THE END". All of these were found by the robot player, which now plays the story.
+- **Widescreen, six battle backgrounds:** the sides now go on properly in the cellar fights (the cockroach, the gold fly, Kuwadora) and three
+  other backgrounds. Walls, ledges and floors there used to break off in straight blocks.
+- **Widescreen at Highfort:** no second tower in the water beside the island, no loose castle pieces beside the broken bridge, and the castle
+  no longer disappears when you stand on the far side of it.
 - **Many more options work in the translations.** Ryusui's English, German and Portuguese now also have the Field Guide, enemy HP, battle
   speed, stats and timer, smooth motion, the sorted bag, the randomizer and the switches of the **Definitive** page, such as **Fusion lasts**.
   They were off there because nobody had tested them.

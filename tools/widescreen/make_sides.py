@@ -24,9 +24,11 @@ SET = {
     "C": dict(want=160, pw=.02, edge=9., hold=1.), "D": dict(want=390, pw=.05, edge=9., hold=0.),
     "E": dict(want=390, pw=.15, edge=9., hold=12.),
 }
-GROUNDS = [k for k in range(0x2C0, 0x300) if k not in SKIP]
-LEFT = dict(zip(GROUNDS, "TBCTBAADEBAABAAAABDBEAAAEADAABCAACCCAAACAAAAAAABAAAACABE"))
-RIGHT = dict(zip(GROUNDS, "AAAAEBAEAATAADEAAADAETCCABDDATCAAABADADDCDAADADCDADAETBE"))
+GROUNDS = [k for k in range(0x2BB, 0x300) if k not in SKIP]
+LEFT = dict(zip(GROUNDS, "BTTTT"
+                         "TBCTBAADEBAABAAAABDBEAAAEADAABCAACCCAAACAAAAAAABAAAACABE"))
+RIGHT = dict(zip(GROUNDS, "TDATT"
+                          "AAAAEBAEAATAADEAAADAETCCABDDATCAAABADADDCDAADADCDADAETBE"))
 # (first column, last column, first row, last row) a side never copies: things there should be only one of.
 KEEP = {
     (0x2C5, 0): [(1, 18, 0, 11), (4, 18, 12, 14)], (0x2C5, 1): [(1, 18, 0, 14)],
@@ -118,6 +120,34 @@ def by_hand(k, left, right, done):
             if k == 0x2CF:                              # two walks leave to the right, nothing between them
                 n = x // 4 + 1; col = 28 + x % 4
                 right[y, x] = at(col, y + n) if y + n <= 6 else at(col, y - n) if y - n >= 7 else at(0, 0)
+            if k == 0x2EC:                              # walks over a pit: every edge moves a row for every four columns
+                n = (out + 3) // 4; col = 4 * n - out
+                left[y, x] = (at(col, min(y + n, 19)) if y + n >= (14 if n > 5 and col > 1 else 13) else at(0, 0) if y < n else at(col, y - n))
+                n = x // 4 + 1; col = 28 + x % 4
+                right[y, x] = at(col, y + n) if y + n <= 5 else at(col, y - n) if y - n >= 7 else at(col, 6)
+            if k == 0x2BB:                              # a wall in front, a row up for every four columns, on its own foot
+                n = (out + 3) // 4; col = 4 * n - out; row = y + n
+                if row >= 22: left[y, x] = at(16 + col, row - 16)
+                elif row >= 14:
+                    row = row if row < ROWS else row - 3
+                    left[y, x] = at(1 if col == 3 and row > 15 else col, row)
+            if k == 0x2BC:                              # two walls: bricks, a foot a row lower for every four columns, floor
+                n = (out + 3) // 4; col = 4 * n - out
+                if y - n < 6: left[y, x] = at(col, y & 1)
+                elif y - n < 9: left[y, x] = at(col, y - n)
+                n = x // 4; col = x % 4
+                if y - n >= 11: right[y, x] = at(28 + col, y - n - 1)
+                else: right[y, x] = at(24 + col, 6) if (y + n) % 2 == 0 else at(20 if col == 0 else 24 + col, 5)
+            if k in (0x2BD, 0x2DA):                     # a walk along a pit: three edges, all a row lower for every four columns
+                up = 2 if k == 0x2DA else 0             # (2DA: the same place, two rows higher)
+                n = x // 4 + 1; col = 28 + x % 4; row = y - n + up
+                right[y, x] = (at(col, max(y - n, 0)) if row <= 7 or row >= 11 else at(6 + x, y + 6 + up) if n == 1
+                               else at(10 + x % 4, row + 8))
+            if k == 0x2D7:                              # the same pit with floor behind it up to the wall
+                n = x // 4 + 1; row = y - n
+                right[y, x] = (at(28 + x % 4, row) if row >= 9 else at(6 + x, y + 8) if row >= 5 and n == 1
+                               else at(10 + x % 4, row + 10) if row >= 5 else at(24, 2) if x == y == 0
+                               else at(20 + x % 12, 12 + y % 3))
             if k == 0x2CE:                              # a statue every eight columns, two rows lower each time
                 n, o = divmod(out - 1, 8); row = y - 2 * n
                 a = at(31 - o, row) if o < 2 and row < 12 else at(7 - o, row - 2)
@@ -154,12 +184,12 @@ def main():
     ap.add_argument("--port", type=int, default=4714); ap.add_argument("--only")
     a = ap.parse_args()
     work = Path(a.work).resolve(); states = work / "states"; states.mkdir(parents=True, exist_ok=True)
-    want = [k for k in range(0x2C0, 0x300) if k not in SKIP and (not a.only or f"{k:03X}" in a.only.split(","))]
+    want = [k for k in GROUNDS if (not a.only or f"{k:03X}" in a.only.split(","))]
     if any(not (states / f"{k:03X}.sav").exists() for k in want):
         runs = []
         for half in (0, 1):
             script = work / f"grounds{half}.lua"
-            script.write_text(f'OUT="{states.as_posix()}/" STATE="{Path(a.state).resolve().as_posix()}" FIRST={0x2C0 + 32 * half} '
+            script.write_text(f'OUT="{states.as_posix()}/" STATE="{Path(a.state).resolve().as_posix()}" FIRST={(0x2BB, 0x2E0)[half]} '
                               f'LAST={0x2DF + 32 * half}\n' + Path(__file__).with_suffix(".lua").read_text())
             runs.append(subprocess.Popen([sys.executable, str(ROOT / "tools/route/lua/luaroute.py"), "--exe", a.exe, "--rom", a.rom,
                                           "--data", str(work / f"data{half}"), "--state", a.state, "--port", str(a.port + half),

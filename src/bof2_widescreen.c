@@ -381,7 +381,7 @@ static void RoomsUpdate(const Ppu *ppu, const int cam[2])
                 int n = 0;
                 for (unsigned i = 0; i < 256; i++)
                     n += CellColour(ppu, colour, fx + (i & 15), fy + (i >> 4)) == best;
-                s_rooms.have = n >= 128;
+                s_rooms.have = n >= 128 && MapId() != 0x01D;   /* a castle and a tower with a gap in the bridge: one place */
             }
             if (s_rooms.have) {
                 memset(s_rooms.filled, 0, sizeof s_rooms.filled);
@@ -481,8 +481,8 @@ enum { kOuter = 0x80, kStray = 0x40 };
 typedef struct { uint16_t map; uint8_t layers, period, left, right; } OpenMap;   /* period: tile columns to repeat, 0: found by Period() */
 static const OpenMap kOpen[] = {
     {0x001, 3 | kOuter, 0, 0, 58}, {0x004, 3}, {0x008, 3 | kStray, 0, 0, 47}, {0x00C, 3 | kStray, 0, 20, 0}, {0x00D, 3 | kStray, 0, 22, 63}, {0x00F, 3, 0, 0, 54}, {0x011, 3, 16, 0, 56}, {0x012, 3}, {0x014, 3, 2},
-    {0x015, 3, 0, 0, 56}, {0x017, 3, 2}, {0x01B, 3 | kOuter}, {0x01D, 3}, {0x01E, 3, 0, 0, 80}, {0x01F, 2}, {0x021, 3}, {0x02E, 3 | kOuter, 32},
-    {0x02F, 3}, {0x03A, 3}, {0x05A, 1}, {0x05B, 1}, {0x062, 2}, {0x064, 1}, {0x06D, 3}, {0x06E, 3, 0, 32, 64}, {0x06F, 3},
+    {0x015, 3, 0, 0, 56}, {0x017, 3, 2}, {0x01B, 3 | kOuter}, {0x01D, 3 | kStray, 0, 0, 80}, {0x01E, 2, 0, 0, 80}, {0x01F, 2}, {0x021, 3}, {0x02E, 3 | kOuter, 32},
+    {0x02F, 3}, {0x03A, 3}, {0x047, 3}, {0x048, 3}, {0x05A, 1}, {0x05B, 1}, {0x062, 2}, {0x064, 1}, {0x06D, 3}, {0x06E, 3, 0, 32, 64}, {0x06F, 3},
     {0x180, 3}, {0x181, 1, 0, 28, 72}, {0x186, 3}, {0x187, 3}, {0x189, 3}, {0x1C1, 1}, {0x1CE, 3}};
 
 static const OpenMap *Open(void)
@@ -498,6 +498,7 @@ enum { kNoEnd = 9999 };
 static int16_t s_ends[2][2][16];
 static uint8_t s_period[2][2][16];
 static uint8_t s_far[2][16];       /* for a far view: the block that goes on, [right][row] */
+static uint8_t s_low[2][16];       /* its last line of tiles instead: a far view that ends just above the picture's end */
 
 static unsigned BlockAt(int layer, int bx, unsigned by)
 {
@@ -544,7 +545,7 @@ static void EndsUpdate(int layer)
     if (s_map.world || !(parallax || (open && open->layers >> layer & 1))) return;
     const unsigned fill = s_map.fill[layer];
     for (int k = 0; k <= 1; k++) {
-        const unsigned by = (unsigned)(s_cam[layer][1] + k * 223) >> 8 & 15;
+        const unsigned by = (unsigned)(s_cam[layer][1] + k * 224) >> 8 & 15;   /* line n shows row scroll + n + 1 */
         if (!parallax && open->map == 0x014 && layer && by == 3) continue;   /* only a palm at the edge there; above and below it is sky and sea */
         for (int right = 0; right <= 1; right++) {
             const int step = right ? 1 : -1, far = (right ? s_cam[layer][0] + 255 + side : s_cam[layer][0] - side) >> 8;
@@ -552,6 +553,13 @@ static void EndsUpdate(int layer)
             const int limit = parallax || !open ? 0 : (right ? open->right : open->left) * 2;
             if (!parallax && open->layers & kStray && !limit) continue;
             int bx = seen >> 8;
+            const unsigned above = (by - 1) & 15;
+            if (parallax) s_low[right][by] = 0;
+            if (parallax && k && bx <= 15 && BlockAt(layer, bx, by) == fill && s_ends[layer][right][above] != kNoEnd) {
+                s_ends[layer][right][by] = s_ends[layer][right][above];
+                s_far[right][by] = s_far[right][above];
+                s_low[right][by] = 1;
+            }
             if (bx > 15 || BlockAt(layer, bx, by) == fill) continue;   /* the console shows the fill itself */
             while (bx != far + step && bx + step >= 0 && bx + step <= 15 && BlockAt(layer, bx + step, by) != fill) bx += step;
             const unsigned block = BlockAt(layer, bx, by);
@@ -589,7 +597,8 @@ static WsShadowSource Provide(void *context, uint32_t wtx, uint32_t wty, uint16_
         if (west || east) {
             /* A far view goes on with a whole block, the ground with its last columns. */
             const int p = s_period[layer][east][by];
-            *entry = Parallax(layer) ? Word(MetaIn(s_far[east][by], (x >> 1) & 15, (y >> 1) & 15), x, y)
+            const unsigned fy = Parallax(layer) && s_low[east][by] ? 31 : y;
+            *entry = Parallax(layer) ? Word(MetaIn(s_far[east][by], (x >> 1) & 15, (fy >> 1) & 15), x, fy)
                                      : Entry(layer, (unsigned)(west ? l + (p - 1 - (l - 1 - tx) % p) : r - p + (tx - r) % p) & 511, y);
             return kWsShadowMarginOverride;
         }
@@ -613,7 +622,7 @@ static WsShadowSource Provide(void *context, uint32_t wtx, uint32_t wty, uint16_
 /* The layer's camera for this picture: work RAM's, moved to the phase of the scroll the picture really has (work
  * RAM can already be the next frame's). Only the last three bits compare: where a map's column 0 lies in the
  * tilemap ring depends on where the map was entered. */
-static struct { uint32_t scene; int known, x, y; } s_ring[2];   /* camera minus scroll, of the last proven picture */
+static struct { uint32_t scene; int known, lost, x, y; } s_ring[2];   /* camera minus scroll, of the last proven picture */
 
 /* Cells of the picture that are not the map's if the layer's camera is at cx, cy. Stops counting past limit. */
 static int CameraMisses(const Ppu *ppu, int layer, int cx, int cy, int limit)
@@ -632,6 +641,23 @@ static int CameraMisses(const Ppu *ppu, int layer, int cx, int cy, int limit)
     return misses;
 }
 
+/* Entered, or loaded, while the screen already shakes: no distance is known, so look for the place that fits. */
+static void CameraSearch(const Ppu *ppu, int layer)
+{
+    const int bx = s_cam[layer][0], by = s_cam[layer][1];
+    if (CameraMisses(ppu, layer, bx, by, kUnlike) <= kUnlike) return;
+    for (int i = 1; i <= 2 * (kShake / 8); i++) {
+        const int d = (i & 1 ? 1 : -1) * ((i + 1) / 2) * 8;
+        for (int up = 0; up <= 1; up++) {
+            const int cx = (bx + (up ? 0 : d)) & kMapMask, cy = (by + (up ? d : 0)) & kMapMask;
+            if (CameraMisses(ppu, layer, cx, cy, kUnlike / 8) > kUnlike / 8) continue;
+            s_cam[layer][0] = cx;
+            s_cam[layer][1] = cy;
+            return;
+        }
+    }
+}
+
 static void Camera(const Ppu *ppu, int layer, uint32_t scene)
 {
     const unsigned at = 0x0D34 + 8u * (unsigned)layer, off = 0x0E57 + 4u * (unsigned)layer;
@@ -642,34 +668,21 @@ static void Camera(const Ppu *ppu, int layer, uint32_t scene)
      * wrong tile. Within one stay on a map the camera and the scroll keep their distance, so that one decides. But a
      * battle, a menu or a door to the same map lays the tilemap out anew. In a cave that is mostly black the old distance
      * would still pass for proven, so when the two disagree the picture itself decides. */
-    if (!s_ring[layer].known || s_ring[layer].scene != scene) {
-        /* Entered, or loaded, while the screen already shakes: no distance is known, so look for the place that fits. */
-        const int bx = s_cam[layer][0], by = s_cam[layer][1];
-        if (CameraMisses(ppu, layer, bx, by, kUnlike) <= kUnlike) return;
-        for (int i = 1; i <= 2 * (kShake / 8); i++) {
-            const int d = (i & 1 ? 1 : -1) * ((i + 1) / 2) * 8;
-            for (int up = 0; up <= 1; up++) {
-                const int cx = (bx + (up ? 0 : d)) & kMapMask, cy = (by + (up ? d : 0)) & kMapMask;
-                if (CameraMisses(ppu, layer, cx, cy, kUnlike / 8) > kUnlike / 8) continue;
-                s_cam[layer][0] = cx;
-                s_cam[layer][1] = cy;
-                return;
-            }
-        }
-        return;
-    }
+    if (!s_ring[layer].known || s_ring[layer].scene != scene) { CameraSearch(ppu, layer); return; }
     const int dx = (((int)ppu->hScroll[layer] + s_ring[layer].x - x + 256) & 511) - 256;
     const int dy = (((int)ppu->vScroll[layer] + s_ring[layer].y - y + 128) & 255) - 128;
-    if (dx < -kShake || dx > kShake || dy < -kShake || dy > kShake) return;
+    if (dx < -kShake || dx > kShake || dy < -kShake || dy > kShake) { if (s_ring[layer].lost) CameraSearch(ppu, layer); return; }
     const int rx = (x + dx) & kMapMask, ry = (y + dy) & kMapMask;
     if ((rx != s_cam[layer][0] || ry != s_cam[layer][1])
-        && CameraMisses(ppu, layer, s_cam[layer][0], s_cam[layer][1], kEvery) < CameraMisses(ppu, layer, rx, ry, kEvery)) return;
+        && CameraMisses(ppu, layer, s_cam[layer][0], s_cam[layer][1], kEvery) < CameraMisses(ppu, layer, rx, ry, kEvery)) { if (s_ring[layer].lost) CameraSearch(ppu, layer); return; }
     s_cam[layer][0] = rx;
     s_cam[layer][1] = ry;
+    if (s_ring[layer].lost) CameraSearch(ppu, layer);
 }
 
 static void CameraProven(const Ppu *ppu, int layer, uint32_t scene, int proven)
 {
+    s_ring[layer].lost = !proven;
     if (!proven) return;   /* the old distance stays: Camera() asks the picture whether it still fits */
     s_ring[layer].scene = scene;
     s_ring[layer].known = 1;
@@ -797,6 +810,13 @@ extern int snes_frame_counter;
 enum { kOpening = 64 };
 static int s_battle_from;    /* the frame the battle began */
 
+/* "THE END" stands on the sea in the lower left corner of the world map, hidden by a window outside the jewel. The map's
+ * own objects still pass by beside it. */
+static int TheEnd(const Ppu *ppu)
+{
+    return s_map.world && (ppu->screenWindowed[0] & 1) && s_cam[0][0] < 256 && s_cam[0][1] >= 3584 && s_cam[0][1] < 3840;
+}
+
 static void FieldPolicy(const Ppu *ppu)
 {
     const unsigned on = ppu->screenEnabled[0] | ppu->screenEnabled[1];
@@ -812,6 +832,7 @@ static void FieldPolicy(const Ppu *ppu)
     WsGuardStats st;
     Camera(ppu, 0, scene);
     if (second) Camera(ppu, 1, scene);
+    if (TheEnd(ppu)) { s_pic.why = "the end"; return; }
     RoomsUpdate(ppu, s_cam[0]);
     for (int layer = 0; layer <= second; layer++) {
         EndsUpdate(layer);
