@@ -30,6 +30,7 @@
 #include "bof2_palette.h"
 #include "bof2_stats.h"
 #include "bof2_timer.h"
+#include "bof2_tts.h"
 
 #if !BOF2_TEST_TOOLS
 
@@ -68,6 +69,31 @@ uint32 Bof2TestFormation(CpuState *cpu, uint32 pc24)
     fprintf(stderr, "[test] formation %02X\n", (unsigned)s_formation);
     s_formation = -1;
     return (pc24 & 0xFF0000u) | 0xDF90u;
+}
+
+/* The picture in numbers, for the robot player: brightness, then for the left side, middle and right side the share of
+   the commonest colour in percent and that colour, and a sum of the middle that changes with the picture. */
+static void Look(char *result, size_t cap)
+{
+    if (!g_ppu || !g_ppu->renderBuffer) { snprintf(result, cap, "none"); return; }
+    const int l = g_ppu->extraFrameLeft, r = g_ppu->extraFrameRight, x0[4] = { 0, l, l + 256, l + 256 + r };
+    unsigned share[3] = { 0 }, colour[3] = { 0 }, h = 2166136261u;
+    for (int part = 0; part < 3; part++) {
+        static uint16_t count[32768];
+        memset(count, 0, sizeof count);
+        unsigned n = 0, best = 0;
+        for (int y = 2; y < 222; y += 2) for (int x = x0[part]; x < x0[part + 1]; x += 2) {
+            const uint8_t *p = g_ppu->renderBuffer + (size_t)y * g_ppu->renderPitch + (size_t)x * 4;
+            const unsigned c = (unsigned)(p[0] >> 3 | (p[1] >> 3) << 5 | (p[2] >> 3) << 10);
+            n++;
+            if (++count[c] > count[best]) best = c;
+            if (part == 1) h = (h ^ c) * 16777619u;
+        }
+        share[part] = n ? count[best] * 100u / n : 0;
+        colour[part] = best;
+    }
+    snprintf(result, cap, "%d %u %u %u %u %u %u %08X", g_ppu->inidisp & 0x80 ? -1 : g_ppu->inidisp & 15,
+             share[0], colour[0], share[1], colour[1], share[2], colour[2], h);
 }
 
 static void WriteBmp(const char *path);
@@ -185,6 +211,13 @@ static int GameCommand(const char *name, const char *args, char *result, size_t 
     if (!strcmp(name, "dump")) return DumpPicture(args);
     if (!strcmp(name, "shot")) { WriteBmp(args); return 1; }
     if (!strcmp(name, "hud")) { WriteHud(args); return 1; }
+    if (!strcmp(name, "said")) {
+        unsigned pages;
+        const char *said = Bof2TtsSaid(&pages);
+        snprintf(result, cap, "%u %s", pages, said);
+        return 1;
+    }
+    if (!strcmp(name, "look")) { Look(result, cap); return 1; }   /* tools/robot */
     if (!strcmp(name, "menu")) return MenuPicture(args, result, cap);
     snprintf(result, cap, "unknown command %s", name);
     return 0;

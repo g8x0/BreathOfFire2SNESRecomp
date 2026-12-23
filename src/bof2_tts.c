@@ -310,12 +310,20 @@ static void enumerate_voices(void) {}
 
 /* ---------------------------------------------------------------- hooks */
 
+static char s_said[kLineCap];                                   /* the last page, for the test tools */
+static unsigned s_pages;
+const char *Bof2TtsSaid(unsigned *pages) { *pages = s_pages; return s_said; }
+
 static void flush_page(void)
 {
     end_kind();
     while (s_len && s_line[s_len - 1] == ' ') s_len--;
     s_line[s_len] = 0;
-    if (s_len && s_on) enqueue(s_line);
+    if (s_len && s_on) {
+        enqueue(s_line);
+        snprintf(s_said, sizeof s_said, "%s", s_line);
+        s_pages++;
+    }
     if (s_len && s_captions) { snprintf(s_caption, sizeof s_caption, "%s", s_line); s_caption_frame = snes_frame_counter; }
     s_len = 0;
 }
