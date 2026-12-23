@@ -28,7 +28,7 @@ def play(a, name, script, on):
         (d / "diagnostics").mkdir()
         (d / "diagnostics" / "on.txt").write_text("on\n")
     (d / "s.txt").write_text(script)
-    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", BOF2_DIAG_NOTE="the well is odd", BOF2_DIAG_PANEL_MARK="1",
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x0001/0x0001", BOF2_DIAG_NOTE="the well is odd", BOF2_DIAG_PANEL_MARK="1",
                SNESRECOMP_SETTINGS_OPEN_AT="400", SNESRECOMP_SETTINGS_SCRIPT="W,W,W,B", BOF2_HASH_LOG=str(d / "hash.csv"))
     env.pop("BOF2_DIAG_DIR", None)
     r = subprocess.run([str(Path(a.exe).resolve()), "--no-launcher", "--unpaced", "--rom", a.rom, "--data-dir", str(d), "--load-state",

@@ -39,7 +39,7 @@ def main():
     down = "D," * a.jukebox_row
     for name, script in (("with", down + "A,D,D,D,D,D,A," + "W," * 16 + "D,A," + "W," * 12 + "B,W,B"), ("without", "W,B")):
         wav = data / f"menu-{name}.wav"
-        env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SNESRECOMP_SETTINGS_OPEN_AT="100",
+        env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x0001/0x0001", SNESRECOMP_SETTINGS_OPEN_AT="100",
                    SNESRECOMP_SETTINGS_SCRIPT=script, SNESRECOMP_CAPTURE_WAV=str(wav))
         r = subprocess.run([exe, "--no-launcher", "--unpaced", "--rom", a.rom, "--data-dir", str(data), "--load-state", a.state,
                             "--exit-at-frame", "400"], env=env, capture_output=True, text=True, errors="replace")

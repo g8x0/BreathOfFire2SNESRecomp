@@ -47,7 +47,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$EXE" "$TMP/"
 printf 'quit\n' > "$TMP/q.txt"
-( cd "$TMP" && SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy ./BreathOfFire2SNESRecomp.exe --no-launcher --rom "$BOF2_ROM" --unpaced --script q.txt > log 2>&1 )
+( cd "$TMP" && SDL_AUDIODRIVER=dummy SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0001/0x0001 SDL_VIDEODRIVER=dummy ./BreathOfFire2SNESRecomp.exe --no-launcher --rom "$BOF2_ROM" --unpaced --script q.txt > log 2>&1 )
 [ -f "$TMP/config.ini" ] || { echo "the game wrote no config.ini" >&2; exit 1; }
 cp "$TMP/config.ini" "$STAGE/config.default.ini"
 

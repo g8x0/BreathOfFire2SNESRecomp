@@ -49,7 +49,7 @@ def play(a, speed):
     d.mkdir(parents=True, exist_ok=True)
     (d / "config.ini").write_text(f"[Gameplay]\nBattleSpeed={speed - 1}\nTextSpeed=0\n")
     (d / "s.txt").write_text(SCRIPT)
-    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", BOF2_BATTLE_SPEED_LOG="1", BOF2_FFAUDIO_LOG="1",
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x0001/0x0001", BOF2_BATTLE_SPEED_LOG="1", BOF2_FFAUDIO_LOG="1",
                BOF2_HASH_LOG=str(d / "hash.csv"), BOF2_FF_DUMP_SHADOW=str(d / "shadow.raw"))
     t = time.monotonic()
     r = subprocess.run([str(Path(a.exe).resolve()), "--no-launcher", "--rom", a.rom, "--data-dir", str(d), "--load-state", a.state,

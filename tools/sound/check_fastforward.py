@@ -56,7 +56,7 @@ def main():
     for mode, name in enumerate(("normal tempo", "sped up", "mute")):
         (data / "config.ini").write_text(f"[General]\nTurboSpeed=4\n[Sound]\nFastForwardMusic={mode}\n")
         raw = data / f"ff{mode}.raw"
-        env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", BOF2_FFAUDIO_LOG="1", BOF2_SOUND_LOG="1",
+        env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x0001/0x0001", BOF2_FFAUDIO_LOG="1", BOF2_SOUND_LOG="1",
                    BOF2_FF_DUMP_SHADOW=str(raw))
         r = subprocess.run([exe, "--no-launcher", "--rom", a.rom, "--data-dir", str(data), "--load-state", a.state,
                             "--script", str(data / "ff.txt")], env=env, capture_output=True, text=True, errors="replace")
@@ -83,7 +83,7 @@ def main():
     (data / "pack" / "ff.txt").write_text("wait 120\nturbo on\nwait 2400\nturbo off\nwait 60\nquit\n")
     r = subprocess.run([exe, "--no-launcher", "--rom", a.rom, "--data-dir", str(data / "pack"), "--load-state", a.state,
                         "--script", str(data / "pack" / "ff.txt")], env=dict(os.environ, SDL_VIDEODRIVER="dummy",
-                        SDL_AUDIODRIVER="dummy", BOF2_FFAUDIO_LOG="1"), capture_output=True, text=True, errors="replace")
+                        SDL_AUDIODRIVER="dummy", SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x0001/0x0001", BOF2_FFAUDIO_LOG="1"), capture_output=True, text=True, errors="replace")
     at = [float(v) for v in re.findall(r"pack track at ([\d.]+) s", r.stderr)]
     ok = len(at) == 2 and 9 < at[1] - at[0] < 13
     bad |= not ok

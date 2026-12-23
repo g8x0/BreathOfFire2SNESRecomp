@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 EXE="${BOF2_EXE:-$HERE/build/BreathOfFire2SNESRecomp.exe}"
 mkdir -p "$OUT/shots" "$OUT/data"
 towin() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else echo "$1"; fi; }
-SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy \
+SDL_AUDIODRIVER=dummy SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0001/0x0001 SDL_VIDEODRIVER=dummy \
 SNESRECOMP_SCREENSHOT_DIR="$(towin "$OUT/shots")" SNESRECOMP_SCREENSHOT_FROM=$((FRAMES - 60)) \
 "$EXE" --no-launcher --rom "$ROM" --data-dir "$(towin "$OUT/data")" \
   --unpaced --exit-at-frame "$FRAMES" > "$OUT/run.log" 2>&1
