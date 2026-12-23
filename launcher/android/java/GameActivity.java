@@ -20,7 +20,6 @@ public final class GameActivity extends SDLActivity {
     static native void nativeButtons(int buttons);
     static native void nativeCommand(int which, boolean down);
     static native int nativeState();
-    static native int[] nativeLook();
     static native void nativeStop();
     static native void nativePause(boolean paused);
 
@@ -48,8 +47,6 @@ public final class GameActivity extends SDLActivity {
                     ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                     : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         mLayout.setBackgroundColor(Color.rgb(8, 17, 25));
-        final CrtLook look = new CrtLook(this);      // over the picture, under the buttons
-        addContentView(look, new ViewGroup.LayoutParams(-1, -1));
         overlay = new TouchOverlay(this);
         addContentView(overlay, new ViewGroup.LayoutParams(-1, -1));
         if (Build.VERSION.SDK_INT >= 33)

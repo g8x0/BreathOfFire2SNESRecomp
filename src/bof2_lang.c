@@ -60,7 +60,7 @@ enum { kLangCount = sizeof kLangs / sizeof kLangs[0], kHeader = 0x200, kMaxPatch
 static const char *const kProven[] = {
     "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
     "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
-    "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic", "ScreenLook",
+    "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic",
     "BattleSpeed", "SharedExp", "PartyChange", "UncapDamage", "UncapStats", "EnemyHp", "SortBag", "Stats", "Timer", "TimerStart", "TimerSplits", "TimerCorner", "SmoothMotion",
     "FieldGuide", "GuideKey", "GuideMonsters", "GuideSpoilers", "MissableNotices", "GuideWindow",
     "DeEnemies", "DeItems", "DeSpells", "DeLearn", "DeStart", "DeLevels", "DeDrops", "DeShops", "DeWisdom",

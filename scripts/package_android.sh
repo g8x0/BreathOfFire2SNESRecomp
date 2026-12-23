@@ -43,6 +43,10 @@ rm -rf "$P"; mkdir -p "$L"
 cp "$DEFAULT_CONFIG" "$P/config.default.ini"
 cp LICENSE README.md THIRD-PARTY.md "$P/"
 python -I scripts/add_translation.py "$BOF2_RYUSUI_ZIP" "$P"
+# The picture filters. Android's packer drops folders that begin with _ (the filters' parts), so they travel as u_...;
+# MainActivity gives them their names back.
+mkdir -p "$P/assets"; cp -r $SR/runner/assets/shaders "$P/assets/shaders"
+for f in "$P"/assets/shaders/_*; do mv "$f" "$P/assets/shaders/u$(basename "$f")"; done
 # As in package_release.sh, without what only the Windows build has.
 cp $SR/LICENSE "$L/snesrecomp-LICENSE.md"
 cp $SR/THIRD_PARTY_ATTRIBUTION.md "$L/snesrecomp-THIRD_PARTY_ATTRIBUTION.md"
@@ -82,7 +86,7 @@ rm -f "dist/$NAME.apk" "dist/$NAME.apk.sha256"
 
 LIST="$(unzip -l "$APK")"
 if grep -iE '\.(sfc|smc|swc|fig|ips|bps|ups|srm|sav|state|pcm|msu|gba|spc|token|keystore|lua)$|/config\.ini$|keybinds\.ini|rom\.cfg|recomp.ui' <<< "$(grep -v '/licenses/\|assets/game/languages/Breath of Fire 2 Retranslation (v1.2b).ips$' <<< "$LIST")"; then echo "refusing: private files in the APK" >&2; exit 1; fi
-for need in "lib/$ABI/libmain.so" assets/game/config.default.ini assets/game/LICENSE assets/game/licenses/SDL3-LICENSE.txt "assets/game/languages/Breath of Fire 2 Retranslation (v1.2b).ips" assets/game/languages/Readme.txt; do
+for need in "lib/$ABI/libmain.so" assets/game/assets/shaders/crt-soft.glslp assets/game/assets/shaders/u_passes/ assets/game/assets/shaders/u_lut/ assets/game/assets/shaders/u_licenses/ assets/game/config.default.ini assets/game/LICENSE assets/game/licenses/SDL3-LICENSE.txt "assets/game/languages/Breath of Fire 2 Retranslation (v1.2b).ips" assets/game/languages/Readme.txt; do
   grep -qF "$need" <<< "$LIST" || { echo "refusing: no $need in the APK" >&2; exit 1; }
 done
 cp "$APK" "dist/$NAME.apk"

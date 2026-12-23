@@ -46,10 +46,11 @@ on the [Issues page](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issue
 
 ## What is different from Windows
 
-**CRT look:** the launcher's Filters page and the in-game settings (GAME, PICTURE) have `Scanlines` and `Old TV`. They are
-drawn over the picture, so they cost next to nothing. The Windows shaders themselves need desktop OpenGL.
+**Picture filters:** the same shaders as on Windows (CRT, LCD, sharp pixels, warm, HQ2x to HQ4x, xBRZ), on the launcher's
+Filters page and in the in-game settings. They need OpenGL ES 3; without it the plain picture stays and a message says so.
+They are new and have not been tried on a real phone yet. HQ4x and xBRZ are the heaviest.
 
-Not on Android: those shaders, keyboard and mouse settings, the Field Guide in a window of its own, reading
+Not on Android: keyboard and mouse settings, the Field Guide in a window of its own, reading
 dialogue aloud (large captions are there), the Companion's jukebox (the one in the in-game settings works), and
 installing Breath of Fire II into Archipelago. Joining a room works.
 

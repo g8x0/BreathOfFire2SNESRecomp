@@ -7,8 +7,9 @@
   They were off there because nobody had tested them.
 - **An obvious way back from a translation:** **Original English** is now the first button on **Translations and mods**, and every page with
   greyed-out settings names it. The translation stays added.
-- **Android: a CRT look.** The launcher's Filters page and the in-game settings (GAME, PICTURE) have **Scanlines** and **Old TV**. The Windows
-  shaders need desktop OpenGL, so Android draws its own. Asked for in issue 3.
+- **Android: picture filters.** The launcher's Filters page and the in-game settings now have the same shaders as Windows: **crt soft** for an
+  old TV, LCD, sharp pixels, HQx and xBRZ. New, and not tried on a real phone yet: if one looks wrong or is slow, please say which phone and
+  which filter. Asked for in issue 3.
 - **Ryusui's English, German and the Definitive Edition:** no more solid block after an enemy's name when you choose a target. It was the
   port's, not the translations'.
 - **German translation in widescreen:** no more stray pieces of rock beside its see-through battle box. The sides are black there, as beside

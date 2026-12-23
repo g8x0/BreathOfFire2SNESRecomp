@@ -33,16 +33,14 @@ public static class HostPlatform
 
     /// <summary>Reading aloud uses the voices of Windows. The captions work everywhere.</summary>
     private static readonly HashSet<string> WindowsVoice = new() { "read.aloud", "read.voice", "read.speed", "read.volume" };
-    /// <summary>A phone has one full-screen window and no keyboard, and draws without the desktop shader stage. Tapping
+    /// <summary>A phone has one full-screen window and no keyboard, and one way to draw. Tapping
     /// the game's menus is switched on the game's own touch panel. A phone's controllers cannot be listed here.</summary>
     private static readonly HashSet<string> DesktopOnly = new()
     {
         GameAdapter.FolderId, "video.fullscreen", "video.scale", NativeConfig.WindowSizeId, "video.vsync", "video.pacing", "video.nodelay",
-        "video.shader", "video.shader_warmup", "video.renderer", "input.keyboard", NativeConfig.PadId, "mouse.enabled", "mouse.pointer",
+        "video.shader_warmup", "video.renderer", "input.keyboard", NativeConfig.PadId, "mouse.enabled", "mouse.pointer",
         "guide.key", "guide.window", ArchipelagoTools.KeyItemsId, ArchipelagoTools.ProgressionId,
     };
-    /// <summary>The CRT look stands in for the shaders, which a computer has.</summary>
-    private static readonly HashSet<string> PhoneOnly = new() { NativeConfig.ScreenLookId };
     /// <summary>For the tests: the rows a phone hides by name.</summary>
     public static IEnumerable<string> PhoneHides => DesktopOnly.Concat(WindowsVoice);
     private static readonly HashSet<string> KeyboardSections = new() { "Hotkeys", "Keyboard", "Save states" };
@@ -51,7 +49,7 @@ public static class HostPlatform
 
     public static bool Offers(OptionDefinition option) => Offers(option, OperatingSystem.IsWindows(), Mobile);
     public static bool Offers(OptionDefinition option, bool windows, bool mobile) =>
-        (mobile || !PhoneOnly.Contains(option.Id)) && (windows || !WindowsVoice.Contains(option.Id)) && !(mobile && (DesktopOnly.Contains(option.Id) || KeyboardSections.Contains(option.Section)));
+        (windows || !WindowsVoice.Contains(option.Id)) && !(mobile && (DesktopOnly.Contains(option.Id) || KeyboardSections.Contains(option.Section)));
     public static bool Offers(LauncherTool tool) => Offers(tool, Mobile);
     public static bool Offers(LauncherTool tool, bool mobile) => !(mobile ? DesktopTools.Contains(tool.Id) : tool.Id == TranslationFinder.AddId);
 

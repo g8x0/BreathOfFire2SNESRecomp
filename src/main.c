@@ -241,9 +241,7 @@ static const SnesDesktopHostGame kGameHost = {
     .display_aspect_supported = 1,
     .blur_borders_supported = 1,
     .smoothing_supported = 1,
-#ifndef __ANDROID__   /* the shader stage is desktop OpenGL */
     .shader_supported    = 1,
-#endif
     .color_filter_supported = 1,
     /* Widescreen (src/bof2_widescreen.c). */
     .after_config        = Bof2AfterConfig,

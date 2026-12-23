@@ -30,6 +30,9 @@ internal static class Program
         try
         {
             File.WriteAllText(Path.Combine(game, GameProcess.Marker), "[General]\nAutosave = 1\n");
+            Directory.CreateDirectory(Path.Combine(game, "assets", "shaders"));
+            foreach (var name in new[] { "crt-soft", "lcd-grid" }) File.WriteAllText(Path.Combine(game, "assets", "shaders", name + ".glslp"), "");
+            Check(new GameAdapter(Path.Combine(root, "filters"), game).Definition.Options.Any(o => o.Id == NativeConfig.ShaderId && o.Kind == OptionKind.Choice && o.Choices!.Count == 3), "the picture filters are a list on a phone");
             var opened = new List<Uri>();
             TranslationFinder.OpenPage = opened.Add;
             var shared = "";

@@ -69,7 +69,8 @@ public sealed class MainActivity : AvaloniaMainActivity
             foreach (var name in Assets!.List(from) ?? Array.Empty<string>())
             {
                 var asset = from + "/" + name;
-                var target = Path.Combine(to, name);
+                // Android's packer leaves out folders whose names begin with _, so package_android.sh puts a u before it.
+                var target = Path.Combine(to, name.StartsWith("u_", StringComparison.Ordinal) ? name[1..] : name);
                 if (Assets.List(asset) is { Length: > 0 }) { Directory.CreateDirectory(target); Copy(asset, target); continue; }
                 using (var input = Assets.Open(asset))
                 using (var output = File.Create(target + ".new")) input.CopyTo(output);

@@ -46,7 +46,7 @@ def rows():
             if "PalettePacks.Off" in body:
                 opts = [("", "Off"), ("+", "the packs you added")]
             names = dict(opts)
-            yield page, un(head[5]) + (" (Android)" if "ScreenLookId" in body else ""), names.get(default, opts[0][1] if opts else default), ", ".join(b for _, b in opts), un(head[10])
+            yield page, un(head[5]), names.get(default, opts[0][1] if opts else default), ", ".join(b for _, b in opts), un(head[10])
         elif "GbaRomId" in body or "PatchId" in body:
             yield "GBA version", s[2], "none", "a file", s[-1]
         elif "ShaderPath" in body:

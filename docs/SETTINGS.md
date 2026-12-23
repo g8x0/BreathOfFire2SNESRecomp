@@ -1,6 +1,6 @@
 # Every setting
 
-All 135 settings of the Breath of Fire II Companion, page by page, with what they are set to on a fresh install. Nearly all of them are also in
+All 134 settings of the Breath of Fire II Companion, page by page, with what they are set to on a fresh install. Nearly all of them are also in
 the in-game menu (**Esc**, or **Select+L** on a controller), under the same names. You never have to edit a file.
 
 The randomizer and Archipelago have pages of their own: [RANDOMIZER.md](RANDOMIZER.md), [ARCHIPELAGO.md](ARCHIPELAGO.md).
@@ -133,7 +133,6 @@ What a page's features do in detail is in the other documents of this folder.
 |---|---|---|---|
 | **Smooth the picture** | Off | Off, On | Blends pixel edges when the picture is enlarged. Off keeps every pixel sharp. |
 | **Shader** | None | None, or any of the shaders below | A look for the picture, such as an old TV or smoother pixel art. Needs the Automatic or OpenGL renderer. |
-| **CRT look (Android)** | Off | Off, Scanlines, Old TV | Makes the picture look like an old television. Scanlines puts a dark line between the picture's lines. Old TV adds fine colour stripes and darker, round corners. The picture gets a little darker, so turn the screen up if you like. |
 | **Prepare the shader before the game shows** | On | Off, On | Avoids a stutter in the first seconds when a shader is on. |
 | **Blend frames** | Off | Off, On | Mixes each frame with the one before, so flickering effects look see-through as they did on a TV. |
 | **Colour filter** | None | None, Protanopia (red), Deuteranopia (green), Tritanopia (blue), Simulate protanopia, Simulate deuteranopia, Simulate tritanopia | Shifts colours that are hard to tell apart with a colour vision deficiency. The simulations show what others see. |

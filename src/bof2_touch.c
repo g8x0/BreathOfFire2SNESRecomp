@@ -85,7 +85,6 @@ void Bof2TouchAfterFrame(void)
 
 uint32_t Bof2TouchActions(void) { return atomic_load(&s_actions); }
 
-static int s_window_w, s_window_h;      /* only on Android's own thread, in nativeLook */
 
 #define JAVA(ret, name) JNIEXPORT ret JNICALL Java_org_breathoffire2_companion_GameActivity_##name
 
@@ -125,32 +124,6 @@ JAVA(jint, nativeState)(JNIEnv *env, jclass cls)
     if (!(s & kReady)) return (jint)s;
     const int panel = snes_settings_menu_is_open() || snes_savestate_menu_is_open() || snes_rewind_is_open() || Bof2SignInIsOpen() ? kPanel : FgUiIsOpen() ? kGuide : 0;
     return (jint)(panel ? (s & ~(uint32_t)kStateMask) | (uint32_t)panel : s);
-}
-
-/* The CRT look (CrtLook.java): what is chosen, the picture's lines, and where the picture is in the game's surface, in
- * 1/65536 of its width and height: left, top, right, bottom. The host has no call for the last, but it tells which spots
- * are on the picture, so the edges are searched for from the middle. */
-static int picture_edge(int horizontal, float from, float to)
-{
-    for (int i = 0; i < 14; i++) {
-        const float at = (from + to) / 2;
-        if (snesrecomp_desktop_pointer_to_field(horizontal ? at : (float)s_window_w / 2, horizontal ? (float)s_window_h / 2 : at, NULL, NULL)) from = at; else to = at;
-    }
-    return (int)(to / (float)(horizontal ? s_window_w : s_window_h) * 65536.0f + 0.5f);
-}
-
-JAVA(jintArray, nativeLook)(JNIEnv *env, jclass cls)
-{
-    (void)cls;
-    jint v[6] = { g_bof2_opt[OPT_SCREEN_LOOK] };
-    if (v[0] && g_window && (atomic_load(&s_state) & kReady) && SDL_GetWindowSize(g_window, &s_window_w, &s_window_h) && s_window_w > 0 && s_window_h > 0) {
-        v[1] = snesrecomp_desktop_frame_height();
-        v[2] = picture_edge(1, (float)s_window_w / 2, -1); v[3] = picture_edge(0, (float)s_window_h / 2, -1);
-        v[4] = picture_edge(1, (float)s_window_w / 2, (float)s_window_w + 1); v[5] = picture_edge(0, (float)s_window_h / 2, (float)s_window_h + 1);
-    }
-    jintArray out = (*env)->NewIntArray(env, 6);
-    if (out) (*env)->SetIntArrayRegion(env, out, 0, 6, v);
-    return out;
 }
 
 /* The layout editor freezes the game while buttons are being moved. */
