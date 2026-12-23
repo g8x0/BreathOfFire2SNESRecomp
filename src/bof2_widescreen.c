@@ -1091,8 +1091,11 @@ static void ReadSides(const Ppu *ppu, const Bof2BattleSides *from)
 }
 
 /* The side row for every map row, counted from the picture's first. Rows past those the sides are made for use the side
- * of the picture row they are a copy of (walls repeat), or of the nearest one. */
+ * of the picture row they are a copy of (walls repeat), or of the nearest one. A row of one tile only is empty, and so are
+ * its sides: the raft battle's picture slides in from outside with such rows before it. */
+enum { kEmptyRow = -1 };
 static int s_side_row[64], s_side_rows;
+static uint16_t s_side_empty[64];
 
 static void ReadRows(const Ppu *ppu, int first, int made)
 {
@@ -1104,6 +1107,10 @@ static void ReadRows(const Ppu *ppu, int first, int made)
             while (x < 32 && GroundEntry(ppu, x, first + y) == GroundEntry(ppu, x, first + r)) x++;
             if (x == 32) { s_side_row[y] = r; break; }
         }
+        if (y < made) continue;
+        int same = 1;
+        while (same < 32 && GroundEntry(ppu, same, first + y) == GroundEntry(ppu, 0, first + y)) same++;
+        if (same == 32) { s_side_row[y] = kEmptyRow; s_side_empty[y] = GroundEntry(ppu, 0, first + y); }
     }
 }
 
@@ -1113,8 +1120,8 @@ static WsShadowSource BattleProvide(void *context, uint32_t tx, uint32_t ty, uin
     /* Override, not MarginOverride: when a hit shakes the ground, the tile across the edge is a side tile. */
     const int x = (int)tx - (kBias >> 3), out = x < 0 ? -1 - x : x - 32;
     if (out < 0 || out >= s_side_cols) return kWsShadowMiss;
-    const int y = s_side_row[((int)ty - (kBias >> 3)) & (s_side_rows - 1)];
-    *entry = s_side[x >= 0][y][out];
+    const int row = ((int)ty - (kBias >> 3)) & (s_side_rows - 1), y = s_side_row[row];
+    *entry = y == kEmptyRow ? s_side_empty[row] : s_side[x >= 0][y][out];
     return kWsShadowOverride;
 }
 

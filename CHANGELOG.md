@@ -1,6 +1,6 @@
 # Changes
 
-## Next version
+## 0.4.0
 
 - **Widescreen in caves:** after a battle in a mostly black cave such as Mt. Rocko, the wide sides could be drawn too high or too low until you
   left the map, so walls and chests were cut at the edges of the middle picture. They fit again.
@@ -24,6 +24,9 @@
   which filter. Asked for in issue 3.
 - **Ryusui's English, German and the Definitive Edition:** no more solid block after an enemy's name when you choose a target. It was the
   port's, not the translations'.
+- **Enemy HP numbers in Ryusui's English:** they turned into bits of letters after the first target was chosen. They stay numbers now.
+- **Enemy HP in the fight on the rafts:** the bar is whole; half of it was hidden behind the enemy's raft. In widescreen, the start of
+  that fight no longer shows smeared stripes at the sides.
 - **German translation in widescreen:** no more stray pieces of rock beside its see-through battle box. The sides are black there, as beside
   every other box.
 - **The Companion moved to the Companion Launcher kit 0.19.0.** Greyed-out settings now also explain themselves to a screen reader and a

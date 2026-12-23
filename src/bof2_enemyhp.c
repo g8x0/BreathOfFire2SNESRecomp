@@ -5,8 +5,9 @@
  * Enemies are five blocks of $80 bytes from $1400: +$00 not 0 while the enemy is there, +$06 x and +$09 y of the
  * point it stands on, +$48 HP, +$4A most HP. The bar follows that point, so it is right in every formation and moves
  * with an enemy that jumps or is pushed. It shows only where the enemy can be seen: a sprite of the current picture
- * has to stand on the point, windows (BG3), the party and the damage numbers stay in front of the bar, and while a
- * spell or a scene has the screen (BG2 on, the ground gone, or not the battle's picture mode) there is no bar.
+ * has to stand on the point, windows (BG3) and the sprites in front of the enemy (the party, the damage numbers) stay in
+ * front of the bar, and while a spell or a scene has the screen (BG2 on, the ground gone, or not the battle's picture
+ * mode) there is no bar.
  *
  * Three enemies have 65535 HP, which means "cannot be beaten"; they show an empty gauge and ???. */
 #include "bof2_panel.h"
@@ -14,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bof2_lang.h"
 #include "bof2_options.h"
 #include "common_rtl.h"
 #include "snes/ppu.h"
@@ -26,8 +28,10 @@ enum { INK = 0x0000, RIM = 0x5294, EMPTY = 0x1084 };
 
 static uint16 W(uint32 a) { return (uint16)(g_ram[a] | g_ram[a + 1] << 8); }
 
-static uint8 s_front[224][256];   /* a sprite that stays in front of the bars */
-static uint8 s_enemy[224][256];   /* an enemy's sprite */
+/* The first sprite there, counted from 1; the first in the list is the one in front. */
+static uint8 s_front[224][256];   /* one that can stay in front of the bars */
+static uint8 s_enemy[224][256];   /* an enemy's */
+static int s_behind;              /* where this enemy is in the list: what comes later lies behind it, as a raft does */
 static int s_drawn;               /* tests */
 static int s_shown[5], s_most[5]; /* the gauge runs down to the enemy's HP */
 
@@ -51,7 +55,7 @@ static void Sprites(void)
                 const unsigned tile = ((b & 0xF0) + (ty >> 3 << 4) & 0xF0) | ((b + (tx >> 3)) & 15);
                 const unsigned at = (b & 0x100 ? PPU_objTileAdr2(g_ppu) : PPU_objTileAdr1(g_ppu)) + tile * 16 + (ty & 7);
                 const uint16 p = g_ppu->vram[at & 0x7FFF] | g_ppu->vram[(at + 8) & 0x7FFF];
-                if ((p | p >> 8) >> (7 - (tx & 7)) & 1) to[sy][sx] = 1;
+                if ((p | p >> 8) >> (7 - (tx & 7)) & 1 && !to[sy][sx]) to[sy][sx] = (uint8)(i + 1);
             }
         }
     }
@@ -60,14 +64,18 @@ static void Sprites(void)
 static int Standing(int x, int y)
 {
     int n = 0;
+    s_behind = 129;
     for (int j = y - 24; j < y; j++) for (int i = x - 10; i < x + 10; i++)
-        if (j >= 0 && j < 224 && i >= 0 && i < 256) n += s_enemy[j][i];
+        if (j >= 0 && j < 224 && i >= 0 && i < 256 && s_enemy[j][i]) {
+            n++;
+            if (s_enemy[j][i] < s_behind) s_behind = s_enemy[j][i];
+        }
     return n >= 24;
 }
 
 static void Dot(int x, int y, unsigned colour)
 {
-    if (x < 0 || x > 255 || y < 0 || y > 223 || s_front[y][x] || Bof2TextPixel(x, y)) return;
+    if (x < 0 || x > 255 || y < 0 || y > 223 || (s_front[y][x] && s_front[y][x] < s_behind) || Bof2TextPixel(x, y)) return;
     Bof2Plot(x, y, colour);
 }
 
@@ -86,11 +94,18 @@ static void Gauge(int x, int y, int lit)
     }
 }
 
+/* The digits come from the original game's font: a translation can write names over the letters on the screen. */
+static unsigned Letter(unsigned c, int i, int j)
+{
+    const uint32 at = 0x176100 + c * 16 + 2 * (unsigned)j;
+    return (Bof2LangStockByte(at) >> (7 - i) & 1) | (Bof2LangStockByte(at + 1) >> (7 - i) & 1) << 1;
+}
+
 static void Number(const char *text, int x, int y)
 {
     for (int pass = 0; pass < 2; pass++)
         for (int k = 0; text[k]; k++) for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) {
-            const unsigned p = Bof2TilePixel((uint8)text[k], i, j);
+            const unsigned p = Letter((uint8)text[k], i, j);
             if (p != 1 && p != 2) continue;
             if (pass) Dot(x + 8 * k + i, y + j, 0x7FFF);
             else for (int n = 0; n < 9; n++) Dot(x + 8 * k + i + n % 3 - 1, y + j + n / 3 - 1, INK);
