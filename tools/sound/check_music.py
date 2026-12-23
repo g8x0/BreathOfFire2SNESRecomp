@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Checks music packs (src/bof2_music.c) by measuring the sound the game makes; nothing is played.
 
-usage: check_music.py --exe build-lua/BreathOfFire2SNESRecomp.exe --rom ROM --data EMPTY_DIR --state 7_save.sav [--port N]
+usage: check_music.py --exe build-lua/BreathOfFire2SNESRecomp.exe --rom ROM --data EMPTY_DIR --state 7_save.sav [--port N] [--live]
 
 Makes a pack of pure tones (our own, track N = 300 + 40 N Hz), runs check_music.lua with the mix recorded to a WAV
 file, and looks for the expected tone, and for no other track's tone, at every AT line. Needs numpy.
+A recording reads the tracks in step with the game. --live runs at normal speed and takes the sound a sound card would
+get (SDL's disk driver, silent), which is the way with the reader thread, as players have it. About three minutes.
 """
 import argparse, os, re, struct, subprocess, sys, wave
 from pathlib import Path
@@ -36,29 +38,50 @@ def main():
     for o in ("exe", "rom", "data", "state"):
         ap.add_argument("--" + o, required=True)
     ap.add_argument("--port", default="4640")
+    ap.add_argument("--live", action="store_true")
     a = ap.parse_args()
     data = Path(a.data)
     make_pack(data / "music")
     (data / "config.ini").write_text("[Graphics]\nOutputMethod = SDL-Software\n")   # recording has no window
     wav = data / "music.wav"
     env = dict(os.environ, SNESRECOMP_CAPTURE_WAV=str(wav), BOF2_SOUND_LOG="1")
-    r = subprocess.run([sys.executable, str(HERE.parent / "route/lua/luaroute.py"), "--exe", a.exe, "--rom", a.rom,
+    raw, size_at = data / "live.raw", {}
+    if a.live:
+        env.pop("SNESRECOMP_CAPTURE_WAV")
+        env.update(LUAROUTE_LIVE="1", SDL_AUDIO_DISK_OUTPUT_FILE=str(raw))
+    p = subprocess.Popen([sys.executable, "-u", str(HERE.parent / "route/lua/luaroute.py"), "--exe", a.exe, "--rom", a.rom,
                         "--data", a.data, "--port", a.port, "--state", a.state,
-                        str(HERE.parent / "route/lua/check_music.lua")], env=env, capture_output=True, text=True)
-    sys.stdout.write(r.stdout + r.stderr)
-    with wave.open(str(wav)) as w:
-        x = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).astype(float).mean(1)
-    bad = r.returncode != 0
+                        str(HERE.parent / "route/lua/check_music.lua")], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    out = []
+    for line in p.stdout:
+        sys.stdout.write(line)
+        out.append(line)
+        m = re.search(r"AT (\d+) ", line)
+        if m and a.live:
+            size_at[int(m[1])] = raw.stat().st_size
+    code, out = p.wait(), "".join(out)
+    if a.live:
+        m = re.search(r"file \[.*format=(?:SDL_AUDIO_)?(\S+) channels=2 freq=(\d+)", (data / "game.log").read_text(errors="replace"))
+        kind = {"S16LE": "<i2", "F32LE": "<f4"}[m[1]]
+        x = np.fromfile(raw, kind).reshape(-1, 2).astype(float).mean(1) * (32768 if kind == "<f4" else 1)
+        if int(m[2]) != RATE:
+            x = np.interp(np.arange(int(len(x) * RATE / int(m[2]))) * int(m[2]) / RATE, np.arange(len(x)), x)
+        scale = RATE / int(m[2]) / (2 * np.dtype(kind).itemsize)
+    else:
+        with wave.open(str(wav)) as w:
+            x = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).astype(float).mean(1)
+    bad = code != 0
+    length = RATE * 3 // 4 if a.live else RATE
     full = 0
-    for line in r.stdout.splitlines():
+    for line in out.splitlines():
         m = re.search(r"AT (\d+) (\d+) (.*)", line)
         if not m:
             continue
         frame, want, what = int(m[1]), int(m[2]), m[3]
-        at = int(frame / FPS * RATE)
-        t, _ = tones(x[at:at + RATE])
+        at = int(size_at[frame] * scale + 0.15 * RATE) if a.live else int(frame / FPS * RATE)   # live: past the stream's delay
+        t, _ = tones(x[at:at + length])
         heard = [n for n in t if t[n] > 2500]
-        rms = np.sqrt((x[at:at + RATE] ** 2).mean())
+        rms = np.sqrt((x[at:at + length] ** 2).mean())
         ok = heard == ([want] if want else [])
         if "50%" in what:
             heard = [n for n in t if t[n] > 1200]

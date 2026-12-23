@@ -11,6 +11,9 @@
   other backgrounds. Walls, ledges and floors there used to break off in straight blocks.
 - **Widescreen at Highfort:** no second tower in the water beside the island, no loose castle pieces beside the broken bridge, and the castle
   no longer disappears when you stand on the far side of it.
+- **Music packs no longer make the game wait for the disk.** Each track was opened and read while the game stood still for it, so a slow or
+  sleeping disk, a virus scanner or a synced folder could stop the picture, mostly when a battle began. Tracks are now read in the
+  background. This may be the freeze from issue 5; that is not confirmed yet.
 - **Many more options work in the translations.** Ryusui's English, German and Portuguese now also have the Field Guide, enemy HP, battle
   speed, stats and timer, smooth motion, the sorted bag, the randomizer and the switches of the **Definitive** page, such as **Fusion lasts**.
   They were off there because nobody had tested them.

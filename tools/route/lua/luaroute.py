@@ -41,10 +41,12 @@ def main():
     a = ap.parse_args()
 
     os.makedirs(a.data, exist_ok=True)
-    env = dict(os.environ, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="dummy",
+    env = dict(os.environ, SDL_AUDIODRIVER="disk" if os.environ.get("LUAROUTE_LIVE") else "dummy", SDL_VIDEODRIVER="dummy",
                SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT="0x0001/0x0001",   # a plugged-in pad must not steer the test
                SNESRECOMP_LUA_PORT=str(a.port), SNESRECOMP_LUA_PAUSED="1")
-    cmd = [str(Path(a.exe).resolve()), "--no-launcher", "--rom", a.rom, "--data-dir", a.data, "--unpaced"]
+    cmd = [str(Path(a.exe).resolve()), "--no-launcher", "--rom", a.rom, "--data-dir", a.data]
+    if not os.environ.get("LUAROUTE_LIVE"):   # live: 60 frames a second, the sound card's stream goes to a file (check_music.py)
+        cmd.append("--unpaced")
     if a.state:
         cmd += ["--load-state", a.state]
     log = open(os.path.join(a.data, "game.log"), "w")
