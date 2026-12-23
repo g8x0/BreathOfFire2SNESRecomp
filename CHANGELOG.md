@@ -9,6 +9,9 @@
   edge from the first picture on; nothing drifts past beside "THE END". All of these were found by the robot player, which now plays the story.
 - **Widescreen, six battle backgrounds:** the sides now go on properly in the cellar fights (the cockroach, the gold fly, Kuwadora) and three
   other backgrounds. Walls, ledges and floors there used to break off in straight blocks.
+- **Widescreen in the last chapter and the ending:** the run over the bridge before the last fight had pieces of the wrong picture at the side
+  and even in the middle; the bridge goes on properly now. When the township comes down in the ending, the hill and the sky fill the whole width.
+- **Widescreen at the Colosseum:** no more black box beside the building.
 - **Widescreen, two more:** the forest around the inn in the woods reaches the left edge, and no slices of stone blocks lie on the floor in the
   fights in the brick hall.
 - **Widescreen at Highfort:** no second tower in the water beside the island, no loose castle pieces beside the broken bridge, and the castle

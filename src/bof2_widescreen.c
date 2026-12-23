@@ -483,7 +483,7 @@ static const OpenMap kOpen[] = {
     {0x001, 3 | kOuter, 0, 0, 58}, {0x004, 3}, {0x008, 3 | kStray, 0, 0, 47}, {0x00C, 3 | kStray, 0, 20, 0}, {0x00D, 3 | kStray, 0, 22, 63}, {0x00F, 3, 0, 0, 54}, {0x011, 3, 16, 0, 56}, {0x012, 3}, {0x014, 3, 2},
     {0x015, 3, 0, 0, 56}, {0x016, 3}, {0x017, 3, 2}, {0x01B, 3 | kOuter}, {0x01D, 3 | kStray, 0, 0, 80}, {0x01E, 2, 0, 0, 80}, {0x01F, 2}, {0x021, 3}, {0x02E, 3 | kOuter, 32},
     {0x02F, 3}, {0x03A, 3}, {0x047, 3}, {0x048, 3}, {0x05A, 1}, {0x05B, 1}, {0x062, 2}, {0x064, 1}, {0x06D, 3}, {0x06E, 3, 0, 32, 64}, {0x06F, 3},
-    {0x180, 3}, {0x181, 1, 0, 28, 72}, {0x186, 3}, {0x187, 3}, {0x189, 3}, {0x1C1, 1}, {0x1CE, 3}};
+    {0x180, 3}, {0x181, 1, 0, 28, 72}, {0x186, 3}, {0x187, 3}, {0x189, 3}, {0x1C1, 1}, {0x1CE, 3}, {0x268, 1}};
 
 static const OpenMap *Open(void)
 {
@@ -572,7 +572,7 @@ static void EndsUpdate(int layer)
             if (limit && (right ? limit < end && seen < limit * 8 : limit > end && seen >= limit * 8)) end = limit;
             s_ends[layer][right][by] = (int16_t)end;
             if (!parallax)
-                s_period[layer][right][by] = (uint8_t)(open->period ? open->period
+                s_period[layer][right][by] = (uint8_t)(open->period ? open->period : open->map == 0x268 ? by < 6 ? 32 : 4   /* clouds that go round; the hill, without its cave */
                                                    : !(end & 31) && bx - step >= 0 && bx - step <= 15 && BlockAt(layer, bx - step, by) == block ? 32
                                                    : Period(end, right, by));
             s_far[right][by] = (uint8_t)block;
@@ -615,7 +615,14 @@ static WsShadowSource Provide(void *context, uint32_t wtx, uint32_t wty, uint16_
             return kWsShadowMarginOverride;
         }
     }
+    /* The Colosseum's square has a hole beside the building, where the console never looks: paving, as right of it. */
+    if (MapId() == 3 && x >= 114 && x < 128 && y >= 32 && y < 48 && s_cam[layer][0] + 256 <= 114 * 8) {
+        *entry = Entry(layer, 128 + (x & 3), y);
+        return kWsShadowMarginOverride;
+    }
     if (!Patch(layer, x, y, entry)) *entry = Entry(layer, x, y);
+    /* The edge of a roof, left standing in the forest beside the township. */
+    if (MapId() == 0x0B && !layer && x == 59 && *entry == 0x3227) { *entry = 0; return kWsShadowMarginOverride; }
     return kWsShadowExact;
 }
 
@@ -817,6 +824,20 @@ static int TheEnd(const Ppu *ppu)
     return s_map.world && (ppu->screenWindowed[0] & 1) && s_cam[0][0] < 256 && s_cam[0][1] >= 3584 && s_cam[0][1] < 3840;
 }
 
+/* The township has come down (map 268): the game has drawn its underside into the ground's own tilemap, which so is no
+ * longer the map. Those cells go round every 256 pixels, as they did while it flew; the ground goes on by itself. */
+static WsShadowSource LandedProvide(void *context, uint32_t wtx, uint32_t wty, uint16_t *entry)
+{
+    const Ppu *ppu = (const Ppu *)context;
+    const int tx = (int)wtx - (kBias >> 3), ty = (int)wty - (kBias >> 3), first = s_cam[0][0] >> 3;
+    if (tx >= first && tx < first + 32) return kWsShadowMiss;
+    const int x = first + ((tx - first) & 31), col = (x + ((ppu->hScroll[0] - s_cam[0][0]) >> 3)) & 63, row = (ty + ((ppu->vScroll[0] - s_cam[0][1]) >> 3)) & 31;
+    const uint16_t shown = ppu->vram[(((ppu->bgXsc[0] & 0xFC) << 8) + (col & 32 ? 0x400 : 0) + row * 32 + (col & 31)) & 0x7FFF];
+    if (shown == Entry(0, (unsigned)x & 511, (unsigned)ty & 511)) Provide(NULL, wtx, wty, entry);
+    else *entry = shown;
+    return kWsShadowMarginOverride;
+}
+
 static void FieldPolicy(const Ppu *ppu)
 {
     const unsigned on = ppu->screenEnabled[0] | ppu->screenEnabled[1];
@@ -846,7 +867,8 @@ static void FieldPolicy(const Ppu *ppu)
     }
     /* Late in the story the burnt fields show the second layer alone. */
     if (!(on & 1) && proof[1] != 2) { s_pic.why = "not a map picture"; return; }
-    if (!proof[0] && (on & 1)) { s_pic.why = "picture differs from the map"; return; }
+    const int landed = !proof[0] && MapId() == 0x268 && !(on & 2) && s_pic.misses <= 448;
+    if (!proof[0] && (on & 1) && !landed) { s_pic.why = "picture differs from the map"; return; }
     /* All one tile on every layer: an empty room, whose sides are empty too; elsewhere stay narrow. */
     if (proof[0] == 1 && proof[1] < 2 && !s_rooms.have) { s_pic.why = "empty picture"; return; }
     s_pic.second = !(on & 2) ? kBg2_Off
@@ -858,7 +880,8 @@ static void FieldPolicy(const Ppu *ppu)
     for (int layer = 0; layer < (s_pic.second == kBg2_Map ? 2 : 1); layer++) {
         WsShadowSetWorld(layer, (uint32_t)(s_cam[layer][0] + kBias), (uint32_t)(s_cam[layer][1] + kBias));
         WsShadowSetScroll(layer, ppu->hScroll[layer], ppu->vScroll[layer]);
-        WsShadowSetWorldProvider(layer, WsGuardProvide, s_guard[layer], false);
+        if (landed) WsShadowSetWorldProvider(layer, LandedProvide, (void *)ppu, false);
+        else WsShadowSetWorldProvider(layer, WsGuardProvide, s_guard[layer], false);
         WsShadowSetBlankTile(layer, -1);
     }
     if (s_pic.second == kBg2_Room) {
@@ -1125,6 +1148,23 @@ static WsShadowSource BattleProvide(void *context, uint32_t tx, uint32_t ty, uin
     return kWsShadowOverride;
 }
 
+/* The bridge before the last fight, 2BE: its map is two screens wide and Ryu runs along it, so any column of it can be at
+ * the edge. Four columns on, the bridge is the same a row lower; the sides go on with that, from the columns at the edge. */
+static struct { int on, x, y; } s_bridge;    /* the picture's scroll, in the 512 x 256 map */
+
+static WsShadowSource BridgeProvide(void *context, uint32_t wtx, uint32_t wty, uint16_t *entry)
+{
+    const Ppu *ppu = (const Ppu *)context;
+    int x = (int)wtx - (kBias >> 3), y = (int)wty - (kBias >> 3);
+    const int first = s_bridge.x >> 3, last = (s_bridge.x + 255) >> 3, top = s_bridge.y >> 3;
+    if (x >= first && x <= last) return kWsShadowMiss;
+    if (x < first) while (x < (s_bridge.x + 7) >> 3) { x += 4; y++; }
+    else while (x > first + 31) { x -= 4; y--; }
+    if (y < top) y = top;                    /* sky; higher up in the map is the bridge's foot, which goes round */
+    *entry = ppu->vram[(((ppu->bgXsc[0] & 0xFC) << 8) + (x & 32 ? 0x400 : 0) + (y & 31) * 32 + (x & 31)) & 0x7FFF];
+    return kWsShadowOverride;
+}
+
 static void BattlePolicy(const Ppu *ppu)
 {
     static uint64_t key;
@@ -1137,7 +1177,15 @@ static void BattlePolicy(const Ppu *ppu)
     const int main = layers & 1 ? 0 : 1;
     const int high = GroundRows(ppu) * 8, scroll = ppu->vScroll[main] & (high - 1);
     int y = ((scroll - first * 8 + high / 2) & (high - 1)) - high / 2;
-    if (!key || (!whole && (y < -16 || y > 16)) || GroundMap(ppu, first) != key) {
+    s_bridge.on = W(0x0CA8) == 0x2BE && (ppu->bgXsc[0] & 3) == 1;
+    if (s_bridge.on) {
+        key = 0;
+        score[0] = score[1] = 0;
+        s_bridge.x = ppu->hScroll[main] & 511;
+        s_bridge.y = ppu->vScroll[main] & 255;
+    } else if (((ppu->hScroll[main] + 16) & 511) > 32) {
+        return;                              /* it travels sideways: sides made for the picture at rest would cover it */
+    } else if (!key || (!whole && (y < -16 || y > 16)) || GroundMap(ppu, first) != key) {
         first = ((scroll + 4) >> 3) & (GroundRows(ppu) - 1);
         uint64_t map = GroundMap(ppu, first);
         const Bof2BattleSides *made = FindSides(ppu, &first, &map);
@@ -1168,9 +1216,10 @@ static void BattlePolicy(const Ppu *ppu)
         if (!(layers >> layer & 1)) continue;
         const int x = ((ppu->hScroll[layer] + 256) & 511) - 256;
         const int down = ((((int)ppu->vScroll[layer] & (high - 1)) - first * 8 + high / 2) & (high - 1)) - high / 2;
-        WsShadowSetWorld(layer, (uint32_t)(x + kBias), (uint32_t)(down + kBias));
+        if (s_bridge.on) WsShadowSetWorld(layer, (uint32_t)(s_bridge.x + kBias), (uint32_t)(s_bridge.y + kBias));
+        else WsShadowSetWorld(layer, (uint32_t)(x + kBias), (uint32_t)(down + kBias));
         WsShadowSetScroll(layer, ppu->hScroll[layer], ppu->vScroll[layer]);
-        WsShadowSetWorldProvider(layer, BattleProvide, NULL, true);
+        WsShadowSetWorldProvider(layer, s_bridge.on ? BridgeProvide : BattleProvide, s_bridge.on ? (void *)ppu : NULL, true);
         WsShadowSetBlankTile(layer, -1);
     }
     const int effect = !(layers & 2) && ((ppu->screenEnabled[0] | ppu->screenEnabled[1]) & 2) && EffectOpen(ppu);
