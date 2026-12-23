@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.4
+
+- Places with lit and dark areas, such as the night grass field near the start: the black strip on the right side in
+  widescreen is gone, and so are the fine vertical lines over the whole picture. The dark parts are no longer too dark.
+
 ## 0.2.3
 
 - New snesrecomp engine.

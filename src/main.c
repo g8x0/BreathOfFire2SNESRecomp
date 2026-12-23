@@ -113,6 +113,17 @@ static void Bof2AfterRunFrame(const SnesDesktopHostFrameStats *stats)
     Bof2TtsAfterFrame();
 }
 
+/* Always "no picture of my own". Its being here is what counts: the host then leaves the half-pixel (pseudo hi-res)
+ * surface unbound. The game switches that mode on in one place, the lit and dark areas ($C1:1D80), where the main screen
+ * already is the finished blend of map and light. With the surface bound those lines go to the engine's compatibility
+ * renderer, which knows nothing of the widescreen sides (raw VRAM there: a black strip that moved with the camera), and
+ * the light layer comes out unblended in every other half pixel (vertical lines). docs/WIDESCREEN.md, "Lit areas". */
+static int NoOwnFrame(uint8_t *dst, size_t pitch, const uint8_t *field, int w, int h, double alpha)
+{
+    (void)dst; (void)pitch; (void)field; (void)w; (void)h; (void)alpha;
+    return 0;
+}
+
 static void Bof2BeforeRunFrame(void)
 {
     Bof2RomEditBeforeFrame();   /* first: others read the tables a switch may have changed */
@@ -232,6 +243,7 @@ static const SnesDesktopHostGame kGameHost = {
     .native_widescreen   = 1,
     .widescreen_mod      = Bof2WideMod,
     .prepare_frame       = PrepareFrame,
+    .draw_frame          = NoOwnFrame,
     /* The Field Guide (src/bof2_fieldguide.c). */
     .secondary_view      = Bof2GuideSecondaryView,
 };

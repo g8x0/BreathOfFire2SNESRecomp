@@ -38,6 +38,13 @@ This reading was compared cell by cell with VRAM on 315 maps.
   copy, BLACK shows nothing. Ground 2C4 is one large boss and is always blurred. The box with names and commands, the
   party and the enemies stay where they are.
 
+## Lit areas
+
+In places with lit and dark areas the game turns on pseudo hi-res (`$2133` bit 3, only at `$C1:1D80`) and blends map and
+light with color math at the same time, so the main screen alone is the finished picture. The port registers a
+`draw_frame` that always declines, which makes the host leave its half-pixel surface unbound. With the surface those lines
+go through the toolkit's compatibility renderer, which does not ask for the side cells and does not blend the sub screen.
+
 ## What stays at the original width
 
 Menus, shops, text windows (BG3), title and story pictures (`$0D20` bit 3), black and loading frames, and any picture
