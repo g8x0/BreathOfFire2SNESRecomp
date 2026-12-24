@@ -1,5 +1,21 @@
 # Changes
 
+## 0.4.1
+
+- **Linux AppImage: languages, patches and settings work.** The game that the Companion started ignored every choice made there and played the plain
+  original, because the AppImage told it to look for its settings beside the AppImage file. It also saved there. The Companion now brings those saves
+  along the first time it starts; the old ones stay where they are. The zip never had this. (Issue 6)
+- **New cheat: Max stats,** on the Gameplay page. Everyone in the party has the highest attack, defence, agility, wisdom and luck. HP and AP stay as they
+  are. Off gives your own stats back, with every level gained meanwhile. (Issue 7)
+- **Back buttons of Android handhelds can be used.** On the **Controllers** page, pick what you want and press the back button: a game button,
+  Change party, or one of the new shortcuts. They are shown as C and Z, on an AYN Odin 3 as M1 and M2. Not tried on a real handheld yet, so please
+  say how it goes.
+- **More controller shortcuts, on every system:** fast-forward, rewind, the in-game settings, the save-state list, and saving and loading slot 1 can
+  each have a button, or two held together. They have none until you pick one, and Select+L, Select+R and Select+R3 still work.
+- **Saving or loading a state with a key or button says how it went,** such as "Slot 01 saved" or "Slot 01 empty".
+- **The Companion moved to the Companion Launcher kit 0.20.0.** A button that your connected controller does not have is now named in the list instead of
+  "Not bound", and the DualSense Edge and Switch 2 Pro no longer show four back buttons instead of two.
+
 ## 0.4.0
 
 - **Widescreen in caves:** after a battle in a mostly black cave such as Mt. Rocko, the wide sides could be drawn too high or too low until you

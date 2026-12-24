@@ -15,7 +15,7 @@ public static class Conflicts
     /// <summary>config.ini keys that work in translations with a program of their own (kProven in src/bof2_lang.c).</summary>
     public static readonly IReadOnlySet<string> Proven = new HashSet<string>
     {
-        "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
+        "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "MaxStats", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
         "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
         "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic",
         "BattleSpeed", "SharedExp", "PartyChange", "UncapDamage", "UncapStats", "EnemyHp", "SortBag", "Stats", "Timer", "TimerStart", "TimerSplits", "TimerCorner", "SmoothMotion",

@@ -340,7 +340,8 @@ The other translations are added on the same page and chosen on the **Language**
 
 - **RetroAchievements** in Casual mode, with sign-in in the Companion and in the game
   ([docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md)).
-- **Controllers:** Xbox, PlayStation, Switch and most other pads, plugged in at any time.
+- **Controllers:** Xbox, PlayStation, Switch and most other pads, plugged in at any time. Fast-forward, rewind and save states can have a
+  button of their own, and so can the back buttons of Android handhelds ([docs/CONTROLS.md](docs/CONTROLS.md)).
 - **Updates** with one button, and backups of your saves.
 
 ## Cheats
@@ -351,6 +352,7 @@ There are no Game Genie codes; settings do the same jobs. All are off until you 
 |---|---|
 | walk in peace | **Random battles: Off** |
 | level up faster, get rich | **Experience** and **Zenny** up to **16x** |
+| be as strong as can be | **Max stats** for the whole party |
 | level everybody at once | **Shared experience** |
 | hit harder, grow further | **Uncapped damage** (9999) and **Uncapped stats** (999) |
 | never lose progress | **Save states** (Shift+F1 to F4, load with F1 to F4), **Rewind** (F8) |

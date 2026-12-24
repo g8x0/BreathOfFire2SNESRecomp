@@ -11,6 +11,9 @@ Either file works on a 64-bit PC with a distribution from about 2020 or newer an
 - **`BreathOfFire2-x.y.z-Linux-x64.AppImage`**: mark it executable (file manager, *Properties*, or `chmod +x`) and open
   it. The game, its settings and your saves live in `~/.local/share/breath-of-fire-2-recomp`; a newer AppImage updates
   that folder and keeps your files. If it says FUSE is missing, start it with `--appimage-extract-and-run`.
+  - *In 0.4.0 the AppImage's game ignored every choice made in the Companion (language, patches, settings) and saved beside
+    the AppImage file.* Since 0.4.1 it uses them, and the Companion copies those saves into the folder above the first time.
+    The old ones stay where they are.
 - **`breathoffire2-x.y.z-linux-x64.zip`**: unzip it anywhere and open **Breath of Fire II Companion**. Settings and saves
   stay in that folder, as on Windows.
 

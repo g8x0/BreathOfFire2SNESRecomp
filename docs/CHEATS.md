@@ -10,6 +10,7 @@ the Companion and in the in-game menu (**Esc**, or **Select+L**).
 | meet enemies faster to level up | **Random battles:** 2x to 16x | Gameplay |
 | level up faster | **Experience:** 2x to 8x, or 16x | Gameplay |
 | get rich | **Zenny:** 2x to 8x, or 16x, up to 65535 a battle | Gameplay |
+| be as strong as can be | **Max stats:** everyone has the highest attack, defence, agility, wisdom and luck. HP and AP stay. Off gives your own stats back | Gameplay |
 | level everybody at once | **Shared experience:** Half, Full or Equal. Equal also lifts everyone to the most experience anyone has | Definitive |
 | hit harder than 999 | **Uncapped damage:** up to 9999 | Definitive |
 | grow past the limit | **Uncapped stats:** attack, defence, agility and AP up to 999 instead of 511 | Definitive |

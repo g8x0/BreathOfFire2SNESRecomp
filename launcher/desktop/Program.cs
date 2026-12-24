@@ -16,6 +16,7 @@ internal static class Program
             if (args[i] == "--game" && i + 1 < args.Length) game = args[++i];
             else rest.Add(args[i]);
         args = rest.ToArray();
+        AppImageHome.Leave(game ?? AppContext.BaseDirectory);
         if (DirectPlay.IsRequested(args) && DirectPlay.Run(new LauncherController(new GameAdapter(gameFolder: game)), Console.Error) is { } exitCode) { Environment.ExitCode = exitCode; return; }
         HostPlatform.PickZip = PickPackAsync;
         CompanionApp.AdapterFactory = () => ToolWords.Watch(new GameAdapter(gameFolder: game));

@@ -361,7 +361,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
     // ---------------------------------------------------------------- controllers
 
     private static readonly IReadOnlyList<InputActionDefinition> Actions = SnesRecompGamepadMap.SnesActions().Append(
-        new(PartyAction, "Change party", "This port", new[] { new PadBinding(PhysicalControl.LeftStickPress) }, MaximumBindings: 1)).ToArray();
+        new(PartyAction, "Change party", "This port", new[] { new PadBinding(PhysicalControl.LeftStickPress) }, MaximumBindings: 1)).Concat(ShortcutActions).ToArray();
     /// <summary>The port's own button (src/bof2_party.c, config.ini [Controller] Action2Pad); it is never fed to the game.</summary>
     private const string PartyAction = "bof2.party";
 
@@ -398,6 +398,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
                     configuration.DefaultProfile.Bindings[id] = bindings;
             if (document.Get("Controller", NativeConfig.PartyPadSetting) is { } text && int.TryParse(NativeConfig.StripComment(text), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var code))
                 configuration.DefaultProfile.Bindings[PartyAction] = ControlOf(code) is { } control ? new() { new PadBinding(control).ToString() } : new();
+            ReadShortcuts(document, configuration.DefaultProfile);
             var index = configuration.Profiles.IndexOf(configuration.DefaultProfile);
             configuration.Profiles[index] = configuration.DefaultProfile with { LeftStick = configuration.DefaultProfile.LeftStick with { InnerDeadzone = Deadzone(document) } };
             return configuration;
@@ -415,12 +416,13 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         return 0.1;
     }
 
-    /// <summary>Writes [GamepadMap] Controls and the deadzone into config.ini. Nothing else in the file changes.</summary>
+    /// <summary>Writes [GamepadMap] Controls, the shortcuts and the deadzone into config.ini. Nothing else in the file changes.</summary>
     public void ExportToRuntime(ProfileDescriptor profile, ControllerConfiguration configuration)
     {
         var folder = CurrentFolder(profile);
         if (!HoldsGame(folder)) throw new InvalidOperationException($"There is no {GameProcess.ExeName} in {folder}. Set the Game folder first.");
         if (GameProcess.IsRunning(folder)) throw new InvalidOperationException("Close the game before changing controller buttons here. The game saves its own settings when it closes, which would undo these.");
+        CheckButtons(configuration.DefaultProfile);
         var store = new NativeFileStore(Path.Combine(folder, NativeConfig.ConfigFile));
         var (bytes, revision) = store.Read();
         var document = IniDocument.FromBytes(bytes ?? NativeConfig.StartingConfig(folder));
@@ -428,7 +430,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         // Keep the shoulder spelling the file already uses (the game writes Lb and Rb).
         var shoulderAsLb = existing.Length == 0 || existing.Contains("Lb", StringComparison.OrdinalIgnoreCase) || existing.Contains("Rb", StringComparison.OrdinalIgnoreCase);
         var profileToWrite = configuration.DefaultProfile;
-        document.Set("GamepadMap", "Controls", SnesRecompGamepadMap.Write(profileToWrite, SnesRecompGamepadMap.SnesActionIds(), shoulderAsLb));
+        document.Set("GamepadMap", "Controls", SnesRecompGamepadMap.Write(WriteShortcuts(document, profileToWrite, shoulderAsLb), SnesRecompGamepadMap.SnesActionIds(), shoulderAsLb));
         document.Set("GamepadMap", "GamepadDeadzone", SnesRecompGamepadMap.Deadzone(profileToWrite).ToString(CultureInfo.InvariantCulture));
         // One control; -1 is the host's "cleared" (0 would give the game's default back).
         document.Set("Controller", NativeConfig.PartyPadSetting, (profileToWrite.BindingsFor(PartyAction).FirstOrDefault() is { Modifier: null } binding && PadCode(binding.Control) is > 0 and var pad ? pad : -1).ToString(CultureInfo.InvariantCulture));

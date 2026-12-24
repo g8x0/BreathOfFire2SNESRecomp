@@ -1,6 +1,6 @@
 # Every setting
 
-All 134 settings of the Breath of Fire II Companion, page by page, with what they are set to on a fresh install. Nearly all of them are also in
+All 135 settings of the Breath of Fire II Companion, page by page, with what they are set to on a fresh install. Nearly all of them are also in
 the in-game menu (**Esc**, or **Select+L** on a controller), under the same names. You never have to edit a file.
 
 The randomizer and Archipelago have pages of their own: [RANDOMIZER.md](RANDOMIZER.md), [ARCHIPELAGO.md](ARCHIPELAGO.md).
@@ -29,6 +29,7 @@ What a page's features do in detail is in the other documents of this folder.
 | **Battle speed** | Normal | Normal, 2x, 3x, 4x | How fast attacks, spells and enemy turns play out. Battle menus and messages keep their speed, and so does the music. |
 | **Experience** | 1x | 1x, 2x, 3x, 4x, 5x, 6x, 7x, 8x, 16x | Multiplies the experience each battle gives. |
 | **Zenny** | 1x | 1x, 2x, 3x, 4x, 5x, 6x, 7x, 8x, 16x | Multiplies the money each battle gives, up to 65535 a battle. |
+| **Max stats** | Off | Off, On | A cheat: everyone in the party has the highest attack, defence, agility, wisdom and luck. HP and AP stay as they are. Off gives your own stats back. |
 | **Smooth battles** | Off | Off, On | Removes the slowdown the original has in busy battles. New, and tested less than the rest. |
 | **Fix crashes in the original game** | On | Off, On | Stops crashes the original game has, like trading in a priceless item at a shop. Changes nothing else. |
 | **The Ag-Up spell works** | Off | Off, On | In the original, the spell Ag-Up does nothing. On, it doubles the fighter's agility until the battle ends. |
@@ -53,7 +54,7 @@ What a page's features do in detail is in the other documents of this folder.
 |---|---|---|---|
 | **Keep the Field Guide** | Off | Off, On | Records where you have been and what you have fought, from now on, and keeps it with each save: maps with their chests, the world map, monsters, shamans, your town and your own notes. Nothing in the game changes. |
 | **Key** | M | M, N, G, J, K, None | Opens the Field Guide while you walk. The game waits meanwhile. The same key, Esc or B closes it. |
-| **Controller button** | R3 | R3, L3, First right paddle, First left paddle, Second right paddle, Second left paddle, None | Opens the Field Guide while you walk. L3 and R3 are the stick clicks. With Select held, R3 still opens rewind. |
+| **Controller button** | R3 | R3, L3, First right paddle, First left paddle, Second right paddle, Second left paddle, None | Opens the Field Guide while you walk. L3 and R3 are the stick clicks. With Select held, R3 still opens rewind. On an Android handheld, C is the first left paddle and Z the first right one. |
 | **Monster details** | Once beaten | Once beaten, Once met | When the guide tells a monster's strength, weak spots and drops. |
 | **Spoilers** | Off | Off, On | Also shows what you have not found: chests, hidden items, and who can live in your town and what they do. |
 | **Missable notices** | Off | Off, On | A short line when someone here could move to your town. Each house takes one person for good. Works without the Field Guide too. |

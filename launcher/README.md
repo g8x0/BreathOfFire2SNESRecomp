@@ -1,6 +1,6 @@
 # Breath of Fire II Companion
 
-The game's launcher, built on the shared Companion Launcher packages (0.19.0). It changes the
+The game's launcher, built on the shared Companion Launcher packages (0.20.0). It changes the
 game's own files beside the executable and nothing else.
 
 | Page | What it does | Game file |

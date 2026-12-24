@@ -367,7 +367,7 @@ static void battle_over(void)
         add(STAT_WON, 1);
         add(STAT_ZENNY, s_battle.zenny);
         add(STAT_EXP, s_battle.exp);
-        if (g_bof2_opt[OPT_EXP] || g_bof2_opt[OPT_ZENNY]) add(STAT_ASSISTED, 1);
+        if (g_bof2_opt[OPT_EXP] || g_bof2_opt[OPT_ZENNY] || g_bof2_opt[OPT_MAX_STATS]) add(STAT_ASSISTED, 1);
     } else if (out != OUT_SCRIPTED) add(out == OUT_FLED ? STAT_FLED : STAT_WIPED, 1);
     if (s_log) fprintf(stderr, "[stats] battle %02X over at frame %d: %s, flags %02X, exp %u, zenny %u\n", (unsigned)s_battle.script,
                        snes_frame_counter, out == OUT_WON ? "won" : out == OUT_FLED ? "fled" : out == OUT_WIPED ? "lost" : "story",

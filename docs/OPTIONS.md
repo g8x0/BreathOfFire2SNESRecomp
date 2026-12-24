@@ -19,6 +19,7 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 | `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x, 7 8x, 8 16x | 3 |
 | `BattleSpeed` | 0 normal, 1 2x, 2 3x, 3 4x | 0 |
 | `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x, 8 for 16x | 0 |
+| `MaxStats` | 0 off, 1 on | 0 |
 | `ConfirmButton` | 0 right button (Nintendo), 1 bottom button (Xbox) | 0 |
 | `ReduceFlashing` | 0, 1 | 0 |
 | `WaveEffects` | 0 hold still, 1 on | 1 |

@@ -232,6 +232,67 @@ try
     Check(padIni.Get("Controller", "DeadzoneP1") == "25" && padIni.Get("Mystery", "Keep") == "me", "deadzone written; the rest kept");
     Check(Math.Abs(adapter.ImportExisting(profile)!.DefaultProfile.LeftStick.InnerDeadzone - 0.25) < 1e-9, "deadzone read back");
 
+    // ---- started by an AppImage: its variables stay out of the game, and the saves 0.4.0 left beside it come along (issue 6)
+    {
+        string beside = Path.Combine(root, "downloads"), own = NewGame("from appimage"), image = Path.Combine(beside, "BreathOfFire2.AppImage");
+        int Leave() { Environment.SetEnvironmentVariable("APPIMAGE", image); return AppImageHome.Leave(own); }
+        Directory.CreateDirectory(Path.Combine(beside, "saves"));
+        File.WriteAllText(Path.Combine(beside, "saves", "save.srm"), "....SAN!SOME OTHER GAME");
+        Check(Leave() == 0 && !Directory.Exists(Path.Combine(own, "saves")), "another game's saves are not taken");
+        File.WriteAllText(Path.Combine(beside, "saves", "save.srm"), "....SAN!BOF2....");
+        File.WriteAllText(Path.Combine(beside, "saves", "save1.sav"), "state");
+        Check(Leave() == 2 && File.ReadAllText(Path.Combine(own, "saves", "save.srm")) == "....SAN!BOF2....", "the saves beside the AppImage come along");
+        Check(File.Exists(Path.Combine(beside, "saves", "save.srm")) && File.Exists(Path.Combine(beside, "saves", "save1.sav")), "and stay there as well");
+        using (var child = Process.Start(new ProcessStartInfo("cmd", "/c echo [%APPIMAGE%]") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!)
+            Check(child.StandardOutput.ReadToEnd().Trim() == "[%APPIMAGE%]", "a program started from here sees no APPIMAGE");
+        File.WriteAllText(Path.Combine(own, "saves", "save.srm"), "newer");
+        File.Delete(Path.Combine(own, "saves", "save1.sav"));
+        Check(Leave() == 0 && File.ReadAllText(Path.Combine(own, "saves", "save.srm")) == "newer", "saves made since are never replaced");
+        Check(AppImageHome.Leave(own) == 0, "without an AppImage nothing happens");
+    }
+
+    // ---- shortcuts on the pad, and the back buttons of an Android handheld (src/bof2_touch.c reads the same words)
+    string PadLine(string key, string section = "GamepadMap") => (IniDocument.FromBytes(File.ReadAllBytes(Path.Combine(game, "config.ini"))).Get(section, key) ?? "").Replace(" ", "");
+    string Bound(string id) => string.Join(",", pad.DefaultProfile.BindingsFor(id));
+    void Bind(string id, PadBinding? to) => pad.DefaultProfile.Bindings[id] = to is null ? new() : new() { to.ToString() };
+    void SavePad() { adapter.ExportToRuntime(profile, pad); pad = adapter.ImportExisting(profile)!; }
+    string PadRefusal() { var was = File.ReadAllText(Path.Combine(game, "config.ini")); try { adapter.ExportToRuntime(profile, pad); return ""; } catch (InvalidOperationException error) { return File.ReadAllText(Path.Combine(game, "config.ini")) == was ? error.Message : ""; } }
+    PadBinding C = new(PhysicalControl.LeftPaddle1), Z = new(PhysicalControl.RightPaddle1);
+    pad = adapter.ImportExisting(profile)!;
+    var shortcutIds = new[] { "turbo", "rewind", "settings", "states", "save", "load" }.Select(name => "bof2.pad." + name).ToArray();
+    Check(shortcutIds.All(id => adapter.InputActions.Any(a => a.Id == id) && Bound(id) == "") && PadLine("Turbo") == "" && PadLine("Save") == "", "shortcuts have no button until one is picked");
+    Bind("bof2.pad.turbo", new(PhysicalControl.RightTrigger)); Bind("bof2.pad.save", new(PhysicalControl.North, PhysicalControl.LeftTrigger)); Bind("bof2.pad.load", new(PhysicalControl.RightStickPress));
+    SavePad();
+    Check(PadLine("Turbo") == "R2" && PadLine("Save") == "L2+Y" && PadLine("Load") == "R3" && Bound("bof2.pad.turbo") == new PadBinding(PhysicalControl.RightTrigger).ToString()
+        && Bound("bof2.pad.save") == new PadBinding(PhysicalControl.North, PhysicalControl.LeftTrigger).ToString(), "shortcuts written for the game and read back");
+    var padFile = Path.Combine(game, "config.ini");
+    File.WriteAllText(padFile, Regex.Replace(File.ReadAllText(padFile), @"(?m)^Load\s*=\s*R3", "Load = R3, Back+B"));
+    pad = adapter.ImportExisting(profile)!;
+    Bind("bof2.pad.turbo", null); Bind("bof2.pad.save", null); Bind("bof2.pad.load", null);
+    SavePad();
+    Check(PadLine("Turbo") == "" && PadLine("Save") == "" && PadLine("Load") == ",Back+B" && Bound("bof2.pad.load") == "", "a cleared shortcut leaves no line, and a slot 2 set by hand stays");
+    Bind("bof2.pad.turbo", C);
+    Check(PadRefusal().Contains("Back buttons work here for Change party"), "a computer refuses a back button it cannot read, in words");
+    Bind("bof2.pad.turbo", null);
+    var controlsBefore = PadLine("Controls");
+    adapter.ReadsBackButtons = true;
+    Bind("bof2.pad.turbo", C); Bind("bof2.pad.load", Z);
+    SavePad();
+    Check(PadLine("ExtraButtonC", "Controller") == "Turbo" && PadLine("ExtraButtonZ", "Controller") == "Load" && PadLine("Turbo") == "" && PadLine("Load") == ",Back+B" && PadLine("Controls") == controlsBefore, "back buttons hold a shortcut on Android");
+    Check(Bound("bof2.pad.turbo") == C.ToString() && Bound("bof2.pad.load") == Z.ToString(), "and read back");
+    var confirm = pad.DefaultProfile.BindingsFor("snes.a")[0];
+    Bind("bof2.pad.turbo", null); Bind("bof2.pad.load", null); Bind("snes.a", C); Bind("bof2.party", Z);
+    SavePad();
+    Check(PadLine("ExtraButtonC", "Controller") == "a" && PadLine("ExtraButtonZ", "Controller") == "" && PadLine("Action2Pad", "Controller") == "17" && PadLine("Controls").Split(',')[6] == "None", "a back button can be a game button, or Change party");
+    Check(Bound("snes.a") == C.ToString() && Bound("bof2.party") == Z.ToString(), "both read back");
+    Bind("snes.a", new(PhysicalControl.LeftPaddle2)); var lowerRear = PadRefusal();
+    Bind("snes.a", confirm); Bind("bof2.pad.turbo", new(PhysicalControl.LeftPaddle1, PhysicalControl.Back)); var heldRear = PadRefusal();
+    Check(lowerRear.Contains("on its own") && heldRear.Contains("on its own"), "a back button held with another, or a second pair, is refused");
+    Bind("bof2.pad.turbo", null); Bind("bof2.party", new(PhysicalControl.LeftStickPress));
+    adapter.ReadsBackButtons = false;
+    SavePad();
+    Check(PadLine("ExtraButtonC", "Controller") == "" && PadLine("Controls") == controlsBefore && PadLine("Action2Pad", "Controller") == "8", "everything back as it was");
+
     // ---- ROM: refused ones say why (made-up files)
     var wrong = Path.Combine(root, "wrong.sfc");
     File.WriteAllBytes(wrong, new byte[1024]);

@@ -74,6 +74,8 @@ static const Option kOptions[OPT_COUNT] = {
         "Multiplies the experience each battle gives." },
     [OPT_ZENNY] = { "ZennyRate", "ZENNY", kTimes, 9, 0, 0, Bof2RewardsApply,
         "Multiplies the money each battle gives, up to 65535 a battle." },
+    [OPT_MAX_STATS] = { "MaxStats", "MAX STATS", kOnOff, 2, 0, 0, NULL,
+        "A cheat: everyone has the highest attack, defence, agility, wisdom and luck. HP and AP stay. OFF gives your own stats back." },
     [OPT_FLASH] = { "ReduceFlashing", "REDUCE FLASHING", kOnOff, 2, 0, 1, Bof2FlashReset,
         "Dims the picture when it flashes, so it brightens slowly. Lowers the risk for photosensitive players but "
         "cannot promise the game is safe." },

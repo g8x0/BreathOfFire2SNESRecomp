@@ -49,6 +49,31 @@ set **Confirm button** to "A (Xbox layout)" in the Companion or on the Gameplay 
 L3 (the left stick, pressed) changes the party while you walk, when "Change party" is on. The game never sees this button. You can choose
 another one in the Companion, or have Start do it too.
 
+### More buttons of your own
+
+The Companion's **Controllers** page has more shortcuts. They have no button until you pick one, and come on top of the pairs above. Each can
+be one button or two held together: hold the first (Select, a shoulder button or a trigger), then press the second.
+
+| Shortcut | What it does |
+|---|---|
+| Fast-forward (hold) | as long as you hold it |
+| Rewind, In-game settings, Save-state list | the same as the pairs above |
+| Save state (slot 1) | saves at once and replaces what is in slot 1 |
+| Load state (slot 1) | loads at once; what came after that save is gone |
+
+Saving and loading say on the screen how it went. For those two, two buttons held together are safer than one.
+
+### Back buttons on Android handhelds
+
+Many handhelds send their two back buttons as extra buttons, which Android calls C and Z. On the **Controllers** page, pick what you want, then
+press the back button. Each can do one thing: a game button, **Change party**, or one of the shortcuts above. The **Field Guide** has its own row on
+its page, where C is the first left paddle and Z the first right one. They are shown as C and Z because which one is on the left differs between
+handhelds; an AYN Odin 3 shows M1 and M2. If nothing happens, your handheld sends something else: let the back button act as L3 or R3 in the
+handheld's own settings, and pick that. We had no handheld with back buttons to try this on, so please say how it goes.
+
+On a computer, back buttons (paddles) work for **Change party** and the **Field Guide**. For anything else, give them another button's job in the
+controller's own settings.
+
 Xbox, PlayStation, Switch and most other PC pads work, and you can plug one in while the game is open.
 
 **Handhelds (ROG Ally, Legion Go):** the built-in buttons are a controller only in the handheld's gamepad mode. In
