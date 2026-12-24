@@ -12,6 +12,7 @@
  */
 #include "bof2_system.h"
 #include "bof2_jukebox.h"
+#include "bof2_options.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -130,6 +131,9 @@ static int speed_get(void *ud)
 }
 static void speed_set(void *ud, int v) { (void)ud; config_put("General", "TurboSpeed", kSpeeds[v < 0 || v >= kSpeedCount ? 0 : v]); }
 
+static int whole_get(void *ud) { (void)ud; return config_int("Graphics", "IntegerScaling", 0) != 0; }
+static void whole_set(void *ud, int v) { (void)ud; config_put("Graphics", "IntegerScaling", v != 0); }
+
 static int ra_get(void *ud) { (void)ud; return config_int("General", "RetroAchievements", 1) != 0; }
 static void ra_set(void *ud, int v)
 {
@@ -161,6 +165,10 @@ void Bof2SystemOnMachineReady(void)
     row((SnesSettingItem){ .kind = kSnesSetting_Choice, .label = "FAST-FORWARD SPEED", .get = speed_get, .set = speed_set,
         .choices = kSpeedNames, .count = kSpeedCount,
         .help = "HOW FAST THE GAME RUNS WHILE YOU HOLD TAB." });
+
+    row((SnesSettingItem){ .kind = kSnesSetting_Toggle, .label = "WHOLE-NUMBER SCALING", .get = whole_get, .set = whole_set,
+        .page = Bof2OptionsPage(PAGE_PICTURE),
+        .help = "Every pixel is the same size. Leaves a border on most screens." });
 
     row((SnesSettingItem){ .kind = kSnesSetting_Header, .label = "ACHIEVEMENTS SIGN-IN" });
     row((SnesSettingItem){ .kind = kSnesSetting_Toggle, .label = "USE RETROACHIEVEMENTS", .get = ra_get, .set = ra_set,

@@ -68,6 +68,7 @@ target_sources(BreathOfFire2SNESRecomp PRIVATE
     src/game_rtl.c
     src/gen_stubs.c
     src/bof2_playtest.c
+    src/bof2_report.c
     src/bof2_testtools.c
     src/bof2_system.c
     src/bof2_fixes.c

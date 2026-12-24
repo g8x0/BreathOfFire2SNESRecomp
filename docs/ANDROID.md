@@ -40,6 +40,12 @@ release page.
 
 ## When something goes wrong
 
+**In the game:** open the in-game settings and pick **Report a problem**. It saves one zip with a picture, the last seconds of play and a save state, copies
+it to Downloads (Android 10 and later) and opens the share menu. Attach it to a new issue on the
+[Issues page](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issues/new). Anyone can download it there. Nobody has tried this on a real phone yet.
+
+**After a crash:**
+
 Open the Companion again and press **Tools**, then **Open** beside **Problem report**. Your phone's share menu opens with
 the last error, the end of the game's log, the version and the device model. Send it to yourself or paste it into a report
 on the [Issues page](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issues). Nothing is sent by itself.

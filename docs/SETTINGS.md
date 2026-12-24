@@ -1,6 +1,6 @@
 # Every setting
 
-All 135 settings of the Breath of Fire II Companion, page by page, with what they are set to on a fresh install. Nearly all of them are also in
+All 137 settings of the Breath of Fire II Companion, page by page, with what they are set to on a fresh install. Nearly all of them are also in
 the in-game menu (**Esc**, or **Select+L** on a controller), under the same names. You never have to edit a file.
 
 The randomizer and Archipelago have pages of their own: [RANDOMIZER.md](RANDOMIZER.md), [ARCHIPELAGO.md](ARCHIPELAGO.md).
@@ -18,6 +18,7 @@ What a page's features do in detail is in the other documents of this folder.
 | **Fast-forward speed** | As fast as possible | As fast as possible, 2x, 3x, 4x, 6x, 8x, 16x | How fast the game runs while you hold the fast-forward key (Tab). The fixed speeds are upper limits: a slower computer may not reach the higher ones. |
 | **Rewind** | On | Off, On | Keeps the last few seconds so you can step back with the Rewind key. Off uses a little less memory. |
 | **Rewind length** | 6 seconds | 6 seconds, 12 seconds, 24 seconds | How far back you can go. Longer uses more memory. |
+| **Record for problem reports** | On | Off, On | Keeps the last seconds of play in memory, so a report you make with Report a problem in the in-game settings can show how it happened. Nothing is written until you save a report, and nothing is ever sent by itself. |
 
 ## Gameplay
 
@@ -221,6 +222,7 @@ Shaders that come with the game: CRT Soft, LCD Grid, HQ2x, HQ3x, HQ4x, xBRZ, Sha
 | **Fast-forward (hold)** | Tab | Hold to run the game faster. |
 | **Rewind** | F8 | Opens the rewind strip, to step back a few seconds. |
 | **Save-state menu** | F7 | Opens the save-state menu, with a picture of each slot. It loads and saves every slot, also those without a key. |
+| **Report a problem** | F9 | Saves one file that shows what went wrong, for you to send. It is also in the in-game settings. |
 | **Pause** | Shift+P | Pauses the game. |
 | **Pause and dim** | P | Pauses and darkens the picture. |
 | **Reset** | Ctrl+R | Restarts the game, like the console's Reset button. |

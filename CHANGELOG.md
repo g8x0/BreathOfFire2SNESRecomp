@@ -1,5 +1,15 @@
 # Changes
 
+## 0.4.2
+
+- **Report a problem.** When something looks wrong, press **F9** or pick **Report a problem** in the in-game settings, and say what it is. The game saves
+  one zip with your words, a picture, the last seconds of play and a save state, so the bug can be seen exactly as you saw it. Attach it to an issue on
+  GitHub. It never holds your ROM and nothing is ever sent by itself, but anyone can download what is attached to an issue.
+- **Record for reports** keeps those last seconds in memory. It is on; the switch is in the in-game settings and on the Companion's **Game** page. If your
+  settings already use F9 for something else, it stays with that.
+- **Whole-number scaling is in the in-game settings too,** on the **Picture** page. It makes every pixel the same size.
+- **Fixed on Linux:** the game, started from inside another AppImage, could look for its settings beside that one.
+
 ## 0.4.1
 
 - **Linux AppImage: languages, patches and settings work.** The game that the Companion started ignored every choice made there and played the plain

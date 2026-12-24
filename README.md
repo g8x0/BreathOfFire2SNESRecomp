@@ -531,8 +531,17 @@ widened correctly, it is shown as the original rather than drawn wrong.
 **Is it finished?** Every feature on this page works. The game is still being played through from start to end, and fixes come out as bugs are found: see
 [CHANGELOG.md](CHANGELOG.md).
 
-**I found a bug.** [Open an issue](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issues) with the version number, where you were and
-a save state from the `saves` folder, or ask on Discord. Please don't attach the ROM.
+**I found a bug.** Press **F9** in the game, or pick **Report a problem** in the in-game settings (Esc, or Select+L on a controller), and say what is wrong.
+The game saves one zip in the `reports` folder: your words, a picture, the last seconds of play and a save state of that moment. Then
+[open an issue](https://github.com/rages4calm/BreathOfFire2SNESRecomp/issues/new) and drop the zip into it.
+
+- **Anyone can download a file attached to an issue,** and this one holds a save state of your game. Look inside first if you like: it is an ordinary zip.
+- It never holds your ROM. Names, folders and sign-ins are taken out of the settings and the log in it, but what you type stays as you typed it.
+- Nothing is ever sent by itself. **Record for reports** in the same menu, or on the Companion's **Game** page, turns the recording off; a report then
+  holds only the moment itself.
+- On a phone the zip goes to Downloads and the share menu opens (Android 10 and later).
+
+An issue without a zip is welcome too: say which version you have and where you were.
 
 **Was AI used?** Yes. The code, tools and documents were written with Claude. The game's graphics, music and text are Capcom's
 originals, read from your own ROM.

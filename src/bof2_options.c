@@ -347,7 +347,7 @@ void Bof2OptionsOnMachineReady(void)
         "Rules and balance from the Definitive Edition, and changing the party on the way.",
         "What you have done in this game, and a speedrun timer.",
         "Use the mouse in the game's own menus.",
-        "Smooth motion on fast screens, and other colours for characters and enemies.",
+        "Smooth motion on fast screens, whole-number scaling, and other colours for characters and enemies.",
         "Maps of where you have been, monsters, shamans, your town and your own notes." };
     const int before = snes_settings_menu_count();
     int wanted = 1;

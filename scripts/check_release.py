@@ -37,7 +37,7 @@ NEEDED_LINUX = [n for n in NEEDED if not WINDOWS_ONLY.search(n)] + [
 FORBIDDEN_NAMES = re.compile(
     r"\.(sfc|smc|swc|fig|ips|bps|ups|srm|sav|state|spc|gba|pcm|msu|token|pdb|log|lua|7z|c|obj|o|a|lib|pdf)$"
     r"|^(on\.txt|config\.ini|keybinds\.ini|input\.ini|rom\.cfg|last_run_report\.json)$|testtools|tcrf|recomp.ui\.(dll|exe)", re.I)
-FORBIDDEN_DIRS = {"saves", "logs", "music", "diagnostics", "gen", "playtest", "research", "i18n", "recomp-ui", ".git"}
+FORBIDDEN_DIRS = {"saves", "logs", "music", "diagnostics", "reports", "gen", "playtest", "research", "i18n", "recomp-ui", ".git"}
 FORBIDDEN_TOP = {"src", "tools", "recomp", "scripts", "third_party"}      # crt-royale has a src folder of its own
 # Of a player build: neither the Lua bridge nor the test tools may be in it.
 TEST_ONLY = [b"SNESRECOMP_LUA_PORT", b"BOF2_HASH_LOG", b"BOF2_SIGNIN_TYPE", b"BOF2_RA_HOST", b"BOF2_RANDO", b"BOF2_AP"]

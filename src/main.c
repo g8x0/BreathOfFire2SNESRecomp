@@ -35,6 +35,7 @@
 #include "bof2_options.h"
 #include "bof2_battlespeed.h"
 #include "bof2_rando.h"
+#include "bof2_report.h"
 #include "bof2_notes.h"
 #include "bof2_gba.h"
 #include "bof2_party.h"
@@ -253,6 +254,8 @@ static const SnesDesktopHostGame kGameHost = {
     .widescreen_mod      = Bof2WideMod,
     .prepare_frame       = PrepareFrame,
     .draw_frame          = NoOwnFrame,
+    /* "Report a problem" (src/bof2_report.c). */
+    .problem_report      = &kBof2Report,
     /* The Field Guide (src/bof2_fieldguide.c). */
     .secondary_view      = Bof2GuideSecondaryView,
 };

@@ -20,6 +20,7 @@ Every key and button can be changed in the Breath of Fire II Companion. You neve
 | Esc | In-game settings |
 | Tab (hold) | Fast-forward |
 | F8 | Rewind |
+| F9 | Report a problem |
 | Shift+F1 to Shift+F4 | Save state in slot 1 to 4 |
 | F1 to F4 | Load state from slot 1 to 4 |
 | F7 | Save-state list: loads and saves every slot |

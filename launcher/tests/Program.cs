@@ -104,6 +104,7 @@ try
     Check(movedText.Contains("Rewind = F8\n") && movedText.Contains("SaveStateMenu = F7\n") && movedText.Contains("KeyMapVersion=2") && movedText.Contains("F9,F10"), "saving a key writes the moved keys and the file's key version");
     Save(Adapter(oldKeys), ("key.rewind", OptionValue.From("Backspace")));
     Check(Adapter(oldKeys).ReadSettings(profile).Values["key.rewind"].GetString() == "Backspace", "Backspace chosen again afterwards stays");
+    Check(oldRead["key.report"].GetString() == "None" && read["key.report"].GetString() == "F9" && read["game.reports"].GetBoolean(), "F9 reports a problem, unless the file already uses F9; recording is on");
     var ownKeys = NewGame("ownkeys", "[KeyMap]\nRewind = Home\nSaveStateMenu = F11\nPause = F7\n");
     var ownRead = Adapter(ownKeys).ReadSettings(profile).Values;
     Check(ownRead["key.rewind"].GetString() == "Home" && ownRead["key.statemenu"].GetString() == "F11", "the player's own keys stay, and a key in use is not taken");

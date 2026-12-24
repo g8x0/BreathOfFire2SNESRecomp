@@ -61,6 +61,8 @@ static char s_hash[9], s_root[256];
 static Bof2Loc s_locs[kBof2MostLocs];
 static uint8 s_items[kBof2MostLocs], s_shops[kBof2ShopBytes], s_drops[kBof2DropBytes];
 
+int Bof2RandoOn(void) { return s_on; }
+
 /* ---- settings */
 
 static void CleanSeed(const char *in, char *out, size_t cap)

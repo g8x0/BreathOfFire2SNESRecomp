@@ -55,6 +55,8 @@ public static partial class NativeConfig
     private static Field Hotkey(string id, string label, string key, string fallback, string help) =>
         new("KeyMap", key, OptionDefinition.KeyBinding(id, "Hotkeys", label, fallback, help + " Click, then press the key or key combination.", chords: true));
 
+    private const string ReportKeyId = "key.report", ReportKey = "F9";
+
     private static readonly (string Value, string Label)[] Times = Enumerable.Range(0, 8).Select(n => ($"{n}", $"{n + 1}x")).Append(("8", "16x")).ToArray();
 
     /// <summary>Every row of the Definitive page.</summary>
@@ -73,6 +75,8 @@ public static partial class NativeConfig
         Choice("game.rewind_length", "Game", "Rewind length", "Rewind", "Depth", "60",
             "How far back you can go. Longer uses more memory.",
             ("60", "6 seconds"), ("120", "12 seconds"), ("240", "24 seconds")) with { Open = true },
+        Bool("game.reports", "Game", "Record for problem reports", "General", "ProblemReports", true,
+            "Keeps the last seconds of play in memory, so a report you make with Report a problem in the in-game settings can show how it happened. Nothing is written until you save a report, and nothing is ever sent by itself."),
 
         // ---- Gameplay and Comfort: the game's own options (src/bof2_options.c has the same table; docs/OPTIONS.md)
         Choice("play.text", "Gameplay", "Text speed", "Gameplay", "TextSpeed", "0",
@@ -380,6 +384,7 @@ public static partial class NativeConfig
         Hotkey("key.turbo", "Fast-forward (hold)", "Turbo", "Tab", "Hold to run the game faster."),
         Hotkey("key.rewind", "Rewind", "Rewind", "F8", "Opens the rewind strip, to step back a few seconds."),
         Hotkey("key.statemenu", "Save-state menu", "SaveStateMenu", "F7", "Opens the save-state menu, with a picture of each slot. It loads and saves every slot, also those without a key."),
+        Hotkey("key.report", "Report a problem", "ReportProblem", "F9", "Saves one file that shows what went wrong, for you to send. It is also in the in-game settings."),
         Hotkey("key.pause", "Pause", "Pause", "Shift+P", "Pauses the game."),
         Hotkey("key.pausedim", "Pause and dim", "PauseDimmed", "P", "Pauses and darkens the picture."),
         Hotkey("key.reset", "Reset", "Reset", "Ctrl+R", "Restarts the game, like the console's Reset button."),
@@ -542,6 +547,8 @@ public static partial class NativeConfig
                     && !LoadSlots.Concat(SaveSlots).Any(slot => values[slot.Id].GetString() == now.GetString()))
                     values[id] = now.Clone();
             }
+        // A file from before the report key: the game leaves F9 to whatever the file already uses it for.
+        if (document is not null && document.Get("KeyMap", "ReportProblem") is null && KeyInUse(document, values, ReportKey)) values[ReportKeyId] = OptionValue.From(KeyNames.None);
         values[PartyKeyId] = document?.Get("Controller", PartyKeySetting) is { } party && int.TryParse(StripComment(party), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var code)
             && KeyNameOf(code) is { } keyName ? OptionValue.From(keyName) : PartyKey.DefaultValue.Clone();
         var (pad, padRevision) = new NativeFileStore(Path.Combine(gameFolder, KeybindsFile)).ReadIni();
@@ -555,6 +562,10 @@ public static partial class NativeConfig
     /// KeyMapVersion 2, so the rows show the new keys already; a key saved here comes with that version, and stays.</summary>
     private static readonly (string Id, string[] Old)[] OldStateKeys = { ("key.statemenu", new[] { "F11" }), ("key.rewind", new[] { "Backspace", "F12" }) };
     private static bool KeysAreOld(IniDocument document) => !(document.Get("KeyMap", "KeyMapVersion") is { } text && int.TryParse(StripComment(text), out var version) && version >= 2);
+
+    private static bool KeyInUse(IniDocument document, Dictionary<string, JsonElement> values, string name) =>
+        Fields.Any(field => field.Section == "KeyMap" && field.Option.Id != ReportKeyId && values[field.Option.Id].GetString() == name)
+        || new[] { "Load", "Save" }.Any(key => document.Get("KeyMap", key) is { } raw && KeyNames.SplitList(StripComment(raw)).Any(k => KeyNames.Normalize(k, true) == name));
 
     private static void ReadSlots(IniDocument? document, string key, OptionDefinition[] slots, Dictionary<string, JsonElement> values)
     {
