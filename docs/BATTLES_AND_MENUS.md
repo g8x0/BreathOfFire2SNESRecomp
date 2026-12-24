@@ -46,9 +46,10 @@ are in the bag; there the port adds how many are stored, or "Own" when the bag h
 | HeroBT | Increase Off. | Off. up 10 |
 | WiseHoop | Increase in wisdom | Wisdom up 10 |
 | DmndBR, SkullBR | It has strange powers? | Halves sudden death; Sudden death more likely |
+| Collar | It has strange powers? | You meet more enemies |
 | LifeBR | It looks very effective | No sudden death, no zombie |
 
-Fourteen attack spells, seven dragons and 25 pieces of equipment change. Power, element and target are read from the
+Fourteen attack spells, seven dragons and 26 pieces of equipment change. Power, element and target are read from the
 spell's data and its effect routine, bonuses from the table the stat routine uses. A spell's damage is its power plus
 up to 7, then the enemy's resistance. Equipment whose effect was not found in the code keeps its line. A ROM with
 other texts (a translation) keeps its own.

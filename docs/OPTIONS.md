@@ -17,6 +17,7 @@ settings menu gives an `ERROR` line instead of losing rows silently.
 | `TextSpeed` | 0 original, 1 fast, 2 instant | 0 |
 | `Run` | 0 off, 1 hold B, 2 always (B walks) | 0 |
 | `RandomBattles` | 0 off, 1 1/4, 2 1/2, 3 normal, 4 2x, 5 3x, 6 4x, 7 8x, 8 16x | 3 |
+| `ScarfCollar` | 0 off, 1 on | 0 |
 | `BattleSpeed` | 0 normal, 1 2x, 2 3x, 3 4x | 0 |
 | `ExpRate`, `ZennyRate` | 0 to 7 for 1x to 8x, 8 for 16x | 0 |
 | `MaxStats` | 0 off, 1 on | 0 |
@@ -71,6 +72,22 @@ steps is counted (`$C3:274A`). At 2x to 16x the count and the roll run again aft
 the story never come here, so they still happen when random battles are off.
 
 Average steps to a battle in the test cave: 65 at 1/4, 30 at 1/2, 14.5 normal, 7.8 at 2x, 5.7 at 3x, 4.7 at 4x.
+
+### Better Holy Scarf and Collar
+
+The original looks at the two extras of the member in front (`$105E`, `$1060`) when it rolls (`$C3:2774`): the HolySF (`$45`) halves the
+chance, the Collar (`$44`) doubles it, and Smoke (`$12F2`) halves it when neither is worn. A battle is certain at 64 steps all the
+same, so the effect is small. The switch looks at all four (`$A0` apart) and makes each step worth half or double instead, as the
+rates above do. One of each cancel out, two of a kind count once, and it works together with every rate and with Smoke.
+
+Average steps to a battle in one cave (`tools/route/lua/check_charms.lua`):
+
+| | Nothing | HolySF in front | HolySF on another | Collar in front | Collar on another |
+|---|---:|---:|---:|---:|---:|
+| Original | 13.1 | 16.9 | 13.1 | 9.7 | |
+| Switch on | 13.2 | 23.4 | 23.4 | 7.2 | 7.2 |
+
+It does not work in the Definitive Edition, whose code there is its own.
 
 ## Battle speed (`bof2_battlespeed.c`)
 

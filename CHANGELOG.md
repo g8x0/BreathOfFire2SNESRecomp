@@ -1,5 +1,14 @@
 # Changes
 
+## 0.4.3
+
+- **New switch: Better Holy Scarf and Collar,** on the Gameplay page. The Holy Scarf (HolySF) really halves random battles and the Collar really doubles
+  them, whoever in the party wears them. In the original they do work, but so little that many players think they are broken: about a quarter fewer
+  and a third more, and only on the member who walks in front. Off until you turn it on. Not in the Definitive Edition, which has its own code there.
+- **Smoke** has had a switch of its own for a while: **Smoke stops battles,** on the Definitive page, for 128 steps without a single random battle.
+- **Clearer descriptions** now says what the Collar does: you meet more enemies. The original only asks "It has strange powers?"
+- **Fixed:** with **Stronger gear effects** on, the clearer descriptions left out DreamBR's line, "Halves AP costs".
+
 ## 0.4.2
 
 - **Report a problem.** When something looks wrong, press **F9** or pick **Report a problem** in the in-game settings, and say what it is. The game saves

@@ -58,7 +58,7 @@ enum { kLangCount = sizeof kLangs / sizeof kLangs[0], kHeader = 0x200, kMaxPatch
 
 /* Options proven in the translations (and the hack) with their own code (docs/LANGUAGES.md has the checks). */
 static const char *const kProven[] = {
-    "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "MaxStats", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
+    "TextSpeed", "RandomBattles", "ScarfCollar", "ExpRate", "ZennyRate", "MaxStats", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
     "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
     "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic",
     "BattleSpeed", "SharedExp", "PartyChange", "UncapDamage", "UncapStats", "EnemyHp", "SortBag", "Stats", "Timer", "TimerStart", "TimerSplits", "TimerCorner", "SmoothMotion",
@@ -117,6 +117,7 @@ int Bof2LangOptionWorks(const char *key)
 #if BOF2_TEST_TOOLS
     if (getenv("BOF2_LANG_ALL")) return 1;   /* to try the ones that are not proven yet */
 #endif
+    if (Bof2LangDefinitive() && !strcmp(key, "ScarfCollar")) return 0;   /* the hack wrote the look at them anew */
     for (unsigned i = 0; i < sizeof kProven / sizeof kProven[0]; i++)
         if (!strcmp(kProven[i], key)) return 1;
     return 0;

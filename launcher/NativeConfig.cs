@@ -88,6 +88,8 @@ public static partial class NativeConfig
         Choice("play.battles", "Gameplay", "Random battles", "Gameplay", "RandomBattles", "3",
             "How often enemies attack while you walk. Story and boss battles always happen.",
             ("0", "Off"), ("1", "1/4 as many"), ("2", "Half as many"), ("3", "Normal"), ("4", "2x"), ("5", "3x"), ("6", "4x"), ("7", "8x"), ("8", "16x")),
+        Choice("play.charms", "Gameplay", "Better Holy Scarf and Collar", "Gameplay", "ScarfCollar", "0",
+            "The Holy Scarf (HolySF) halves random battles and the Collar doubles them, on anyone in the party. In the original they change little, about a quarter, and only on the member in front.", ("0", "Off"), ("1", "On")),
         Choice("play.battle_speed", "Gameplay", "Battle speed", "Gameplay", "BattleSpeed", "0",
             "How fast attacks, spells and enemy turns play out. Battle menus and messages keep their speed, and so does the music.",
             ("0", "Normal"), ("1", "2x"), ("2", "3x"), ("3", "4x")),

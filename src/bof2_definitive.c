@@ -41,13 +41,15 @@ uint32 Bof2DeFusionBattle(CpuState *cpu, uint32 pc24) { (void)cpu; return To(pc2
 uint32 Bof2DeFusionPoison(CpuState *cpu, uint32 pc24) { (void)cpu; return To(pc24, 0x6D3A); }
 uint32 Bof2DeFusionField(CpuState *cpu, uint32 pc24) { (void)cpu; return To(pc24, 0xD1E4); }
 
-/* $C3:2774: the step's chance has just been pushed. */
+/* $C3:2774: the step's chance has just been pushed. The game looks at the Collar, the HolySF and Smoke now; with the
+ * switch for the first two (bof2_battles.c) only Smoke is left to do here. */
 uint32 Bof2DeSmoke(CpuState *cpu, uint32 pc24)
 {
     enum { SMOKE_LEFT = 0x12F2, STEPS = 0x12DC };
-    if (!cpu->ram[SMOKE_LEFT]) return 0;
-    cpu->ram[(uint16)(cpu->S + 1)] = 0;
-    cpu->ram[STEPS] = 0;
+    uint8 *chance = cpu->ram + (uint16)(cpu->S + 1);
+    if (cpu->ram[SMOKE_LEFT] && g_bof2_opt[OPT_DE_SMOKE]) *chance = cpu->ram[STEPS] = 0;
+    else if (!g_bof2_opt[OPT_CHARMS]) return 0;
+    else if (cpu->ram[SMOKE_LEFT]) *chance /= 2;
     return To(pc24, 0x2797);
 }
 
@@ -157,7 +159,6 @@ void Bof2DefinitiveApply(void)
     static const struct { uint32 pc; uint8 option; } kHooks[] = {
         { 0xC24C77, OPT_DE_WISDOM },
         { 0xC2114C, OPT_DE_FUSION }, { 0xC36D22, OPT_DE_FUSION }, { 0xC4D1C8, OPT_DE_FUSION },
-        { 0xC32774, OPT_DE_SMOKE },
         { 0xC24754, OPT_DE_GEAR }, { 0xC247A5, OPT_DE_GEAR }, { 0xC258B1, OPT_DE_GEAR }, { 0xC24FA7, OPT_DE_GEAR },
         { 0xC20AAC, OPT_DE_GEAR }, { 0xC23762, OPT_DE_GEAR }, { 0xC2392B, OPT_DE_GEAR }, { 0xC3B796, OPT_DE_GEAR },
         { 0xC399FA, OPT_DE_GEAR }, { 0xC338CD, OPT_DE_GEAR },
@@ -167,6 +168,7 @@ void Bof2DefinitiveApply(void)
     if (g_bof2_opt[OPT_NOTES]) Bof2RomEditRequest();         /* the clearer descriptions tell what the gear does now */
     static const uint32 kSmoke[] = { 0xC06FED, 0xC07236 };   /* the item, the spell */
     for (size_t i = 0; i < sizeof kHooks / sizeof kHooks[0]; i++) Bof2Arm(kHooks[i].pc, g_bof2_opt[kHooks[i].option]);
+    Bof2BattlesApply();     /* its hook has two switches */
     for (int i = 0; i < 2; i++) {
         if (g_bof2_opt[OPT_DE_SMOKE]) snes_mod_operand_set(kSmoke[i], 128);
         else snes_mod_operand_clear(kSmoke[i]);

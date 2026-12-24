@@ -202,6 +202,8 @@ The menu has nearly everything the launcher has. Choosing files (ROM, patches, m
 - **Text speed:** original, fast or instant.
 - **Battle speed** 2x to 4x: attacks and spells play out faster; menus, messages and music do not.
 - **Random battles:** none, 1/4, 1/2, normal, or up to 16 times as many.
+- **Better Holy Scarf and Collar:** they really halve or double random battles, whoever in the party wears them. **Smoke stops battles** does
+  what its name says for 128 steps. In the original all three do so little that they seem broken.
 - **Experience and zenny** up to 16x.
 - **Fixes for the original:** a crash at the weapon shop is fixed from the start. Slowdown in busy battles can be removed. Bugs
   that change battles each have a switch: the Ag-Up spell doing nothing, the shamans' luck bonus, Kuwadora,

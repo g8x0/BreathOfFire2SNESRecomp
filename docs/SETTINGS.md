@@ -27,6 +27,7 @@ What a page's features do in detail is in the other documents of this folder.
 | **Text speed** | Original | Original, Fast, Instant | How fast dialogue appears. Pauses, choices and scenes that play by themselves keep their timing. |
 | **Run** | Off | Off, Hold B, Always | Walk at twice the speed. With Always, hold B to walk. Slow ground stays slow. |
 | **Random battles** | Normal | Off, 1/4 as many, Half as many, Normal, 2x, 3x, 4x, 8x, 16x | How often enemies attack while you walk. Story and boss battles always happen. |
+| **Better Holy Scarf and Collar** | Off | Off, On | The Holy Scarf (HolySF) halves random battles and the Collar doubles them, on anyone in the party. In the original they change little, about a quarter, and only on the member in front. |
 | **Battle speed** | Normal | Normal, 2x, 3x, 4x | How fast attacks, spells and enemy turns play out. Battle menus and messages keep their speed, and so does the music. |
 | **Experience** | 1x | 1x, 2x, 3x, 4x, 5x, 6x, 7x, 8x, 16x | Multiplies the experience each battle gives. |
 | **Zenny** | 1x | 1x, 2x, 3x, 4x, 5x, 6x, 7x, 8x, 16x | Multiplies the money each battle gives, up to 65535 a battle. |

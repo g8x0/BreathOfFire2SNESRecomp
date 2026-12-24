@@ -66,6 +66,8 @@ static const Option kOptions[OPT_COUNT] = {
         "Walk at twice the speed. With ALWAYS, hold B to walk. Slow ground stays slow." },
     [OPT_BATTLES] = { "RandomBattles", "RANDOM BATTLES", kBattles, 9, 3, 0, Bof2BattlesApply,
         "How often enemies attack while you walk. Story and boss battles always happen." },
+    [OPT_CHARMS] = { "ScarfCollar", "SCARF AND COLLAR", kOnOff, 2, 0, 0, Bof2BattlesApply,
+        "HOLYSF halves random battles and COLLAR doubles them, on anyone in the party. In the original they do little, and only on the one in front." },
     [OPT_BATTLE_SPEED] = { "BattleSpeed", "BATTLE SPEED", kBattleSpeed, 4, 0, 0, NULL,
         "How fast attacks, spells and enemy turns play out. Battle menus and messages keep their speed, and so does the music." },
     [OPT_CONFIRM] = { "ConfirmButton", "CONFIRM BUTTON", kConfirm, 2, 0, 0, Bof2ConfirmApply,

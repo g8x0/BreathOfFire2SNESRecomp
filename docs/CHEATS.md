@@ -7,6 +7,7 @@ the Companion and in the in-game menu (**Esc**, or **Select+L**).
 | I want to... | Setting | Where |
 |---|---|---|
 | walk in peace | **Random battles:** Off. Story and boss battles still happen | Gameplay |
+| make the Holy Scarf and the Collar worth wearing | **Better Holy Scarf and Collar:** half or twice as many battles, whoever wears them | Gameplay |
 | meet enemies faster to level up | **Random battles:** 2x to 16x | Gameplay |
 | level up faster | **Experience:** 2x to 8x, or 16x | Gameplay |
 | get rich | **Zenny:** 2x to 8x, or 16x, up to 65535 a battle | Gameplay |

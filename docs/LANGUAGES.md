@@ -85,6 +85,7 @@ does not), show their own opening, which Start skips, and have their own dash: h
 | Option | In the four with their own code |
 |---|---|
 | Text speed, random battles, experience, zenny, confirm button | yes |
+| Better Holy Scarf and Collar | yes. Not in the Definitive Edition, which has its own code there |
 | Fixes | yes, all of them. The Definitive Edition repairs Ag-Up and the shamans' luck itself, so those two are dimmed there |
 | Definitive page | yes, but for "Definitive names": a translation keeps its own. In the Definitive Edition it is dimmed because the hack has all of it |
 | Enemy HP, sorted bag, Field Guide, battle speed, lifetime stats, speedrun timer, smooth motion | yes |

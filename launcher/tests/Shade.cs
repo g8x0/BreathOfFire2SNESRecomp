@@ -45,6 +45,7 @@ internal static class Shade
             check(new[] { "ap.enabled", "retroachievements.enabled", "read.aloud", "read.captions", "extra.shop_compare", "mouse.enabled", "gba.battle", "gba.portraits", "play.run", "de.names", "video.palette_pack" }.All(off.Contains), code + ": what cannot work is greyed out");
             check(!off.Intersect(new[] { "language", "play.text", "play.battles", "play.exp", "play.zenny", "comfort.flash", "comfort.waves", "wide.enabled", "wide.shape", "wide.battle", "music.original", "music.volume", "fixes.crashes", "fixes.kuwadora", "game.rewind", "video.fullscreen", "input.confirm", "language.zip", "gba.rom", "extra.enemy_hp", "extra.sort_bag", "guide.enabled", "guide.pad", "stats.enabled", "timer.mode", "video.motion", "play.battle_speed" }).Any(), code + ": what works is not");
             check(new[] { "rando.enabled", "de.enemies", "de.fusion" }.All(id => off.Contains(id) == (code == "en-definitive")), code + ": the randomizer and the rules, but in the hack");
+            check(off.Contains("play.charms") == (code == "en-definitive"), code + ": the scarf and the collar, but in the hack");
             check(off.Contains("fixes.agility_up") == (code == "en-definitive"), code + ": a fix the hack has itself");
         }
         var spanish = Off(("language", "es"));

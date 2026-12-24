@@ -21,14 +21,19 @@ enum {
     BANKS = 0x22DDF2, POINTERS = 0x22E000, TEXT = 0x2B0000, NEXT = 0x2C0000,
     FIRST = 0xD60, LAST = 0xD70, ROOM = 0xF9CA, TAIL = 0xFFD9, NEW_HOME = 0xB000,   /* what moves, and where to */
     SPELL = 0x584F0, ITEM = 0x70000, EFFECT = 0xCC7A, BONUS_ID = 0x3BAF9, BONUS = 0x3BB10, BONUSES = 22,
-    SPARE = 0xA15, SPARES = 18, WIDTH = 28
+    SPARE = 0xA15, SPARES = 20, WIDTH = 28
 };
 
 static uint16 W(const uint8 *p) { return (uint16)(p[0] | p[1] << 8); }
 static void Put(uint8 *p, unsigned v) { p[0] = (uint8)v; p[1] = (uint8)(v >> 8); }
 
-/* Message numbers for new lines: 15 with nothing but blanks that no code asks for, and the old lines of three items. */
-static unsigned Spare(int i) { return i < 15 ? SPARE + i : i == 15 ? 0xA29 : i == 16 ? 0xA57 : 0xAFC; }
+/* Message numbers for new lines: 15 with nothing but blanks that no code asks for, and the old lines of items that all get
+ * a new one: $4B, $3F, $40, then $41, $42 and $44 together, and last $50, which has a new one only with DeGear. */
+static unsigned Spare(int i)
+{
+    static const uint16 kOld[] = { 0xA29, 0xA57, 0xAFC, 0xAFD, 0xA26 };
+    return i < 15 ? SPARE + i : kOld[i - 15];
+}
 
 static unsigned s_at;   /* next free byte in TEXT */
 static int s_spare;
@@ -104,6 +109,7 @@ static void Items(uint8 *rom)
      * hit the wearer of $4B, and $C2:5C91 never turns that one into a zombie. */
     const int de = g_bof2_opt[OPT_DE_GEAR];    /* these three do something else then (bof2_definitive.c) */
     ItemLine(rom, 0x41, de ? "No sudden death" : "Halves sudden death");
+    ItemLine(rom, 0x44, "You meet more enemies");      /* $C3:2794; the original only asks "something strange?" */
     ItemLine(rom, 0x42, "Sudden death more likely");
     ItemLine(rom, 0x4B, de ? "Halves spells of an element" : "No sudden death, no zombie");
     if (de) ItemLine(rom, 0x50, "Halves AP costs");

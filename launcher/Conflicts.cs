@@ -15,7 +15,7 @@ public static class Conflicts
     /// <summary>config.ini keys that work in translations with a program of their own (kProven in src/bof2_lang.c).</summary>
     public static readonly IReadOnlySet<string> Proven = new HashSet<string>
     {
-        "TextSpeed", "RandomBattles", "ExpRate", "ZennyRate", "MaxStats", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
+        "TextSpeed", "RandomBattles", "ScarfCollar", "ExpRate", "ZennyRate", "MaxStats", "ConfirmButton", "ReduceFlashing", "WaveEffects", "Widescreen",
         "SmoothBattles", "FixCrashes", "FixAgilityUp", "FixShamanLuck", "FixKuwadora", "FixBabaruku", "FixEnemyMagic",
         "OriginalMusic", "PackVolume", "AfterBattle", "FastForwardMusic",
         "BattleSpeed", "SharedExp", "PartyChange", "UncapDamage", "UncapStats", "EnemyHp", "SortBag", "Stats", "Timer", "TimerStart", "TimerSplits", "TimerCorner", "SmoothMotion",
@@ -55,6 +55,7 @@ public static class Conflicts
 
         if (definitive && section == "Gameplay" && (BuiltIn.Contains(key) || key.StartsWith("De", StringComparison.Ordinal)))
             return "Already built into the Definitive Edition.";
+        if (definitive && id == "play.charms") return $"Off in the Definitive Edition, which has its own code for them. It works in {Originals} and the other translations.";
         if (own is not null && id == "play.run") return $"{own.Name} has its own running: hold B.";
         if (own is not null && (id is NativeConfig.PalettePackId || section == "Gameplay" && key is not ("GbaRom" or "PortraitPatch")) && !Proven.Contains(key))
             return $"Off in {own.Name}. It works in {Originals}.";
