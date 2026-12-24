@@ -5,6 +5,8 @@
 - **Linux AppImage: languages, patches and settings work.** The game that the Companion started ignored every choice made there and played the plain
   original, because the AppImage told it to look for its settings beside the AppImage file. It also saved there. The Companion now brings those saves
   along the first time it starts; the old ones stay where they are. The zip never had this. (Issue 6)
+- **The well under Capitan no longer gets stuck.** After Ray's magic, running out with the **Run** setting was quicker than Ray himself, so the story stopped:
+  no thanks, and the picture shook everywhere. If your game is stuck like that, load it (outside that last cave) and the story goes on by itself. (Issue 8)
 - **New cheat: Max stats,** on the Gameplay page. Everyone in the party has the highest attack, defence, agility, wisdom and luck. HP and AP stay as they
   are. Off gives your own stats back, with every level gained meanwhile. (Issue 7)
 - **Back buttons of Android handhelds can be used.** On the **Controllers** page, pick what you want and press the back button: a game button,

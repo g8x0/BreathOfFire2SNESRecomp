@@ -24,6 +24,7 @@ extern uint8 g_bof2_opt[OPT_COUNT];
 void Bof2OptionsBeforeConfig(void);     /* before snesrecomp_desktop_main: config.ini's [Gameplay] keys */
 void Bof2OptionsOnMachineReady(void);   /* hooks and menu rows */
 void Bof2OptionsAfterFrame(void);
+void Bof2RunAfterFrame(void);
 void Bof2BagAfterFrame(void);
 void Bof2BagOnStateLoaded(void);
 
