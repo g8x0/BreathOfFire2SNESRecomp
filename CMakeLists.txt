@@ -61,12 +61,6 @@ if(ANDROID)
 else()
     add_executable(BreathOfFire2SNESRecomp)
 endif()
-# snes_report_panel.h uses size_t without <stddef.h>, and glibc's headers do not bring it in. Goes when the engine has it.
-foreach(_source IN LISTS SNESRECOMP_RUNNER_SOURCES)
-    if(_source MATCHES "/snes_report_panel[.]c$" AND CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
-        set_source_files_properties(${_source} PROPERTIES COMPILE_OPTIONS "-include;stddef.h")
-    endif()
-endforeach()
 target_sources(BreathOfFire2SNESRecomp PRIVATE
     ${SNESRECOMP_RUNNER_SOURCES}
     src/main.c
