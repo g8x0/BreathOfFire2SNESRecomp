@@ -5,7 +5,7 @@ public final class TouchLayoutTest {
     static int checks;
     static void check(boolean ok, String what) { checks++; if (!ok) throw new AssertionError(what); }
     public static void main(String[] a) {
-        final int[][] sizes = {{640, 320}, {800, 360}, {915, 412}, {960, 432}, {1280, 800}, {1024, 768}, {320, 568}, {360, 800}, {412, 915}, {600, 960}};
+        final int[][] sizes = {{640, 320}, {800, 360}, {915, 412}, {960, 432}, {1280, 800}, {1024, 768}, {320, 568}, {360, 800}, {412, 915}, {600, 960}, {707, 823}, {690, 829}, {851, 883}, {768, 1024}};
         for (int[] z : sizes) for (int flip = 0; flip < 2; flip++) for (float size : new float[] {0.8f, 1, 1.3f}) {
             final TouchLayout t = new TouchLayout(); final int form = TouchLayout.formFor(z[0], z[1]); final String at = z[0] + "x" + z[1] + " size " + size;
             t.defaults(form); t.mirrored = flip == 1; t.userScale = size; t.place(1, 12, 2, z[0] - 12, z[1] - 10);
@@ -19,6 +19,13 @@ public final class TouchLayoutTest {
             final String saved = t.encode(); final TouchLayout u = new TouchLayout(); u.defaults(form); check(u.decode(saved) && u.encode().equals(saved), "round trip");
             final TouchLayout.Item b = t.items[TouchLayout.B]; final float bx = b.cx - 30, by = b.cy - 20; t.moveTo(b, bx, by);
             check(Math.abs(b.cx - bx) <= 2.6f && Math.abs(b.cy - by) <= 2.6f, at + ": a dragged button lands where it was dropped");
+        }
+        // Upright: the picture is as wide as the screen, an unfolded phone's too, and every button is below it.
+        for (int[] z : new int[][] {{320, 568}, {360, 800}, {412, 915}, {600, 960}, {800, 1280}, {707, 823}, {690, 829}, {851, 883}, {768, 1024}}) for (int top : new int[] {0, 30}) {
+            final TouchLayout p = new TouchLayout(); final int form = TouchLayout.formFor(z[0], z[1]), high = TouchLayout.pictureHeight(form, z[0] * 2, z[1] * 2, top * 2, 2); final String at = z[0] + "x" + z[1];
+            p.defaults(form); p.place(2, 8, top * 2 + 4, z[0] * 2 - 8, z[1] * 2 - 20);
+            if (z[0] > 320) check(high * 4 / 3f >= z[0] * 2 * 0.95f, at + ": the picture is " + Math.round(high * 400 / 3f / (z[0] * 2)) + "% as wide as the screen");
+            for (TouchLayout.Item i : p.items) check(i.cy - i.hh >= top * 2 + high, at + ": " + TouchLayout.NAMES[i.id] + " covers the picture");
         }
         final TouchLayout t = new TouchLayout(); t.defaults(0);
         for (String bad : new String[] {null, "", "1", "2;0,0,1,0", "1;a,b,c,d", t.encode().replace("1.0", "NaN")}) check(!t.decode(bad), "accepted a broken layout: " + bad);

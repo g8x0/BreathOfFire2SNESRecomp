@@ -112,8 +112,8 @@ final class TouchOverlay extends View {
         layout.defaults(form);
         layout.decode(prefs.getString("layout." + TouchLayout.FORM_KEYS[form], null));
         placeItems();
-        if (form == TouchLayout.PORTRAIT) {
-            final int pictureH = Math.round(Math.min(w * 0.75f, h * 0.52f));
+        if (layout.upright()) {
+            final int pictureH = TouchLayout.pictureHeight(form, w, h, insetT, dp);
             deckTop = insetT + pictureH;
             game.setPicture(insetT, pictureH);
         } else { deckTop = 0; game.setPicture(0, 0); }
@@ -124,7 +124,7 @@ final class TouchOverlay extends View {
     }
 
     private void placeItems() {
-        final float side = layout.form == TouchLayout.PORTRAIT ? 4 * dp : 12 * dp;
+        final float side = layout.upright() ? 4 * dp : 12 * dp;
         layout.place(dp, Math.max(insetL, side), insetT + 2 * dp, getWidth() - Math.max(insetR, side), getHeight() - Math.max(insetB, 10 * dp));
     }
 
@@ -357,7 +357,7 @@ final class TouchOverlay extends View {
             row("Left-handed", layout.mirrored ? "On" : "Off", () -> flip("mirror", !layout.mirrored));
             row("High contrast", contrast ? "On" : "Off", () -> flip("contrast", !contrast));
         }
-        final boolean tall = layout.form == TouchLayout.PORTRAIT;
+        final boolean tall = layout.upright();
         final int cols = tall ? 1 : 2, lines = (rows.size() + cols - 1) / cols;
         final float gap = 8 * dp, pad = 14 * dp, title = 34 * dp;
         final float w = Math.min(getWidth() - 32 * dp, (tall ? 340 : 560) * dp);
@@ -429,7 +429,7 @@ final class TouchOverlay extends View {
         final long now = SystemClock.uptimeMillis();
         final float ms = Math.min(50, now - lastDraw); lastDraw = now;
         boolean busy = false;
-        final boolean portrait = layout.form == TouchLayout.PORTRAIT;
+        final boolean portrait = layout.upright();
         if (portrait) drawDeck(c);
         final boolean idle = fade && !portrait && fingers.size() == 0 && now - lastTouch > 4000 && !editing && !panel
                 && state != TouchLayout.UNKNOWN;        // START must be easy to see
@@ -630,7 +630,7 @@ final class TouchOverlay extends View {
             c.drawRoundRect(rect, 14 * dp, 14 * dp, stroke);
         }
         final float w = Math.min(getWidth() - 24 * dp, 400 * dp), h = 98 * dp, x = (getWidth() - w) / 2;
-        final float y = layout.form == TouchLayout.PORTRAIT ? insetT + 24 * dp : getHeight() * 0.42f - h / 2;
+        final float y = layout.upright() ? insetT + 24 * dp : getHeight() * 0.42f - h / 2;
         final RectF box = new RectF(x, y, x + w, y + h);
         window(c, box, 12 * dp);
         text.setTextSize(13.5f * dp); text.setColor(WHITE);

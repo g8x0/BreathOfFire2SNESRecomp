@@ -12,8 +12,8 @@ final class TouchLayout {
     static final int UNKNOWN = 0, FIELD = 1, DIALOGUE = 2, MENU = 3, BATTLE = 4, PANEL = 5, GUIDE = 6;
     /** The port's Run setting (src/bof2_run.c): off, hold B to run, or always running with B held to walk. */
     static final int RUN_OFF = 0, RUN_HOLD = 1, RUN_ALWAYS = 2;
-    static final int LANDSCAPE = 0, PORTRAIT = 1, TABLET = 2;
-    static final String[] FORM_KEYS = {"landscape", "portrait", "tablet"};
+    static final int LANDSCAPE = 0, PORTRAIT = 1, TABLET = 2, UNFOLDED = 3;
+    static final String[] FORM_KEYS = {"landscape", "portrait", "tablet", "unfolded"};
     static final String[] NAMES = {"Direction pad", "Confirm", "Cancel", "Menu", "Action", "Previous leader", "Next leader", "Map",
             "Fast forward", "System"};
 
@@ -41,8 +41,16 @@ final class TouchLayout {
     TouchLayout() { for (int i = 0; i < COUNT; i++) items[i] = new Item(i); }
 
     static int formFor(float widthDp, float heightDp) {
-        if (heightDp > widthDp) return PORTRAIT;
+        if (heightDp > widthDp) return widthDp >= 600 && widthDp * 0.75f > heightDp * 0.52f ? UNFOLDED : PORTRAIT;
         return Math.min(widthDp, heightDp) >= 600 ? TABLET : LANDSCAPE;
+    }
+
+    /** The picture on top and the controls below it: a phone held upright, or an unfolded one, which is nearly square. */
+    boolean upright() { return form == PORTRAIT || form == UNFOLDED; }
+
+    /** The picture's height when upright, in pixels. Unfolded it takes the whole width, and the controls 236 dp. */
+    static int pictureHeight(int form, int w, int h, int top, float density) {
+        return Math.round(Math.min(w * 0.75f, form == UNFOLDED ? h - top - 236 * density : h * 0.52f));
     }
 
     void defaults(int form) {
@@ -57,6 +65,19 @@ final class TouchLayout {
             items[MAP].set(58, 42, 124, 330, false, true, false);
             items[FAST].set(58, 42, 124, 330, true, true, false);
             items[R].set(64, 42, 52, 330, true, true, false);
+            items[SYSTEM].set(64, 34, 0, 40, false, true, true);
+            return;
+        }
+        if (form == UNFOLDED) {      // lower than the upright phone's, and wider
+            items[PAD].set(140, 140, 96, 92, false, true, false);
+            items[A].set(78, 78, 60, 100, true, true, false);
+            items[B].set(62, 62, 142, 62, true, true, false);
+            items[Y].set(58, 58, 142, 138, true, true, false);
+            items[X].set(58, 58, 60, 186, true, true, false);
+            items[L].set(64, 42, 52, 200, false, true, false);
+            items[MAP].set(58, 42, 124, 200, false, true, false);
+            items[FAST].set(58, 42, 216, 200, true, true, false);
+            items[R].set(64, 42, 142, 200, true, true, false);
             items[SYSTEM].set(64, 34, 0, 40, false, true, true);
             return;
         }
@@ -167,7 +188,7 @@ final class TouchLayout {
         final float w = right - left, h = bottom - top;
         final boolean onRight = p.right != mirrored;
         final float side = onRight ? right - px : px - left;
-        if (form == PORTRAIT) return side >= 0 && side < w * 0.5f && py > Math.max(deckTop, p.cy - p.hh * 1.8f);
+        if (upright()) return side >= 0 && side < w * 0.5f && py > Math.max(deckTop, p.cy - p.hh * 1.8f);
         return side >= -left && side < w * 0.36f && py > top + h * 0.28f;
     }
 
