@@ -36,9 +36,9 @@ public sealed partial class GameAdapter : ILanguageGame
         return new(entry.Code, entry.Name);
     }
 
-    /// <summary>These two check the ROM once, about half a minute, and then wait for Start.</summary>
+    /// <summary>These check the ROM once, about half a minute, and then wait for Start.</summary>
     private static string FirstStart(Translations.Entry entry) =>
-        entry.Code is "en-ryusui" or "en-definitive" or "de" ? ". Its first start checks itself for half a minute; then press Start" : "";
+        entry.Code is "en-ryusui" or "pt-BR" or "de" ? ". Its first start checks itself for half a minute; then press Start" : "";
 
     private const string NoRom = "Choose your Breath of Fire II (USA) ROM on the Game page first: a patch is checked against it.";
 

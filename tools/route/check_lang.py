@@ -86,7 +86,7 @@ def main():
         m = re.search(r"menu rows (\d+) of (\d+)", log)
         check(f"{code}: all menu rows", m and m[1] == m[2])
         check(f"{code}: no hook armed on other code", "stays off" not in log)
-        if own:   # its own check of the ROM, once at the first start, must not see what the options change in the data
+        if own and code != "en-definitive":   # its own check (the hack has none) of the ROM, once at the first start, must not see what the options change in the data
             marks = {}
             for name, options in (("plain", ""), ("edits", "[Gameplay]\nDeEnemies = 1\nDeItems = 1\nUncapDamage = 1\n")):
                 first = setup(work, f"first-{code}-{name}", code, patches)
@@ -94,9 +94,8 @@ def main():
                 rc, log = run(a, first, 2700)
                 srm = next((first / "saves" / code).glob("*.srm"), None)
                 marks[name] = srm.read_bytes() if rc == 0 and srm else None
-            check(f"{code}: its first-start check passes with changed data", marks["plain"] and marks["plain"] == marks["edits"])
-            if code != "en-definitive":   # those options are built into the hack and off there
-                check(f"{code}: and the changes are made right after it", "[romedit]" in log and "applied" in log)
+            check(f"{code}: its first-start check passes with changed data", marks["plain"] and marks["plain"][0x1FF2] == 0xAB and marks["plain"] == marks["edits"])
+            check(f"{code}: and the changes are made right after it", "[romedit]" in log and "applied" in log)
     check("English saves untouched by the others", not any(f.count("/") == 1 for f in files(shared)), files(shared))
     check("the ROM file is unchanged", hashlib.sha256(Path(a.rom).read_bytes()).hexdigest() == rom_before)
     if not a.work: shutil.rmtree(work, ignore_errors=True)

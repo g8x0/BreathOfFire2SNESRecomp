@@ -24,7 +24,7 @@ the rest. Its rules alone, on the original game, are the switches in [DEFINITIVE
    [download page](https://www.romhacking.net/hacks/9157/) opens. Download version **2.3**. Leave the `.7z` packed.
 3. Press the same button again. It finds the file in your **Downloads** folder, adds it and sets the language to **English
    (Definitive Edition)**. On Android press **2. add it** and pick the file. Afterwards the button switches it on and off.
-4. Press **Play**, and **Start** at *Press Start Button*, as above.
+4. Press **Play**. It goes straight to its opening; **Start** skips that.
 
 The two extra patches in that download are not used: for fewer battles use the setting **Random battles**, and music packs
 need no patch here.
@@ -79,8 +79,8 @@ The Companion greys out what does not work and says why (`launcher/Conflicts.cs`
 Spanish changes only text, tables and the font. Every option works as in English, but for reading aloud and captions: those
 know only the letters of the English font, so they are off in every other language.
 
-The other four have their own text engine, start-up and pictures. They check the ROM once at the first start (Portuguese
-does not), show their own opening, which Start skips, and have their own dash: hold B. What an option changes in the game's
+The other four have their own text engine, start-up and pictures. They check the ROM once at the first start (the
+Definitive Edition does not), show their own opening, which Start skips, and have their own dash: hold B. What an option changes in the game's
 data waits until that check is over (`Bof2LangCheckingRom`): it stops for good at the first byte it does not know. Options there:
 
 | Option | In the four with their own code |

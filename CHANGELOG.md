@@ -1,5 +1,21 @@
 # Changes
 
+## 0.4.4
+
+Every fix here is by [g8x0](https://github.com/g8x0). Thank you!
+
+- **Fixed: a translation could stop for good at its first start** with "Failure! Did you patch it correctly?" ("Falhou!! Aplicou patch corretamente?" in
+  Portuguese), although the patch was right. It happened in Ryusui's English, German and Portuguese when the randomizer, **Uncapped damage** or
+  one of the switches on the Definitive page that change the game's data was on. If you
+  are stuck there, just start the game again: nothing has to be switched off or installed anew.
+- **Fixed: no sound device, no game.** If no audio device could be opened, the window went black and closed again. Now the game plays on without sound
+  and says so.
+- **Android: when the game cannot start, the Companion says why,** instead of only "Game closed".
+- **Android: an unfolded phone held upright** shows the game over the whole width of its screen, with the controls below. A 4:3 tablet held upright does
+  too. If you moved the buttons there, that layout stays with the narrow screen, and the wide one has its own. Not tried on a real foldable yet.
+- **Fixed:** a joystick or other device the game cannot use, listed first, no longer takes the place of your gamepad.
+- **Fixed on Windows:** lines in the log no longer overwrite each other, so problem reports are complete.
+
 ## 0.4.3
 
 - **New switch: Better Holy Scarf and Collar,** on the Gameplay page. The Holy Scarf (HolySF) really halves random battles and the Collar really doubles

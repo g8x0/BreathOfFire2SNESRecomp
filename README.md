@@ -623,6 +623,10 @@ packs below only Ryusui's translation is included, with its readme, as the readm
 - MSU-1 music: **Cubear** (the patch whose track numbers all packs use), **Nolan** (the orchestral music), **JUD6MENT** and
   **Craig** (packs). Links: [docs/MUSIC.md](docs/MUSIC.md).
 
+**Contributors to this port**
+- [**g8x0**](https://github.com/g8x0): the translations' first start with changed game data, playing on without a sound device, gamepads that lost their place, complete logs, the reason when the game cannot start on
+  Android, and the layout for unfolded phones.
+
 **Framework and tools**
 - [snesrecomp](https://github.com/RetroPortingToolKit/snesrecomp) by **mstan** and contributors, the static recompilation
   framework this port is built on (this project uses [a fork](https://github.com/rages4calm/snesrecomp)).

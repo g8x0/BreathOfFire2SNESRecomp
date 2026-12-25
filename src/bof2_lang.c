@@ -41,19 +41,18 @@ typedef struct Lang {
     const char *code, *name, *label;   /* label: capitals the menu font has */
     const char *sha256;                /* the patched image, without a copier header */
     uint8_t headered;                  /* the release is made for a ROM with a copier header: tried first */
-    uint8_t own_code;
-    uint8_t checks_rom;                /* adds up the whole ROM once, at its first start */
+    uint8_t own_code;                  /* all but the Definitive Edition add up the whole ROM once, at their first start */
 } Lang;
 
 static const Lang kLangs[] = {
     { "es", "Spanish", "ESPANOL", "d03323f1f496d62a29c4e9a71b2779ebe92d736df2bdef067d6681424270665e", 1, 0 },
     { "en-ryusui", "English (Ryusui)", "ENGLISH (RYUSUI)",
-      "30e2983cc3c53780009793ca69ef7ba03160e2240cfd012895c8794f747c36e5", 0, 1, 1 },
+      "30e2983cc3c53780009793ca69ef7ba03160e2240cfd012895c8794f747c36e5", 0, 1 },
     { "en-definitive", "English (Definitive Edition)", "ENGLISH (DEFINITIVE)",
-      "405c0dbd1b0f4e1be89995367cef763f79b2891affac8d1f4ba35a7f1a94e377", 0, 1, 1 },   /* a whole hack, on top of Ryusui's */
+      "405c0dbd1b0f4e1be89995367cef763f79b2891affac8d1f4ba35a7f1a94e377", 0, 1 },   /* a whole hack, on top of Ryusui's */
     { "pt-BR", "Portuguese (Brazil)", "PORTUGUES (BRASIL)",
       "257624e3263acbebd9ac9980b26bebc77fd7aa2e6f7809bdac01aff3ab436167", 0, 1 },
-    { "de", "German", "DEUTSCH", "60c4565e3369b9eb5ebc1ed1066c6bfae3c73660fa04122ba518c91fab2d45c2", 1, 1, 1 },
+    { "de", "German", "DEUTSCH", "60c4565e3369b9eb5ebc1ed1066c6bfae3c73660fa04122ba518c91fab2d45c2", 1, 1 },
 };
 enum { kLangCount = sizeof kLangs / sizeof kLangs[0], kHeader = 0x200, kMaxPatch = 16 << 20 };
 
@@ -75,13 +74,12 @@ static char s_problem[160];
 
 const char *Bof2LangCode(void) { return s_lang ? s_lang->code : "en"; }
 int Bof2StockCode(void) { return !s_lang || !s_lang->own_code; }
-/* Ryusui's leaves this mark in the save memory as soon as it has passed; the starting party is read from the data soon
- * after. Should another translation mark it elsewhere, the first screen number (title program, loaded save state) ends
- * the wait: there is none yet while Ryusui's check runs. */
+/* All three leave this mark in the save memory as soon as it has passed; the starting party is read from the data soon
+ * after. A save state loaded before that has a screen number, which ends the wait too: there is none while the check runs. */
 int Bof2LangCheckingRom(void)
 {
     enum { MARK = 0x1FF2, PASSED = 0xAB, SCREEN = 0x0D96 };
-    return s_lang && s_lang->checks_rom && !(g_sram_size > MARK && g_sram[MARK] == PASSED) && !g_ram[SCREEN] && !g_ram[SCREEN + 1];
+    return s_lang && s_lang->own_code && !Bof2LangDefinitive() && !(g_sram_size > MARK && g_sram[MARK] == PASSED) && !g_ram[SCREEN] && !g_ram[SCREEN + 1];
 }
 int Bof2LangDefinitive(void) { return s_lang && !strcmp(s_lang->code, "en-definitive"); }
 

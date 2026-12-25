@@ -196,7 +196,8 @@ public sealed partial class GameAdapter
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException or SettingsValidationException)
         { return LauncherToolResult.Failure($"{how}The language could not be switched: {error.Message} Choose {name} on the Language page."); }
         return LauncherToolResult.Success(code == Translations.English ? "Off. The game is in its original English again, with the saves you had there."
-            : $"{how}On: {name}. It has its own saves. Press Play. Its first start checks itself for about half a minute; then press Start."
+            : $"{how}On: {name}. It has its own saves. Press Play."
+              + (code == TranslationFinder.Definitive ? "" : " Its first start checks itself for about half a minute; then press Start.")
               + (Conflicts.Waiting(Definition.Options, values) is { Count: > 0 } waiting ? $" On hold while you play it: {Conflicts.List(waiting)}." : ""));
     }
 }
