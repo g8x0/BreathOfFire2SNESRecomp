@@ -255,7 +255,7 @@ static int Read(Record *out, const uint8 *p, size_t n)
 enum { kSlots = 3, kSlotSize = 0xAA0, kFileMagic = 0x46474232 /* "2BGF" */, kFileVersion = 1 };
 typedef struct Slot { int present; uint8 digest[32]; uint8 *blob; size_t len; } Slot;
 static Slot s_slot[kSlots];
-static int s_file_read;
+static char s_file_from[1024];   /* the save file whose records s_slot holds */
 
 static int Digest(int slot, uint8 out[32])
 {
@@ -343,7 +343,7 @@ static void ReadFile_(void)
     char path[1100];
     size_t n;
     int existed = 0;
-    s_file_read = 1;
+    RtlSramFilePath(s_file_from, sizeof s_file_from);
     s_file_damaged = 0;
     for (int i = 0; i < kSlots; i++) DropSlot(&s_slot[i]);
     for (int backup = 0; backup < 2; backup++) {
@@ -358,6 +358,14 @@ static void ReadFile_(void)
         return;
     }
     if (existed) snes_osd_push("Field Guide: file damaged, starting a new one", 4000);
+}
+
+/* Again when the save folder is another one: the randomizer and Archipelago choose theirs after the options are applied. */
+static void FileOfThisSave(void)
+{
+    char sram[1024];
+    RtlSramFilePath(sram, sizeof sram);
+    if (strcmp(sram, s_file_from)) ReadFile_();
 }
 
 static int WriteFile_(void)
@@ -420,6 +428,7 @@ static void StoreSlot(int slot)
 {
     uint8 digest[32];
     if (slot < 0 || slot >= kSlots || !Digest(slot, digest)) return;
+    FileOfThisSave();
     Buf b = { 0 };
     Write(&b, &s_live);
     if (b.bad) { free(b.p); return; }
@@ -435,6 +444,7 @@ static void LoadSlot(int slot)
     uint8 digest[32];
     int from = -1;
     if (slot < 0 || slot >= kSlots || !Digest(slot, digest)) return;
+    FileOfThisSave();
     for (int i = 0; i < kSlots; i++)
         if (s_slot[i].present && !memcmp(s_slot[i].digest, digest, 32) && (from < 0 || i == slot)) from = i;
     const int exact = from >= 0;
@@ -555,6 +565,7 @@ static void Settle(void)
 {
     if (g_ram[MODE] != FIELD && g_ram[MODE] != BATTLE) return;
     if (ChestsIn(s_live.chests, g_ram + 0x5630) && s_live.blocks) return;
+    FileOfThisSave();
     const int fit = BestFit(g_ram + 0x5630);
     if (fit < 0 || !Read(&s_live, s_slot[fit].blob, s_slot[fit].len)) Clear(&s_live);
 }
@@ -632,7 +643,7 @@ void Bof2GuideApply(void)
     Bof2SaveSlotsApply();
     Bof2Arm(0xC00286, On());
     if (On() && !was) {
-        if (!s_file_read) ReadFile_();
+        FileOfThisSave();
         s_events = 0;
         s_cam = s_map = -1;
         Settle();
