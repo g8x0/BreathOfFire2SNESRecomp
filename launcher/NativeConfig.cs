@@ -591,6 +591,12 @@ public static partial class NativeConfig
         }
     }
 
+    /// <summary>A hotkey the game cannot read, or null: in [KeyMap] a comma parts two keys and # starts a comment. Only what changed is judged.</summary>
+    public static string? KeyProblem(IReadOnlyDictionary<string, JsonElement> before, IReadOnlyDictionary<string, JsonElement> after) =>
+        Fields.Where(field => field.Section == "KeyMap").Select(field => field.Option).Concat(LoadSlots).Concat(SaveSlots)
+            .FirstOrDefault(row => after[row.Id].GetString() is { } key && (key.EndsWith(',') || key.EndsWith('#')) && key != before[row.Id].GetString()) is { } wrong
+            ? $"{wrong.Label}: the game cannot read the key {after[wrong.Id].GetString()} there. Choose another one." : null;
+
     private static bool IsWindowSize(string text) => text.Trim() is var t && (t.Equals("Auto", StringComparison.OrdinalIgnoreCase)
         || WindowSize().Match(t) is { Success: true } m && int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) is >= 256 and <= 16384
             && int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) is >= 224 and <= 16384);

@@ -89,6 +89,8 @@ try
     Check(read["key.load2"].GetString() == "F2" && read["key.load3"].GetString() == "None", "a short slot list leaves the rest unbound");
     Save(adapter, (GameAdapter.RomId, missingRom));
     Check(File.ReadAllText(Path.Combine(game, "config.ini")) == Config, "a launcher-only change leaves config.ini alone");
+    foreach (var id in new[] { "key.save1", "key.turbo" })
+        Check(Refusal(adapter, (id, OptionValue.From(","))).Contains("cannot read the key ,") && Refusal(adapter, (id, OptionValue.From("Shift+#"))).Length > 0, "a comma would move the other slots' keys: " + id);
     Save(adapter, ("video.scale", OptionValue.From(5)), ("game.resume", OptionValue.From(true)), ("input.pad_enabled", OptionValue.From(false)), ("key.save1", OptionValue.From("Ctrl+F5")));
     var written = File.ReadAllText(Path.Combine(game, "config.ini"));
     var expected = Config.Replace("WindowScale = 4   # mine", "WindowScale = 5 # mine").Replace("Autosave = true", "Autosave = 1").Replace("EnableGamepad1 = true", "EnableGamepad1 = false").Replace("Save = Shift+F1,", "Save = Ctrl+F5,").Replace("Shift+F10,Ctrl+F1\n", "Shift+F10,Ctrl+F1\nKeyMapVersion=2\n");

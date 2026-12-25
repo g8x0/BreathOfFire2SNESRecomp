@@ -196,6 +196,7 @@ public sealed partial class GameAdapter : JsonGameAdapterBase, IRetroAchievement
         foreach (var pair in current.Values) all.TryAdd(pair.Key, pair.Value);
         values = all;
         if (GbaProblem(current.Values, values) is { } gba) throw new SettingsValidationException(new[] { gba });
+        if (NativeConfig.KeyProblem(current.Values, values) is { } hotkey) throw new SettingsValidationException(new[] { hotkey });
 
         // The launcher's own file: its two keys, plus anything else a newer launcher saved there.
         var stored = base.ReadSettings(profile);
