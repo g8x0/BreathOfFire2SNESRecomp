@@ -740,6 +740,24 @@ try
     }
     else skipped.Add("music, jukebox and menu sounds with the game (BOF2_EXE and BOF2_ROM)");
 
+    // A start that gives up: the launcher says why, from the game's own log. A game that ran and was closed says nothing.
+    var gaveUp = NewGame("gave-up");
+    var pressed = DateTime.UtcNow.AddSeconds(-5);
+    void Log(string name, DateTime written, params string[] lines)
+    {
+        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(gaveUp, "logs")).FullName, name);
+        File.WriteAllLines(file, lines);
+        File.SetLastWriteTimeUtc(file, written);
+    }
+    Check(ProblemReport.WhyNotStarted(gaveUp, pressed) is null, "no log: nothing to say");
+    Log("session-1-1.log", pressed.AddHours(-1), "[host +0.367s] audio device open FAILED: from another day");
+    Check(ProblemReport.WhyNotStarted(gaveUp, pressed) is null, "the log of an earlier start is not this one's");
+    Log("session-2-2.log", pressed.AddSeconds(1), "[host +0.302s] SnesInit: ok", "[sound] menu rows 67 of 67", "[host +0.310s] SDL_CreateWindow FAILED: no picture here", "Failed to create window: no picture here");
+    Check(ProblemReport.WhyNotStarted(gaveUp, pressed) == "The game could not start. SDL_CreateWindow FAILED: no picture here", "the reason in the log is told");
+    Log("session-3-3.log", pressed.AddSeconds(2), "[host +0.302s] SnesInit: ok", "[host +0.367s] window created: 640x480 flags=0x20", "[music] 0 of 47 tracks");
+    Check(ProblemReport.WhyNotStarted(gaveUp, pressed) == "The game could not start. Its last step: window created: 640x480 flags=0x20", "a crash at the start: how far it came");
+    Log("session-4-4.log", pressed.AddSeconds(3), "[host +0.310s] audio device open FAILED, playing without sound: none", "[host +0.371s] entering main loop", "[host +9.1s] exit");
+    Check(ProblemReport.WhyNotStarted(gaveUp, pressed) is null, "a game that ran and was closed is no failure");
     Console.WriteLine(JsonSerializer.Serialize(new { passed = true, checks, skipped }));
     return 0;
 

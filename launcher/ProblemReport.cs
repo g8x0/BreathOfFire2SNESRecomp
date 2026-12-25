@@ -19,6 +19,23 @@ public static class ProblemReport
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>Why the game that was started at <paramref name="started"/> ended before its first frame; null when it got further.
+    /// Read from its own log: it writes down each step, and "FAILED" with the reason where it gives up.</summary>
+    public static string? WhyNotStarted(string gameFolder, DateTime started)
+    {
+        try
+        {
+            var logs = new DirectoryInfo(Path.Combine(gameFolder, "logs"));
+            var log = !logs.Exists ? null : logs.EnumerateFiles("session-*.log").Where(file => file.LastWriteTimeUtc >= started)
+                .OrderByDescending(file => file.LastWriteTimeUtc).FirstOrDefault();
+            if (log is null) return null;
+            var steps = File.ReadLines(log.FullName).Where(line => line.StartsWith("[host ", StringComparison.Ordinal)).Select(line => line[(line.IndexOf(']') + 1)..].Trim()).ToList();
+            if (steps.Count == 0 || steps.Contains("entering main loop")) return null;
+            return "The game could not start. " + (steps[^1].Contains("FAILED") ? "" : "Its last step: ") + steps[^1];
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     public static string Text(string gameFolder, string version, string? device)
     {
         var text = new StringBuilder($"Breath of Fire II Recomp {version}\n{device}\n");

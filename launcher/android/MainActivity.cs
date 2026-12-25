@@ -146,6 +146,8 @@ internal sealed class GameLauncher(Activity owner) : IGameLaunchService
     public const string ProcessSuffix = ":game";
     private const int RequestCode = 17494;
     private TaskCompletionSource? pending;
+    private string folder = "";
+    private DateTime started;
     public bool Playing => pending is not null;
 
     public Task RunAsync(LaunchPlan plan, CancellationToken cancellationToken = default)
@@ -158,6 +160,7 @@ internal sealed class GameLauncher(Activity owner) : IGameLaunchService
         intent.PutExtra("companion.arguments", plan.Arguments.ToArray());
         intent.PutExtra("companion.sessionDirectory", plan.WorkingDirectory);
         var run = pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        (folder, started) = (plan.WorkingDirectory, DateTime.UtcNow);
         try { owner.StartActivityForResult(intent, RequestCode); }
         catch { pending = null; throw; }
         return run.Task;
@@ -167,7 +170,9 @@ internal sealed class GameLauncher(Activity owner) : IGameLaunchService
     {
         if (code != RequestCode) return false;
         var run = pending; pending = null;
-        run?.TrySetResult();
+        // The game is a process of its own, and Android passes no exit code on: its log says whether it ever got going.
+        if (ProblemReport.WhyNotStarted(folder, started) is { } why) run?.TrySetException(new IOException(why));
+        else run?.TrySetResult();
         return true;
     }
 }
