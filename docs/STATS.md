@@ -20,7 +20,8 @@ The numbers of a save belong to it as of its last in-game save, so going back to
 as it does its zenny. The totals for all play never go back. Save states and rewind count nothing twice. The first
 battle against Barubary cannot be won, so it is not counted as lost. Steps are those the player walks, not a scene's.
 
-The file is `saves/save.stats`, plain text, with the one before as `save.stats.bak`. It is written after each battle
+The file is `save.stats` beside the save file, plain text, with the one before as `save.stats.bak`: each language, seed
+of the randomizer and Archipelago room has its own. It is written after each battle
 and in-game save, once a minute, and when the game closes. Counting starts when the option is switched on.
 
 ## Speedrun timer

@@ -10,9 +10,8 @@
  *
  * Per save: the numbers of "this save" are those stored with the file when it was loaded, plus play since. An in-game
  * save stores them with the file, so going back to an older save brings back its numbers, like its zenny. The global
- * numbers never go back. File: saves/save.stats (a translation: saves/<its code>/), the one before kept as .bak. */
+ * numbers never go back. File: save.stats beside the save file, the one before kept as .bak. */
 #include "bof2_lifetime.h"
-#include "bof2_lang.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -176,12 +175,11 @@ static size_t put_record(char *o, size_t cap, const char *name, const Record *r)
     return n;
 }
 
-/* Beside the save file it belongs to: each language has its own (src/bof2_lang.c). */
+/* Beside the save file it belongs to: each language, randomizer seed and Archipelago room has its own. */
 static const char *stats_file(const char *tail)
 {
-    static char path[64];
-    const char *lang = Bof2LangCode();
-    snprintf(path, sizeof path, "saves/%s%ssave.stats%s", strcmp(lang, "en") ? lang : "", strcmp(lang, "en") ? "/" : "", tail);
+    static char path[1024];
+    snprintf(path, sizeof path, "%s/save.stats%s", RtlSaveBaseRoot(), tail);
     return path;
 }
 
@@ -435,6 +433,20 @@ void Bof2StatsOnStateLoaded(void)
 
 void Bof2StatsOnShutdown(void) { if (s_dirty && g_bof2_opt[OPT_STATS]) write_stats(); }
 
+static char s_from[1024];   /* the file last read */
+
+static void open_stats(void)
+{
+    if (strcmp(s_from, stats_file(""))) {   /* another folder's numbers do not go on here */
+        snprintf(s_from, sizeof s_from, "%s", stats_file(""));
+        memset(&s_all, 0, sizeof s_all);
+        memset(s_slot, 0, sizeof s_slot);
+        memset(s_present, 0, sizeof s_present);
+    }
+    if (!read_stats(stats_file(""))) read_stats(stats_file(".bak"));
+    use_slot(Bof2StatsInGame() ? wram_slot() : -1);
+}
+
 void Bof2StatsApply(void)
 {
     static const uint32 hooks[] = { HOOK_ERASE, HOOK_NEW, HOOK_FISH };
@@ -443,8 +455,7 @@ void Bof2StatsApply(void)
     if (on && !was) {   /* from now on: nothing that happened while it was off is guessed */
         s_ready = 0;
         s_battle.on = 0;
-        if (!read_stats(stats_file(""))) read_stats(stats_file(".bak"));
-        use_slot(Bof2StatsInGame() ? wram_slot() : -1);
+        open_stats();
     }
     if (!on && was && s_dirty) write_stats();
     was = on;
@@ -456,6 +467,8 @@ void Bof2StatsApply(void)
 void Bof2StatsOnMachineReady(void)
 {
     s_log = getenv("BOF2_STATS_LOG") != NULL;
+    /* The randomizer and Archipelago choose their save folder after the options were applied. */
+    if ((g_bof2_opt[OPT_STATS] || g_bof2_opt[OPT_TIMER]) && strcmp(s_from, stats_file(""))) open_stats();
     Bof2TimerOnMachineReady();
     Bof2StatsPanelOnMachineReady();
 }
