@@ -80,7 +80,8 @@ Spanish changes only text, tables and the font. Every option works as in English
 know only the letters of the English font, so they are off in every other language.
 
 The other four have their own text engine, start-up and pictures. They check the ROM once at the first start (Portuguese
-does not), show their own opening, which Start skips, and have their own dash: hold B. Options there:
+does not), show their own opening, which Start skips, and have their own dash: hold B. What an option changes in the game's
+data waits until that check is over (`Bof2LangCheckingRom`): it stops for good at the first byte it does not know. Options there:
 
 | Option | In the four with their own code |
 |---|---|

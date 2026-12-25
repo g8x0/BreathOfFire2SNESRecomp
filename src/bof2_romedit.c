@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bof2_lang.h"
 #include "common_cpu_infra.h"
 #include "program_sources.h"
 #include "snes/snes.h"
@@ -44,8 +45,8 @@ void Bof2RomEditStart(void)
     s_original = malloc(s_size);
     if (!s_original) return;
     memcpy(s_original, g_snes->cart->rom, s_size);
-    s_pending = !Commit("start");
+    s_pending = Bof2LangCheckingRom() || !Commit("start");
 }
 
 void Bof2RomEditRequest(void) { s_pending = 1; }
-void Bof2RomEditBeforeFrame(void) { if (s_pending) s_pending = !Commit("option"); }
+void Bof2RomEditBeforeFrame(void) { if (s_pending && !Bof2LangCheckingRom()) s_pending = !Commit("option"); }
