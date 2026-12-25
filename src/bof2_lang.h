@@ -18,6 +18,9 @@ const char *Bof2LangCode(void);   /* "en", "es", ... as playing now */
 /* THE QUESTION FOR EVERY FEATURE: is this the game's own code? 1 in English and in translations that only change text
  * and pictures. 0 in one with its own program parts: assume nothing about code, tables or memory there. */
 int Bof2StockCode(void);
+/* 1 until a translation's own check of the ROM is over (once, at its first start). If one byte differs from what its
+ * maker had, it stops for good at "Failure! Did you patch it correctly?". */
+int Bof2LangCheckingRom(void);
 int Bof2LangDefinitive(void);   /* the whole hack is playing: its own shops, treasure and rules */
 /* 1 when the loaded image has the original's bytes around this address. Bof2Arm asks it for every hook. */
 int Bof2LangSameBytes(uint32_t pc24);
