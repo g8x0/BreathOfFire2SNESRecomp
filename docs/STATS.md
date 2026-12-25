@@ -35,7 +35,7 @@ ahead of (green) or behind (red) your best run it was. In the `speedrun` folder:
 - `splits.example.json`: the built-in list, to copy to `splits.json` and edit. `"boss:4A"` is a story battle won,
   `"map:0D1"` a map entered (both numbers in hexadecimal). With `"ordered": true` the list is followed in order.
 - `current.json`: this run, written at each split.
-- `pb.json`: your best run and the shortest time for each segment, in frames.
+- `pb.json`: your best run and the shortest time for each segment, in frames. `pb-own.json` is the same for your own list.
 
 ## How it works
 

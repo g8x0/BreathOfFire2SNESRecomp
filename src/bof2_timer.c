@@ -6,7 +6,8 @@
  * in any order and ends with the last battle. A runner's own list goes in speedrun/splits.json, in the shape of
  * speedrun/splits.example.json; with "ordered": true a later split is noted as out of order and the pointer stays.
  * A save state or rewind makes the run practice: it still times but sets no record. A console reset does not.
- * Written in the data folder: speedrun/current.json at each split, speedrun/pb.json at the end of a run. */
+ * Written in the data folder: speedrun/current.json at each split, speedrun/pb.json at the end of a
+ * run (pb-own.json for the runner's own list). */
 #include "bof2_timer.h"
 
 #include <stdio.h>
@@ -41,7 +42,7 @@ static const uint8_t kBosses[] = {
 enum { BOSSES = (int)sizeof kBosses };
 
 static Split s_split[MOST];
-static int s_count, s_ordered, s_next, s_state, s_practice, s_log;
+static int s_count, s_ordered, s_own, s_next, s_state, s_practice, s_log;
 static uint32_t s_frames, s_best_total;
 static double s_from, s_to;
 
@@ -96,7 +97,7 @@ static uint32_t json_number(const char *p, const char *key)
 
 static void builtin_list(void)
 {
-    s_count = s_ordered = 0;
+    s_count = s_ordered = s_own = 0;
     for (int i = 0; i < BOSSES; i++) {
         Split *sp = &s_split[s_count++];
         char name[24];
@@ -123,23 +124,30 @@ static int own_list(void)
         if (json_text(p, "name", sp.name, sizeof sp.name) && json_text(p, "event", sp.event, sizeof sp.event)) s_split[s_count++] = sp;
     }
     free(text);
-    return s_count > 0;
+    return s_own = s_count > 0;
 }
+
+static const char *best_file(void) { return s_own ? "speedrun/pb-own.json" : "speedrun/pb.json"; }
 
 static void read_best(void)
 {
+    int all = 0, known = 0;
     s_best_total = 0;
-    char *text = Bof2ReadText("speedrun/pb.json");
+    char *text = Bof2ReadText(best_file());
+    if (!text && s_own) text = Bof2ReadText("speedrun/pb.json");   /* both lists shared it up to 0.4.4 */
     if (!text) return;
     const char *p = strstr(text, "\"splits\"");
     if (p) s_best_total = json_number(strchr(text, '{') ? strchr(text, '{') : text, "pb_total");
     while (p && (p = strchr(p, '{')) != NULL) {
         char event[16];
+        int hit = 0;
         if (json_text(p, "event", event, sizeof event))
             for (int i = 0; i < s_count; i++)
-                if (!strcmp(s_split[i].event, event)) { s_split[i].best = json_number(p, "pb"); s_split[i].gold = json_number(p, "gold"); }
+                if (!strcmp(s_split[i].event, event)) { s_split[i].best = json_number(p, "pb"); s_split[i].gold = json_number(p, "gold"); hit = 1; }
+        all++; known += hit;
         p++;
     }
+    if (all != s_count || known != s_count) s_best_total = 0;   /* the total of another list cannot be beaten or lost to */
     free(text);
 }
 
@@ -165,7 +173,7 @@ static void write_best(void)
         n += (size_t)snprintf(b + n, sizeof b - n, "    {\"name\": \"%s\", \"event\": \"%s\", \"pb\": %u, \"gold\": %u}%s\n", s_split[i].name,
                               s_split[i].event, s_split[i].best, s_split[i].gold, i + 1 < s_count ? "," : "");
     snprintf(b + n, sizeof b - n, "  ]\n}\n");
-    Bof2WriteText("speedrun/pb.json", b, 1);
+    Bof2WriteText(best_file(), b, 1);
 }
 
 static void write_current(void)
