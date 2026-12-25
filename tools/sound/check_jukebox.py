@@ -3,8 +3,9 @@
 
 usage: check_jukebox.py --exe build-lua/BreathOfFire2SNESRecomp.exe --rom ROM --data DIR --state 7_save.sav
 
-1. Every song gives sound.  2. In the settings menu: two songs are played, the menu is closed, and the game's own sound
-before and after must be the same, sample for sample, as in a run where the menu was only opened and closed.
+1. Every song gives sound, and none has a gap where its fade begins.
+2. In the settings menu: two songs are played, the menu is closed, and the game's own sound before and after must be the
+same, sample for sample, as in a run where the menu was only opened and closed.
 """
 import argparse, os, subprocess, sys, wave
 from pathlib import Path
@@ -26,13 +27,17 @@ def main():
         bad |= not ok
         print(("PASS " if ok else "FAIL ") + what)
 
-    quiet = []
+    quiet, cut = [], []
     for t in range(17, 64):
         r = subprocess.run([exe, "--jukebox", str(t), "--seconds", "12", "--loops", "1", "--rom", a.rom], capture_output=True)
         x = np.frombuffer(r.stdout, "<i2").astype(float)
         if len(x) < 32000 or x.std() < 300:
             quiet.append(t)
+        level = np.abs(x[:len(x) // 1024 * 1024].reshape(-1, 1024)).max(1)      # blocks of 512 samples, as rendered
+        if ((level[1:-1] == 0) & (level[:-2] > 500) & (level[2:] > 500)).any():
+            cut.append(t)
     say(not quiet, f"47 songs give sound{'; silent: ' + str(quiet) if quiet else ''}")
+    say(not cut, f"no silent block between two loud ones{'; songs: ' + str(cut) if cut else ''}")
 
     (data / "config.ini").write_text("[Graphics]\nOutputMethod = SDL-Software\n")
     heard = {}
