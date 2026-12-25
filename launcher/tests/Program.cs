@@ -694,6 +694,7 @@ try
     Check(got.Found.SequenceEqual(new[] { 3, 7, 34 }) && got.Missing.Count == 44 && Directory.GetFiles(musicFolder, "*.pcm").Length == 3, "a smaller pack replaces the old one whole");
     // Names only.
     foreach (var track in MusicTracks.All) Check(MusicTracks.ByTitle($"201. {track.Title.ToUpperInvariant()} (loop).pcm") == track.Number, "a file named after the song is found: " + track.Title);
+    foreach (var track in MusicTracks.All) Check(MusicTracks.ByTitle($"Breath of Fire II - {track.Number:00} - {track.Title}.pcm") == track.Number, "with the game's name before it too: " + track.Title);
     var named = Pack("Named", MusicTracks.All.Take(5).Select(t => string.Concat(t.Title.Split(Path.GetInvalidFileNameChars())) + ".pcm").Append("Bonus.pcm").ToArray());
     got = await MusicTracks.ImportByTitleAsync(musicAdapter, profile, Directory.GetFiles(named)[0], null, CancellationToken.None);
     Check(got.Found.SequenceEqual(new[] { 1, 2, 3, 4, 5 }) && got.Source == "Named", "song names alone: " + string.Join(",", got.Found));

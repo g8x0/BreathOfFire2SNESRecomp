@@ -77,11 +77,12 @@ public static class MusicTracks
 
     private static string Letters(string text) => new(text.Normalize(System.Text.NormalizationForm.FormD).Where(char.IsAsciiLetter).Select(char.ToLowerInvariant).ToArray());
 
-    /// <summary>The track whose title is in the file's name. The longest title wins; null when none is there.</summary>
+    /// <summary>The track whose title is in the file's name. The longest title wins; null when none is there. "Breath of Fire" (12) is also the
+    /// game's name, which many packs put first: it counts only when no other title is there.</summary>
     public static int? ByTitle(string fileName)
     {
         var name = Letters(Path.GetFileNameWithoutExtension(fileName));
-        return All.Where(track => name.Contains(Letters(track.Title), StringComparison.Ordinal)).MaxBy(track => Letters(track.Title).Length)?.Number;
+        return All.Where(track => name.Contains(Letters(track.Title), StringComparison.Ordinal)).MaxBy(track => track.Number == 12 ? 0 : Letters(track.Title).Length)?.Number;
     }
 
     public static LauncherTool ByTitleTool(GameAdapter adapter) => new("music.by-title", "Music pack with song names",
